@@ -8538,19 +8538,19 @@ window.toggleMenu = function() {
 console.log('✅ Aviator overlay patch installed!');
   </script>
   <!-- ============================================================
-     PATCH: GREEN WHATSAPP FLOATING BUTTON (PAYMENT PAGE)
+     PATCH: WHATSAPP CONTACT BUTTON (ALL PAGES)
      ============================================================ -->
 <style>
-    /* Minimal floating WhatsApp button — appears after 7s on #pagePurchase */
+    /* Persistent WhatsApp support button */
     .whatsapp-float {
       position: fixed;
-      bottom: 24px;
-      left: 24px;
+      top: max(12px, env(safe-area-inset-top));
+      right: max(12px, env(safe-area-inset-right));
       z-index: 9999;
-      opacity: 0;
-      transform: scale(0.8);
+      opacity: 1;
+      transform: none;
       transition: opacity 0.4s ease, transform 0.4s ease;
-      pointer-events: none;
+      pointer-events: auto;
       display: flex;
       align-items: center;
       gap: 8px;
@@ -8566,11 +8566,24 @@ console.log('✅ Aviator overlay patch installed!');
       border: none;
       cursor: pointer;
       letter-spacing: 0.3px;
+      min-width: 44px;
+      min-height: 44px;
+      max-width: calc(100vw - 24px);
+      white-space: nowrap;
     }
     .whatsapp-float.show {
       opacity: 1;
       transform: scale(1);
       pointer-events: auto;
+    }
+    .whatsapp-float:not(.with-label) {
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      justify-content: center;
+    }
+    .whatsapp-float:not(.with-label) span {
+      display: none;
     }
     .whatsapp-float svg {
       width: 22px;
@@ -8585,6 +8598,9 @@ console.log('✅ Aviator overlay patch installed!');
     .whatsapp-float.show {
       animation: wa-pulse 2s ease-in-out 2;
     }
+    #pageDashboard .dashboard-header {
+      padding-right: 64px !important;
+    }
     @keyframes wa-pulse {
       0% { box-shadow: 0 0 0 0 rgba(37, 211, 102, 0.5); }
       70% { box-shadow: 0 0 0 12px rgba(37, 211, 102, 0); }
@@ -8592,7 +8608,7 @@ console.log('✅ Aviator overlay patch installed!');
     }
     /* Responsive tweak */
     @media (max-width: 480px) {
-      .whatsapp-float { padding: 8px 14px 8px 10px; font-size: 13px; }
+      .whatsapp-float.with-label { padding: 8px 12px 8px 10px; font-size: 13px; }
       .whatsapp-float svg { width: 20px; height: 20px; }
     }
     /* ============================================================
@@ -8799,153 +8815,31 @@ console.log('✅ Aviator overlay patch installed!');
 }
   </style>
   
-  <!-- Floating button (hidden by default, shown after 7s on payment page) -->
-  <a href="#" id="whatsappFloatBtn" class="whatsapp-float" target="_blank" rel="noopener noreferrer">
+  <!-- WhatsApp support button -->
+  <a href="https://wa.me/256743119537" id="whatsappFloatBtn" class="whatsapp-float show" aria-label="Talk to Us on WhatsApp" target="_blank" rel="noopener noreferrer">
     <svg viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
-    <span>TALK TO US</span>
+    <span>Talk to Us</span>
   </a>
   
   <script>
     (function() {
       'use strict';
   
-      // ——————————————————————————————————————————————
-      // 1. CONFIG
-      // ——————————————————————————————————————————————
-      const WHATSAPP_NUMBER = '256743119537';        // <— change to your admin number
-      const DELAY_MS = 7000;                         // 7 seconds
-      const TARGET_PAGE_ID = 'pagePurchase';         // only show on payment page
-  
-      // ——————————————————————————————————————————————
-      // 2. GET ELEMENTS
-      // ——————————————————————————————————————————————
       const floatBtn = document.getElementById('whatsappFloatBtn');
-      if (!floatBtn) {
-        console.warn('⚠️ WhatsApp float button not found in DOM.');
-        return;
+      function updateButtonLabel() {
+        const activePage = document.querySelector('.page.active');
+        const showLabel = activePage && (
+          activePage.id === 'pageLanding' || activePage.id === 'pagePurchase'
+        );
+        floatBtn.classList.toggle('with-label', Boolean(showLabel));
       }
-  
-      let timerId = null;
-      let isShown = false;
-  
-      // ——————————————————————————————————————————————
-      // 3. SHOW / HIDE LOGIC
-      // ——————————————————————————————————————————————
-      function showButton() {
-        if (isShown) return;
-        floatBtn.classList.add('show');
-        isShown = true;
-      }
-  
-      function hideButton() {
-        floatBtn.classList.remove('show');
-        isShown = false;
-      }
-  
-      // ——————————————————————————————————————————————
-      // 4. CHECK ACTIVE PAGE & SCHEDULE
-      // ——————————————————————————————————————————————
-      function checkPageAndSchedule() {
-        const purchasePage = document.getElementById(TARGET_PAGE_ID);
-        const isActive = purchasePage && purchasePage.classList.contains('active');
-  
-        // Clear any pending timer
-        if (timerId) {
-          clearTimeout(timerId);
-          timerId = null;
-        }
-  
-        if (isActive) {
-          // Page is active → schedule show after DELAY_MS
-          timerId = setTimeout(function() {
-            showButton();
-            timerId = null;
-          }, DELAY_MS);
-          // Ensure it's hidden initially while waiting
-          hideButton();
-        } else {
-          // Not on payment page → hide immediately
-          hideButton();
-        }
-      }
-  
-      // ——————————————————————————————————————————————
-      // 5. LISTEN FOR PAGE CHANGES (click on nav)
-      // ——————————————————————————————————————————————
-      // We watch clicks on known nav triggers: "GET STARTED", "←", menu etc.
-      document.addEventListener('click', function(e) {
-        const target = e.target.closest('button, a, [role="button"]');
-        if (!target) return;
-  
-        // If it's the back button, landing, or any nav that changes page
-        const text = target.textContent.trim();
-        if (
-          target.classList.contains('back-btn') ||
-          target.classList.contains('get-started-btn') ||
-          text === '←' ||
-          text === 'GET STARTED' ||
-          text === '⋮' ||
-          target.id === 'userBadge' ||
-          target.closest('.sharpi-text')  // clicking the logo resets session
-        ) {
-          // Allow page to update, then re-check after a tiny delay
-          setTimeout(checkPageAndSchedule, 100);
-        }
+
+      updateButtonLabel();
+
+      const pageObserver = new MutationObserver(updateButtonLabel);
+      document.querySelectorAll('.page').forEach(function(page) {
+        pageObserver.observe(page, { attributes: true, attributeFilter: ['class'] });
       });
-  
-      // Also detect when the page is shown via showPage() override
-      const origShowPage = window.showPage;
-      if (typeof origShowPage === 'function') {
-        window.showPage = function(pageId) {
-          origShowPage(pageId);
-          setTimeout(checkPageAndSchedule, 50);
-        };
-      } else {
-        // fallback: observe page changes with MutationObserver
-        const observer = new MutationObserver(function() {
-          // If any page has .active changed, re-check
-          const purchase = document.getElementById(TARGET_PAGE_ID);
-          if (purchase && purchase.classList.contains('active')) {
-            checkPageAndSchedule();
-          } else {
-            // if purchase page lost active, hide
-            hideButton();
-          }
-        });
-        const root = document.getElementById('root') || document.body;
-        observer.observe(root, { attributes: true, attributeFilter: ['class'], subtree: true });
-      }
-  
-      // ——————————————————————————————————————————————
-      // 6. CLICK HANDLER → OPEN WHATSAPP
-      // ——————————————————————————————————————————————
-      floatBtn.addEventListener('click', function(e) {
-        e.preventDefault();
-        const url = 'https://wa.me/' + WHATSAPP_NUMBER + '?text=' + encodeURIComponent(' Hi, I need help with SHARPI payment.');
-        window.open(url, '_blank');
-      });
-  
-      // ——————————————————————————————————————————————
-      // 7. INITIAL CHECK
-      // ——————————————————————————————————————————————
-      // Wait for DOM ready, then check once
-      if (document.readyState === 'complete' || document.readyState === 'interactive') {
-        setTimeout(checkPageAndSchedule, 300);
-      } else {
-        document.addEventListener('DOMContentLoaded', function() {
-          setTimeout(checkPageAndSchedule, 300);
-        });
-      }
-  
-      // Also re-check when going back to purchase from dashboard (e.g., after logout)
-      // We'll catch it via the click listener above, but also on visibility change
-      document.addEventListener('visibilitychange', function() {
-        if (!document.hidden) {
-          setTimeout(checkPageAndSchedule, 200);
-        }
-      });
-  
-      console.log('✅ WhatsApp float patch installed (7s delay, payment page only)');
     })();
     // ============================================================
      // WHATSAPP NOTIFICATION ON PAYMENTS PAGE
