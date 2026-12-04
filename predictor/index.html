@@ -6826,11 +6826,7 @@ async function verifyPayment() {
 
       if (error) {
         console.error('❌ Supabase error:', error);
-        if (error.code === '23505') {
-          showToast('⚠️ This reference already exists. Please use a different one.', 'error');
-        } else {
-          showToast('❌ Failed to record payment: ' + error.message, 'error');
-        }
+        showToast('❌ Failed to record payment: ' + error.message, 'error');
         if (loadingEl) loadingEl.style.display = 'none';
         return;
       }
