@@ -5572,6 +5572,8 @@ async function checkForMissedToken() {
             .from('payment_requests')
             .select('token, status, updated_at, created_at')
             .eq('user_id', currentUser.id)
+            .eq('user_whatsapp', currentUser.whatsapp)
+            .eq('user_email', currentUser.email)
             .not('token', 'is', null)
             .in('status', ['key_generated', 'forwarded'])
             .order('updated_at', { ascending: false })
@@ -5761,8 +5763,12 @@ function listenForAdminDispatch(userId) {
                 
                 const newData = payload.new;
                 
-                if (newData.user_id !== userId) {
-                    console.log('⏭️ Not for this user, skipping');
+                if (
+                    newData.user_id !== userId ||
+                    newData.user_whatsapp !== currentUser?.whatsapp ||
+                    newData.user_email !== currentUser?.email
+                ) {
+                    console.log('⏭️ Payment event does not match this account identity, skipping');
                     return;
                 }
                 
@@ -6480,6 +6486,8 @@ async function verifyAccessToken() {
             .from('payment_requests')
             .select('token, status')
             .eq('user_id', user.id)
+            .eq('user_whatsapp', user.whatsapp)
+            .eq('user_email', user.email)
             .eq('token', enteredToken)
             .in('status', ['key_generated', 'forwarded'])
             .limit(1)
