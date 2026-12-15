@@ -3515,14 +3515,15 @@ text-align: center;
         </div>
 
 
-      <!-- Token Entry Section -->
-      <div class="panel" style="border-color:rgba(0,204,68,0.3); display:none;">
-      <div style="color:#00cc44; font-weight:bold; margin-bottom:10px;">🔑 Enter Access Token manually OR Wait for automatic unlock in under 1 minute , payment checking ongoing</div>
-      <div style="display:flex; gap:8px; align-items:center;">
-      <input type="text" id="tokenInput" placeholder="Paste the token sent by admin" style="flex:1; padding:10px; background:rgba(34,34,34,0.9); border:1px solid rgba(0,204,68,0.2); border-radius:6px; color:white; outline:none; font-family:monospace; font-size:13px;" />
-      <button onclick="verifyAccessToken()" style="padding:10px 20px; background:#00cc44; color:white; border:none; border-radius:6px; font-weight:bold; cursor:pointer; white-space:nowrap;">Unlock</button>
-      </div>
-      <div id="tokenStatus" style="margin-top:6px; font-size:12px; color:#888; text-align:center;">Enter the token sent by admin via WhatsApp OR Wait for automatic unlock in 60 sec (UNLOCK WILL ONLY BE AVAILED TO PAID USERS) </div>
+      <!-- MANUAL ACCESS TOKEN FALLBACK -->
+      <div id="manualTokenPanel" class="panel" style="border:1px solid rgba(0,204,68,0.3); margin:12px 15px; padding:16px; border-radius:12px;">
+        <div style="color:#00cc44; font-weight:bold; margin-bottom:6px;">🔑 HAVE AN ACCESS TOKEN?</div>
+        <div style="color:#aaa; font-size:12px; margin-bottom:12px;">If automatic delivery fails, enter the token sent to you by SHARPI support.</div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <input type="text" id="tokenInput" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="Enter your access token" aria-label="Access token" style="min-width:0; flex:1; padding:11px; background:rgba(34,34,34,0.9); border:1px solid rgba(0,204,68,0.25); border-radius:6px; color:white; outline:none; font-family:monospace; font-size:13px;" />
+          <button id="verifyTokenButton" type="button" onclick="verifyAccessToken()" style="padding:11px 16px; background:#00cc44; color:#07130b; border:none; border-radius:6px; font-weight:bold; cursor:pointer; white-space:nowrap;">VERIFY &amp; UNLOCK</button>
+        </div>
+        <div id="tokenStatus" role="status" aria-live="polite" style="margin-top:9px; font-size:12px; color:#888; text-align:center;">Your token is checked against your account's verified payment record.</div>
       </div>
       
     
@@ -6440,91 +6441,66 @@ function verifyToken(enteredToken, user) {
 
   return { valid: false, reason: 'Invalid token' };
 } // ============================================================
-function verifyAccessToken() {
+async function verifyAccessToken() {
     const user = window.currentUser || currentUser;
-    
-    if (!user) {
-        const statusEl = document.getElementById('tokenStatus');
-        if (statusEl) {
-            statusEl.textContent = '❌ Please create an account first';
-            statusEl.style.color = '#ff3333';
-        }
-        showToast('❌ Please create an account first', 'error');
-        return;
-    }
-
-    if (user.verified) {
-        const statusEl = document.getElementById('tokenStatus');
-        if (statusEl) {
-            statusEl.textContent = '✅ Already verified!';
-            statusEl.style.color = '#00cc44';
-        }
-        showToast('✅ Already verified!', 'success');
-        goToDashboard();
-        return;
-    }
-
-    const input = document.getElementById('tokenInput');
-    if (!input) {
-        showToast('❌ Token input not found', 'error');
-        return;
-    }
-
-    const enteredToken = input.value.trim();
-    if (!enteredToken) {
-        const statusEl = document.getElementById('tokenStatus');
-        if (statusEl) {
-            statusEl.textContent = '❌ Please enter your access token';
-            statusEl.style.color = '#ff3333';
-        }
-        showToast('❌ Please enter your access token', 'error');
-        return;
-    }
-
-    const result = verifyToken(enteredToken, user);
-
-    if (!result.valid) {
-        const statusEl = document.getElementById('tokenStatus');
-        if (statusEl) {
-            statusEl.textContent = '❌ ' + result.reason;
-            statusEl.style.color = '#ff3333';
-        }
-        showToast('❌ ' + result.reason, 'error');
-        return;
-    }
-
-    user.verified = true;
-    user.package = 'verified';
-    user.tokenUsed = enteredToken;
-
-    const userIndex = appData.users.findIndex(u => u.id === user.id);
-    if (userIndex !== -1) {
-        appData.users[userIndex] = user;
-    }
-    window.currentUser = user;
-    currentUser = user;
-    saveData();
-
     const statusEl = document.getElementById('tokenStatus');
-    if (statusEl) {
-        statusEl.textContent = '✅ Access granted! Welcome to SHARPI!';
-        statusEl.style.color = '#00cc44';
+    const input = document.getElementById('tokenInput');
+    const button = document.getElementById('verifyTokenButton');
+    const setStatus = (message, color) => {
+        if (statusEl) { statusEl.textContent = message; statusEl.style.color = color || '#888'; }
+    };
+
+    if (!user) {
+        setStatus('Please create an account first.', '#ff5555');
+        showToast('Please create an account first', 'error');
+        return;
     }
-    showToast('✅ Access granted!', 'success');
-
-    hidePaymentSection();
-
-    // ✅ FIX: Record sale AFTER token verification
-    const promoCode = document.getElementById('promoCode')?.value?.trim()?.toUpperCase() || 
-                       localStorage.getItem('sharpi_referrer') || null;
-    
-    if (typeof recordSaleAfterVerification === 'function') {
-        recordSaleAfterVerification(user, enteredToken, promoCode);
-    }
-
-    setTimeout(() => {
+    if (user.verified) {
+        setStatus('Your account is already verified.', '#00cc44');
         goToDashboard();
-    }, 1500);
+        return;
+    }
+
+    const enteredToken = input ? input.value.trim() : '';
+    if (!enteredToken) {
+        setStatus('Enter the access token sent to you by support.', '#ff5555');
+        return;
+    }
+    if (!supabaseClient) {
+        setStatus('Verification service unavailable. Please try again shortly.', '#ff5555');
+        return;
+    }
+
+    if (button) { button.disabled = true; button.textContent = 'CHECKING...'; button.style.opacity = '0.7'; }
+    setStatus('Checking token against your payment record...', '#f5c542');
+
+    try {
+        // The token must match a dispatched payment row belonging to this user.
+        const { data, error } = await supabaseClient
+            .from('payment_requests')
+            .select('token, status')
+            .eq('user_id', user.id)
+            .eq('token', enteredToken)
+            .in('status', ['key_generated', 'forwarded', 'paid'])
+            .limit(1)
+            .maybeSingle();
+
+        if (error) throw error;
+        if (!data || !data.token) {
+            setStatus('Token not recognized for this account, or payment has not been approved. Check it and try again.', '#ff5555');
+            showToast('Invalid token for this account', 'error');
+            return;
+        }
+
+        setStatus('Token verified. Unlocking your SHARPI account...', '#00cc44');
+        autoUnlockApp(data.token);
+    } catch (error) {
+        console.error('Manual token verification failed:', error);
+        setStatus('Could not verify token right now. Please retry or contact support.', '#ff5555');
+        showToast('Token verification failed. Please retry.', 'error');
+    } finally {
+        if (button) { button.disabled = false; button.textContent = 'VERIFY & UNLOCK'; button.style.opacity = '1'; }
+    }
 }
     // ============================================================
     // ADMIN: GENERATE TOKEN
