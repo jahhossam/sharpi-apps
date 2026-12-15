@@ -1,5 +1,5 @@
 // Predictor - service-worker.js
-const cacheName = 'SHARPI predictor pro';
+const cacheName = 'SHARPI predictor pro-v2';
 const assets = [
   '.', // The index.html file
   'manifest.json',
@@ -44,32 +44,37 @@ self.addEventListener('activate', event => {
   );
 });
 
-// Fetch Event - Serve from cache, fallback to network
+// Fetch Event - network-first for app navigations so installed PWAs
+// cannot remain stuck on an old index.html after a deployment.
 self.addEventListener('fetch', event => {
+  if (event.request.mode === 'navigate') {
+    event.respondWith(
+      fetch(event.request)
+        .then(networkResponse => {
+          if (networkResponse && networkResponse.ok) {
+            const responseCopy = networkResponse.clone();
+            caches.open(cacheName).then(cache => cache.put('.', responseCopy));
+          }
+          return networkResponse;
+        })
+        .catch(() => caches.match(event.request).then(cachedResponse =>
+          cachedResponse || caches.match('./') || new Response(
+            'You are offline. Please check your internet connection.',
+            { status: 503, statusText: 'Service Unavailable' }
+          )
+        ))
+    );
+    return;
+  }
+
+  // Cache-first for static assets; fetch uncached assets normally.
   event.respondWith(
-    caches.match(event.request)
-      .then(cachedResponse => {
-        // If we have a cached response for this request, return it.
-        if (cachedResponse) {
-          return cachedResponse;
-        }
-        // Otherwise, try to fetch from the network.
-        return fetch(event.request)
-          .then(networkResponse => {
-            // Optional: Cache the fetched response for next time.
-            // We'll be simple for now.
-            return networkResponse;
-          })
-          .catch(() => {
-            // If both cache and network fail, show a simple offline page.
-            // We can return a simple fallback response here if needed.
-            console.warn('[Service Worker] Network request failed, and no cache available.');
-            // Return a basic offline message, or a custom offline.html.
-            return new Response('You are offline. Please check your internet connection.', {
-              status: 503,
-              statusText: 'Service Unavailable'
-            });
-          });
-      })
+    caches.match(event.request).then(cachedResponse => {
+      if (cachedResponse) return cachedResponse;
+      return fetch(event.request).catch(() => new Response(
+        'You are offline. Please check your internet connection.',
+        { status: 503, statusText: 'Service Unavailable' }
+      ));
+    })
   );
 });
