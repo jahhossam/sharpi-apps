@@ -3280,7 +3280,7 @@ text-align: center;
       <div style="color:#ff3333; font-weight:bold; margin-bottom:10px;">📝 Create Your Account</div>
       <input type="text" id="regName" placeholder="Full Name" style="width:100%; padding:10px; background:rgba(34,34,34,0.9); border:1px solid rgba(255,51,51,0.2); border-radius:6px; color:white; margin-bottom:8px; outline:none;" />
       <input type="email" id="regEmail" placeholder="Email Address" style="width:100%; padding:10px; background:rgba(34,34,34,0.9); border:1px solid rgba(255,51,51,0.2); border-radius:6px; color:white; margin-bottom:8px; outline:none;" />
-      <input type="text" id="regWhatsApp" placeholder="WhatsApp Number" style="width:100%; padding:10px; background:rgba(34,34,34,0.9); border:1px solid rgba(255,51,51,0.2); border-radius:6px; color:white; margin-bottom:8px; outline:none;" />
+      <input type="tel" inputmode="tel" autocomplete="tel" id="regWhatsApp" placeholder="WhatsApp Number (256740042068)" title="Enter your full number with Uganda country code 256" style="width:100%; padding:10px; background:rgba(34,34,34,0.9); border:1px solid rgba(255,51,51,0.2); border-radius:6px; color:white; margin-bottom:8px; outline:none;" />
       <button onclick="createAccount()" style="width:100%; padding:12px; background:#ff3333; color:white; border:none; border-radius:8px; font-weight:bold; cursor:pointer;">Create Account →</button>
       <div id="regStatus" style="margin-top:8px; font-size:13px; color:#888;"></div>
       </div>
@@ -6052,14 +6052,38 @@ function goToSupport() {
     // ============================================================
     // ACCOUNT CREATION
     // ============================================================
+// Predictor account registration requires the full Ugandan international number.
+function normalizeUgandaWhatsApp(value) {
+    const digits = String(value || '').replace(/\D/g, '');
+    return /^256\d{9}$/.test(digits) ? digits : null;
+}
+function normalizeWhatsAppForRedirect(value) {
+    let digits = String(value || '').trim().replace(/\D/g, '');
+    if (digits.startsWith('00')) digits = digits.slice(2);
+    if (/^256\d{9}$/.test(digits)) return digits;
+    if (/^0\d{9}$/.test(digits)) return '256' + digits.slice(1);
+    if (/^[37]\d{8}$/.test(digits)) return '256' + digits;
+    if (/^[1-9]\d{7,14}$/.test(digits)) return digits;
+    return null;
+}
+
     function createAccount() {
       const name = document.getElementById('regName').value.trim();
       const email = document.getElementById('regEmail').value.trim();
-      const whatsapp = document.getElementById('regWhatsApp').value.trim();
+      const whatsappInput = document.getElementById('regWhatsApp');
+      const whatsappRaw = whatsappInput.value.trim();
+      const whatsapp = normalizeUgandaWhatsApp(whatsappRaw);
 
-      if (!name || !email || !whatsapp) {
-        document.getElementById('regStatus').textContent = '❌ Please fill all fields';
-        document.getElementById('regStatus').style.color = '#ff3333';
+      const regStatus = document.getElementById('regStatus');
+      if (!name || !email || !whatsappRaw) {
+        regStatus.textContent = '❌ Please fill all fields';
+        regStatus.style.color = '#ff3333';
+        return;
+      }
+      if (!whatsapp) {
+        regStatus.textContent = '❌ Enter a valid WhatsApp number with Uganda country code: 256740042068 (or +256740042068).';
+        regStatus.style.color = '#ff3333';
+        whatsappInput.focus();
         return;
       }
 
@@ -6669,8 +6693,12 @@ function verifyAccessToken() {
         return;
       }
 
-      const contact = data.contact;
+      const contact = normalizeWhatsAppForRedirect(data.contact);
       const name = data.name;
+      if (!contact) {
+        showToast('❌ This user has an invalid WhatsApp number. Update it to an international number before sending.', 'error');
+        return;
+      }
 
       const message = ` SHARPI ACCESS TOKEN
 
