@@ -1553,7 +1553,8 @@
                 whatsapp: userData.whatsapp || userData.user_whatsapp || '0000000000',
                 id: userData.id || userData.user_id || userId || '000000',
                 promo_code: userData.promo_code || '',
-                package: userData.package || ''
+                package: userData.package || '',
+                amount: Number(userData.amount || 0)
             };
             console.log('📦 Safe userData:', safeUserData);
 
@@ -1599,7 +1600,7 @@
                         sale_id: saleId,
                         user_name: userName,
                         package: safeUserData.package || 'Package',
-                        amount: 20000,
+                        amount: safeUserData.amount,
                         status: 'valid',
                         generated_at: new Date().toISOString(),
                         forwarded: false,
@@ -3285,7 +3286,8 @@ async function sendAffiliateNotification(saleId, userName, promoCode, paymentKey
                     whatsapp: (s.user_whatsapp || s.whatsapp || '0000000000').replace(/'/g, "\\'"),
                     id: (s.user_id || s.id || '000000').replace(/'/g, "\\'"),
                     promo_code: (s.promo_code || '').replace(/'/g, "\\'"),
-                    package: (s.package || '').replace(/'/g, "\\'")
+                    package: (s.package || '').replace(/'/g, "\\'"),
+                    amount: Number(s.amount || 0)
                 };
                 const userDataJson = JSON.stringify(safeUserData).replace(/"/g, '&quot;');
 
@@ -3560,7 +3562,7 @@ async function sendAffiliateNotification(saleId, userName, promoCode, paymentKey
                     <tr>
                         <td><span class="highlight">${u.user_name || 'Unknown'}</span></td>
                         <td>${u.user_whatsapp || 'N/A'}</td>
-                        <td><span class="status-badge ${u.package === 'platinum' ? 'success' : u.package === 'gold' ? 'pending' : ''}">${u.package || 'N/A'}</span></td>
+                        <td><span class="status-badge ${u.package === 'sharpi40days' ? 'success' : u.package === 'sharpi20days' ? 'pending' : ''}">${u.package || 'N/A'}</span></td>
                         <td style="font-family:monospace;font-size:11px;color:var(--text-gold);">${u.ref || '—'}</td>
                         <td><span class="status-badge ${statusClass}">${statusText}</span></td>
                         <td class="token-display" style="font-family:monospace;color:var(--text-cyan);font-size:11px;">${u.token || '—'}</td>
@@ -3646,7 +3648,8 @@ async function sendAffiliateNotification(saleId, userName, promoCode, paymentKey
                     whatsapp: (s.user_whatsapp || s.whatsapp || '0000000000').replace(/'/g, "\\'"),
                     id: (s.user_id || s.id || '000000').replace(/'/g, "\\'"),
                     promo_code: (s.promo_code || '').replace(/'/g, "\\'"),
-                    package: (s.package || '').replace(/'/g, "\\'")
+                    package: (s.package || '').replace(/'/g, "\\'"),
+                    amount: Number(s.amount || 0)
                 };
 
                 const userDataJson = JSON.stringify(safeUserData).replace(/"/g, '&quot;');
@@ -3654,7 +3657,7 @@ async function sendAffiliateNotification(saleId, userName, promoCode, paymentKey
                 html += `
                     <tr>
                         <td><span class="highlight">${s.user_name || 'Anonymous'}</span></td>
-                        <td><span class="status-badge ${s.package === 'platinum' ? 'success' : s.package === 'gold' ? 'pending' : ''}">${s.package || 'N/A'}</span></td>
+                        <td><span class="status-badge ${s.package === 'sharpi40days' ? 'success' : s.package === 'sharpi20days' ? 'pending' : ''}">${s.package || 'N/A'}</span></td>
                         <td>${(s.amount || 0).toLocaleString()} UGX</td>
                         <td style="font-family:monospace;font-size:11px;color:var(--text-gold);">${s.ref || '—'}</td>
                         <td style="font-family:monospace;font-size:11px;color:var(--text-cyan);">${s.promo_code || '—'}</td>
@@ -3744,7 +3747,7 @@ async function sendAffiliateNotification(saleId, userName, promoCode, paymentKey
                     <tr>
                         <td><span class="highlight">${t.user_name || 'Unknown'}</span></td>
                         <td style="font-family:monospace;color:var(--text-gold);font-size:11px;">${t.token || '—'}</td>
-                        <td><span class="status-badge ${t.package === 'platinum' ? 'success' : t.package === 'gold' ? 'pending' : ''}">${t.package || 'N/A'}</span></td>
+                        <td><span class="status-badge ${t.package === 'sharpi40days' ? 'success' : t.package === 'sharpi20days' ? 'pending' : ''}">${t.package || 'N/A'}</span></td>
                         <td><span class="status-badge ${statusClass}">${statusText}</span></td>
                         <td>${t.verified_at ? new Date(t.verified_at).toLocaleString() : 'N/A'}</td>
                         <td>
