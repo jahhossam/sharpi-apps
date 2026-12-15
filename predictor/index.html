@@ -5554,60 +5554,43 @@ function hidePackagesForVerified() {
   }
 }
 async function checkForMissedToken() {
-    if (!currentUser || currentUser.verified) {
-        return false;
-    }
-
-    if (!supabaseClient) {
-        return false;
-    }
+    if (!currentUser || currentUser.verified || !supabaseClient) return false;
 
     try {
-        console.log('🔍 Checking for missed token for user:', currentUser.id);
+        console.log('🔍 Checking for a dispatched token for user:', currentUser.id);
 
+        // Filter out pending rows before limiting. This safely handles users
+        // who have more than one payment request.
         const { data, error } = await supabaseClient
             .from('payment_requests')
-            .select('token, status')
+            .select('token, status, updated_at, created_at')
             .eq('user_id', currentUser.id)
+            .not('token', 'is', null)
             .in('status', ['key_generated', 'forwarded', 'paid'])
-            .maybeSingle();
+            .order('updated_at', { ascending: false })
+            .order('created_at', { ascending: false })
+            .limit(1);
 
         if (error) {
-            console.warn('⚠️ Failed to check for existing token:', error);
+            console.warn('⚠️ Token recovery query failed:', error);
             return false;
         }
 
-        if (data?.token) {
-            console.log('✅ Found existing token! Auto-unlocking...');
-            console.log('🔑 Token:', data.token);
-            
-            currentUser.verified = true;
-            currentUser.token = data.token;
-            
-            const userIndex = appData.users.findIndex(u => u.id === currentUser.id);
-            if (userIndex !== -1) {
-                appData.users[userIndex] = currentUser;
-            }
-            saveData();
-            
-            updateVerifiedBadge();
-            
-            showToast('✅ Access restored! Welcome back!', 'success');
-            
-            setTimeout(() => {
-                goToDashboard();
-            }, 1500);
-            
+        const dispatchedRequest = Array.isArray(data) ? data[0] : null;
+        if (dispatchedRequest?.token) {
+            console.log('✅ Dispatched token recovered. Status:', dispatchedRequest.status);
+            autoUnlockApp(dispatchedRequest.token);
             return true;
-        } else {
-            console.log('ℹ️ No existing token found for user');
-            return false;
         }
+
+        console.log('ℹ️ No dispatched token found yet');
+        return false;
     } catch (e) {
         console.error('❌ Missed token check error:', e);
         return false;
     }
 }
+
 async function recordAffiliateVisit(affiliateCode) {
     if (!supabaseClient || !affiliateCode) {
         console.warn('⚠️ Cannot record visit: no supabase or affiliate code');
@@ -5776,10 +5759,8 @@ function listenForAdminDispatch(userId) {
                     return;
                 }
                 
-                if (newData && newData.token && newData.status === 'key_generated') {
-                    console.log('✅ TOKEN DISPATCHED!');
-                    console.log('🔑 Token:', newData.token);
-                    showToast('🎉 Access granted! Token received!', 'success');
+                if (newData && newData.token && ['key_generated', 'forwarded', 'paid'].includes(newData.status)) {
+                    console.log('✅ TOKEN DISPATCHED! Status:', newData.status);
                     autoUnlockApp(newData.token);
                 }
             }
@@ -5819,9 +5800,21 @@ function autoUnlockApp(token) {
         console.warn('⚠️ No current user to unlock');
         return;
     }
-    
+    if (!token) {
+        console.warn('⚠️ Auto-unlock skipped: token is empty');
+        return;
+    }
+    if (currentUser.verified) {
+        if (currentUser.token === token) {
+            console.log('⏭️ Duplicate unlock event ignored for user:', currentUser.id);
+            return;
+        }
+        console.warn('⚠️ User is already verified with a different token; refusing to overwrite it.');
+        return;
+    }
+
     console.log('🔓 Auto-unlocking app for user:', currentUser.id);
-    console.log('🔑 Token:', token);
+    console.log('🔑 Token received; value hidden from diagnostic logs.');
     
     currentUser.verified = true;
     updateVerifiedBadge();
@@ -11494,54 +11487,85 @@ document.addEventListener('keydown', function(e) {
 // PAYMENT AWAITING CARD FUNCTIONS
 // ============================================================
 
+// Recovery polling complements Realtime so a missed browser event does not
+// leave a paid customer waiting indefinitely.
+window._sharpiTokenPollTimer = window._sharpiTokenPollTimer || null;
+window._sharpiTokenPollBusy = window._sharpiTokenPollBusy || false;
+
+function stopTokenRecoveryPolling() {
+    if (window._sharpiTokenPollTimer) {
+        clearInterval(window._sharpiTokenPollTimer);
+        window._sharpiTokenPollTimer = null;
+    }
+    window._sharpiTokenPollBusy = false;
+}
+
+function startTokenRecoveryPolling() {
+    stopTokenRecoveryPolling();
+
+    const pollForToken = async function() {
+        if (window._sharpiTokenPollBusy || !currentUser || currentUser.verified || !supabaseClient) return;
+        window._sharpiTokenPollBusy = true;
+        try {
+            await checkForMissedToken();
+        } catch (e) {
+            console.warn('⚠️ Token recovery poll failed:', e);
+        } finally {
+            window._sharpiTokenPollBusy = false;
+        }
+    };
+
+    // Check immediately, then every 3 seconds while the waiting card is open.
+    pollForToken();
+    window._sharpiTokenPollTimer = setInterval(pollForToken, 3000);
+}
+
 function showPaymentAwaitingCard() {
     var card = document.getElementById('paymentAwaitingCard');
     var userNameEl = document.getElementById('awaitingUserName');
-    
+
     if (!card) return;
-    
-    // Set user name if available
+
     if (userNameEl && currentUser && currentUser.name) {
         userNameEl.textContent = 'Hi ' + currentUser.name + ',';
     } else if (userNameEl) {
         userNameEl.textContent = 'Hi User,';
     }
-    
+
     card.style.display = 'block';
-    
-    // Auto-hide after 2 minutes (120 seconds)
+
     clearTimeout(window._paymentCardTimer);
     window._paymentCardTimer = setTimeout(function() {
         closePaymentAwaitingCard();
     }, 120000);
-    
-    // Also auto-hide if user becomes verified
-    if (typeof checkVerificationAndCloseCard === 'undefined') {
-        window.checkVerificationAndCloseCard = setInterval(function() {
-            if (currentUser && currentUser.verified) {
-                closePaymentAwaitingCard();
-                clearInterval(window.checkVerificationAndCloseCard);
-                window.checkVerificationAndCloseCard = null;
-            }
-        }, 3000);
+
+    if (window.checkVerificationAndCloseCard) {
+        clearInterval(window.checkVerificationAndCloseCard);
     }
+    window.checkVerificationAndCloseCard = setInterval(function() {
+        if (currentUser && currentUser.verified) {
+            closePaymentAwaitingCard();
+        }
+    }, 3000);
+
+    startTokenRecoveryPolling();
 }
 
 function closePaymentAwaitingCard() {
     var card = document.getElementById('paymentAwaitingCard');
-    if (card) {
-        card.style.display = 'none';
-    }
-    // Clear auto-hide timer
+    if (card) card.style.display = 'none';
+
     if (window._paymentCardTimer) {
         clearTimeout(window._paymentCardTimer);
         window._paymentCardTimer = null;
     }
-    // Clear verification check interval
+
     if (window.checkVerificationAndCloseCard) {
         clearInterval(window.checkVerificationAndCloseCard);
         window.checkVerificationAndCloseCard = null;
     }
+
+    stopTokenRecoveryPolling();
 }
 
 function closePaymentAwaitingAndScrollToPackages() {
