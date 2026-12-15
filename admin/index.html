@@ -3562,7 +3562,7 @@ async function sendAffiliateNotification(saleId, userName, promoCode, paymentKey
                     <tr>
                         <td><span class="highlight">${u.user_name || 'Unknown'}</span></td>
                         <td>${u.user_whatsapp || 'N/A'}</td>
-                        <td><span class="status-badge ${u.package === 'sharpi40days' ? 'success' : u.package === 'sharpi20days' ? 'pending' : ''}">${u.package || 'N/A'}</span></td>
+                        <td><span class="status-badge ${u.package === 'sharpi40days' ? 'success' : u.package === 'sharpi20days' ? 'pending' : ''}">${u.package_name || (u.package === 'sharpi20days' ? '20-Day Access' : u.package === 'sharpi40days' ? '40-Day Access' : (u.package || 'N/A'))}</span></td>
                         <td style="font-family:monospace;font-size:11px;color:var(--text-gold);">${u.ref || '—'}</td>
                         <td><span class="status-badge ${statusClass}">${statusText}</span></td>
                         <td class="token-display" style="font-family:monospace;color:var(--text-cyan);font-size:11px;">${u.token || '—'}</td>
@@ -3657,7 +3657,7 @@ async function sendAffiliateNotification(saleId, userName, promoCode, paymentKey
                 html += `
                     <tr>
                         <td><span class="highlight">${s.user_name || 'Anonymous'}</span></td>
-                        <td><span class="status-badge ${s.package === 'sharpi40days' ? 'success' : s.package === 'sharpi20days' ? 'pending' : ''}">${s.package || 'N/A'}</span></td>
+                        <td><span class="status-badge ${s.package === 'sharpi40days' ? 'success' : s.package === 'sharpi20days' ? 'pending' : ''}">${s.package_name || (s.package === 'sharpi20days' ? '20-Day Access' : s.package === 'sharpi40days' ? '40-Day Access' : (s.package || 'N/A'))}</span></td>
                         <td>${(s.amount || 0).toLocaleString()} UGX</td>
                         <td style="font-family:monospace;font-size:11px;color:var(--text-gold);">${s.ref || '—'}</td>
                         <td style="font-family:monospace;font-size:11px;color:var(--text-cyan);">${s.promo_code || '—'}</td>
@@ -3747,7 +3747,7 @@ async function sendAffiliateNotification(saleId, userName, promoCode, paymentKey
                     <tr>
                         <td><span class="highlight">${t.user_name || 'Unknown'}</span></td>
                         <td style="font-family:monospace;color:var(--text-gold);font-size:11px;">${t.token || '—'}</td>
-                        <td><span class="status-badge ${t.package === 'sharpi40days' ? 'success' : t.package === 'sharpi20days' ? 'pending' : ''}">${t.package || 'N/A'}</span></td>
+                        <td><span class="status-badge ${t.package === 'sharpi40days' ? 'success' : t.package === 'sharpi20days' ? 'pending' : ''}">${t.package_name || (t.package === 'sharpi20days' ? '20-Day Access' : t.package === 'sharpi40days' ? '40-Day Access' : (t.package || 'N/A'))}</span></td>
                         <td><span class="status-badge ${statusClass}">${statusText}</span></td>
                         <td>${t.verified_at ? new Date(t.verified_at).toLocaleString() : 'N/A'}</td>
                         <td>
