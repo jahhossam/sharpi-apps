@@ -2463,7 +2463,11 @@ async function sendAffiliateNotification(saleId, userName, promoCode, paymentKey
 
         const affiliateContact = affiliate.contact || '';
         if (affiliateContact) {
-            const cleanContact = affiliateContact.replace(/\s/g, '').replace(/^\+/, '');
+            const cleanContact = normalizeWhatsAppDestination(affiliateContact);
+            if (!cleanContact) {
+                showToast(`❌ Invalid WhatsApp number for ${affiliateName}. Update the affiliate contact with a valid country code.`, 'error');
+                return;
+            }
             const whatsappUrl = `https://wa.me/${cleanContact}?text=${encodeURIComponent(fullMessage)}`;
             window.open(whatsappUrl, '_blank');
             showToast(`✅ WhatsApp opened for ${affiliateName}`, 'success');
@@ -2517,14 +2521,26 @@ async function sendAffiliateNotification(saleId, userName, promoCode, paymentKey
         // ============================================================
         // WHATSAPP (ORIGINAL - PRESERVED)
         // ============================================================
+// Normalize WhatsApp destinations for all Admin shortcut buttons.
+// Supports international numbers and common Ugandan local formats.
+function normalizeWhatsAppDestination(value) {
+    let digits = String(value || '').trim().replace(/\D/g, '');
+    if (digits.startsWith('00')) digits = digits.slice(2);
+    if (/^256\d{9}$/.test(digits)) return digits;
+    if (/^0\d{9}$/.test(digits)) return '256' + digits.slice(1);
+    if (/^[37]\d{8}$/.test(digits)) return '256' + digits;
+    if (/^[1-9]\d{7,14}$/.test(digits)) return digits;
+    return null;
+}
+
         function openWhatsApp(contact, name) {
-            if (!contact) {
-                showToast('❌ No WhatsApp number', 'error');
+            const cleanContact = normalizeWhatsAppDestination(contact);
+            if (!cleanContact) {
+                showToast('❌ Invalid WhatsApp number. Check the country code and phone number.', 'error');
                 return;
             }
-            const cleanContact = contact.replace(/\s/g, '').replace(/-/g, '');
-            const message = `🦈 SHARPI Admin - Regarding your SHARPI account.`;
-            window.open(`https://wa.me/${cleanContact}?text=${encodeURIComponent(message)}`, '_blank');
+            const message = '🦈 SHARPI Admin - Regarding your SHARPI account.';
+            window.open('https://wa.me/' + cleanContact + '?text=' + encodeURIComponent(message), '_blank');
         }
 
         function copyText(text) {
