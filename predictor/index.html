@@ -6145,15 +6145,6 @@ if (currentUser) {
     }
 
     // ============================================================
-    // PACKAGE SELECTION
-    // ============================================================
-    function selectPackage(pkg) {
-      selectedPackage = pkg;
-      document.querySelectorAll('.package-details').forEach(el => el.classList.remove('active'));
-      document.getElementById('package' + pkg.charAt(0).toUpperCase() + pkg.slice(1)).classList.add('active');
-    }
-
-    // ============================================================
     // PAYMENT VERIFICATION
     // ============================================================
  // ============================================================
@@ -10901,52 +10892,7 @@ document.addEventListener('keydown', function(e) {
   }
 });
 
-// ============================================================
-// UPDATE HOW TO PAY AMOUNT WHEN SLIDER MOVES
-// ============================================================
-// Add this to your updateSliderDisplay function
-// ============================================================
-// UPDATE STAR RATING BASED ON SERVER
-// ============================================================
-// ============================================================
-// UPDATE STAR RATING WITH LABEL
-// ============================================================
-// ============================================================
-// UPDATE STAR RATING - COMPLETE REWRITE
-// ============================================================
-function updateStarRating(serverId) {
-  var starCounts = {
-    'beetwky7': 1,
-    'softpackagent': 2,
-    'fox2wkypro': 3,
-    'edenwkyagent': 4
-  };
-  
-  var starLabels = {
-    'beetwky7': 'Basic',
-    'softpackagent': 'Standard',
-    'fox2wkypro': 'Advanced',
-    'edenwkyagent': 'Elite'
-  };
-  
-  var count = starCounts[serverId] || 1;
-  var label = starLabels[serverId] || 'Basic';
-  
-  var container = document.getElementById('starRatingContainer');
-  if (!container) return;
-  
-  var html = '';
-  for (var i = 1; i <= 4; i++) {
-    if (i <= count) {
-      html += '<span style="color: #f59e0b; font-size: 16px; text-shadow: 0 0 10px rgba(245,158,11,0.4);">★</span>';
-    } else {
-      html += '<span style="color: #d1d5db; font-size: 16px;">☆</span>';
-    }
-  }
-  html += '<span style="color: #94a3b8; font-size: 10px; font-weight: 600; margin-left: 4px;">' + label + '</span>';
-  
-  container.innerHTML = html;
-}
+// Legacy slider amount and server-rating handlers removed.
 </script>
 <!-- ============================================================
      HOW TO PAY OVERLAY
