@@ -6481,7 +6481,7 @@ async function verifyAccessToken() {
             .select('token, status')
             .eq('user_id', user.id)
             .eq('token', enteredToken)
-            .in('status', ['key_generated', 'forwarded', 'paid'])
+            .in('status', ['key_generated', 'forwarded'])
             .limit(1)
             .maybeSingle();
 
