@@ -3322,7 +3322,7 @@ text-align: center;
     <span style="color:rgba(255,255,255,.55);font-size:11px;">Selected plan: </span>
     <strong id="selectedPurchasePackageLabel" style="color:#fff;font-size:12px;">20 days — 15,000 UGX</strong>
   </div>
-</div>
+<!-- The original purchase-panel wrapper intentionally continues around the remaining purchase content. -->
 <!-- ============================================================
      END SHARPI SIMPLE PURCHASE PACKAGES
      ============================================================ -->
@@ -3382,7 +3382,7 @@ text-align: center;
           <path d="M8 10V7a4 4 0 0 1 8 0v3"></path>
         </svg>
         <span>Unlock</span>
-        <span id="paymentAmountDisplay" style="display:none;" aria-hidden="true">44,000</span>
+        <span id="paymentAmountDisplay" style="display:none;" aria-hidden="true">15,000</span>
      </button>
    
      <!-- LOADING SCREEN -->
@@ -5965,11 +5965,18 @@ setTimeout(() => {
       const btn = document.getElementById('floatingBtn');
       if (btn) {
         btn.classList.add('visible');
-        console.log(' Floating button shown');
+        const continueButton = btn.querySelector('button');
+        if (continueButton) {
+          continueButton.classList.remove('startup-attention');
+          void continueButton.offsetWidth;
+          continueButton.classList.add('startup-attention');
+          setTimeout(() => continueButton.classList.remove('startup-attention'), 1500);
+        }
+        console.log(' Floating button shown with startup highlight');
       } else {
         console.log(' Floating button not found');
       }
-    }, 5000);
+    }, 1000);
 
     // ============================================================
     // PAGE NAVIGATION
@@ -7927,7 +7934,7 @@ console.log('✅ Aviator overlay patch installed!');
     }
     /* Tiny pulse to draw attention */
     .whatsapp-float.show {
-      animation: wa-pulse 2s ease-in-out 2;
+      animation: wa-pulse 1.5s ease-in-out 1;
     }
     #pageDashboard .dashboard-header {
       padding-right: 64px !important;
@@ -11028,7 +11035,7 @@ document.addEventListener('keydown', function(e) {
          ">3</div>
          <div style="flex:1;">
            <div style="color: white; font-size: 15px; font-weight: 600;">Enter Amount</div>
-           <div style="color: rgba(255,255,255,0.4); font-size: 13px; margin-top: 2px;">Enter the amount shown on the slider: <span id="howToPayAmount" style="color: #f59e0b; font-weight: 700;">44,000 UGX</span></div>
+           <div style="color: rgba(255,255,255,0.4); font-size: 13px; margin-top: 2px;">Enter the amount shown for your selected access plan: <span id="howToPayAmount" style="color: #f59e0b; font-weight: 700;">15,000 UGX</span></div>
          </div>
        </div>
    
@@ -11552,5 +11559,15 @@ function closePaymentAwaitingAndScrollToPackages() {
     }
 }
           </script>
+<style>
+/* Brief startup attention cue for the landing-page Continue button. */
+@keyframes sharpiContinueAttention {
+  0%, 100% { transform: scale(1); filter: brightness(1); box-shadow: 0 4px 24px rgba(245,158,11,.4); }
+  35%, 75% { transform: scale(1.045); filter: brightness(1.25); box-shadow: 0 0 0 7px rgba(255,215,0,.2), 0 0 32px rgba(255,215,0,.9); }
+}
+#floatingBtn button.startup-attention {
+  animation: sharpiContinueAttention 1.5s ease-in-out 1 !important;
+}
+</style>
 </body>
 </html>
