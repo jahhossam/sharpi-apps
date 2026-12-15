@@ -5573,7 +5573,7 @@ async function checkForMissedToken() {
             .select('token, status, updated_at, created_at')
             .eq('user_id', currentUser.id)
             .not('token', 'is', null)
-            .in('status', ['key_generated', 'forwarded', 'paid'])
+            .in('status', ['key_generated', 'forwarded'])
             .order('updated_at', { ascending: false })
             .order('created_at', { ascending: false })
             .limit(1);
@@ -5766,7 +5766,7 @@ function listenForAdminDispatch(userId) {
                     return;
                 }
                 
-                if (newData && newData.token && ['key_generated', 'forwarded', 'paid'].includes(newData.status)) {
+                if (newData && newData.token && ['key_generated', 'forwarded'].includes(newData.status)) {
                     console.log('✅ TOKEN DISPATCHED! Status:', newData.status);
                     autoUnlockApp(newData.token);
                 }
