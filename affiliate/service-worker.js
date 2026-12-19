@@ -1,76 +1,59 @@
-// Predictor - service-worker.js
-const cacheName = 'sharpi-affiliate';
-const cachePrefix = 'sharpi-affiliate';
-const assets = [
-  '.', // The index.html file
-  'manifest.json',
-  'icon-192.png',
-  'icon-512.png'
-];
+/* SHARPI Affiliate PWA service worker */
+const CACHE_PREFIX = 'sharpi-affiliate';
+const CACHE_NAME = 'sharpi-affiliate-v3';
+const APP_SHELL = ['./', './index.html', './manifest.json'];
 
-// Install Event - Cache the core assets
 self.addEventListener('install', event => {
   event.waitUntil(
-    caches.open(cacheName)
-      .then(cache => {
-        console.log('[Service Worker] Caching all: app shell and content');
-        return cache.addAll(assets);
-      })
-      .then(() => {
-        console.log('[Service Worker] Cache is ready.');
-        // Skip the waiting phase to immediately activate the new service worker
-        return self.skipWaiting();
-      })
+    caches.open(CACHE_NAME)
+      .then(cache => cache.addAll(APP_SHELL))
+      .then(() => self.skipWaiting())
   );
 });
 
-// Activate Event - Clean up old caches
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys()
-      .then(cacheNames => {
-        return Promise.all(
-          cacheNames.map(cache => {
-            if (cache.startsWith(cachePrefix) && cache !== cacheName) {
-              console.log('[Service Worker] Removing old cache:', cache);
-              return caches.delete(cache);
-            }
-          })
-        );
-      })
-      .then(() => {
-        console.log('[Service Worker] Claiming clients for', cacheName);
-        return self.clients.claim();
-      })
+      .then(keys => Promise.all(keys
+        .filter(key => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
+        .map(key => caches.delete(key))))
+      .then(() => self.clients.claim())
   );
 });
 
-// Fetch Event - Serve from cache, fallback to network
 self.addEventListener('fetch', event => {
-  event.respondWith(
-    caches.match(event.request)
-      .then(cachedResponse => {
-        // If we have a cached response for this request, return it.
-        if (cachedResponse) {
-          return cachedResponse;
+  const request = event.request;
+  if (request.method !== 'GET') return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+
+  if (request.mode === 'navigate') {
+    event.respondWith(
+      fetch(request).then(response => {
+        if (response && response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then(cache => cache.put('./index.html', copy));
         }
-        // Otherwise, try to fetch from the network.
-        return fetch(event.request)
-          .then(networkResponse => {
-            // Optional: Cache the fetched response for next time.
-            // We'll be simple for now.
-            return networkResponse;
-          })
-          .catch(() => {
-            // If both cache and network fail, show a simple offline page.
-            // We can return a simple fallback response here if needed.
-            console.warn('[Service Worker] Network request failed, and no cache available.');
-            // Return a basic offline message, or a custom offline.html.
-            return new Response('You are offline. Please check your internet connection.', {
-              status: 503,
-              statusText: 'Service Unavailable'
-            });
+        return response;
+      }).catch(async () => {
+        const cache = await caches.open(CACHE_NAME);
+        return (await cache.match('./index.html')) || (await cache.match('./')) ||
+          new Response('You are offline. Reconnect to use your Affiliate account.', {
+            status:503, headers:{'Content-Type':'text/plain; charset=utf-8'}
           });
       })
-  );
+    );
+    return;
+  }
+
+  event.respondWith(caches.match(request).then(cached => {
+    if (cached) return cached;
+    return fetch(request).then(response => {
+      if (response && response.ok && response.type === 'basic') {
+        const copy = response.clone();
+        caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
+      }
+      return response;
+    });
+  }));
 });
