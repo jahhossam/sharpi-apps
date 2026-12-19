@@ -3539,13 +3539,13 @@
         }
 
         function getAffiliatePhoneDigits(value) {
-            const digits = String(value || '').replace(/\\D/g, '');
+            const digits = String(value || '').replace(/\D/g, '');
             return digits.slice(-9);
         }
 
         function buildAffiliateContact(value) {
-            const digits = String(value || '').replace(/\\D/g, '');
-            if (!/^\\d{9}$/.test(digits)) return null;
+            const digits = String(value || '').replace(/\D/g, '');
+            if (!/^\d{9}$/.test(digits)) return null;
             return '2567' + digits;
         }
 
@@ -4752,7 +4752,7 @@ Thank you! 🦈`;
             }
 
             const registerPhoneInput = document.getElementById('regContactModal');
-            if (registerPhoneInput) registerPhoneInput.addEventListener('input', e => { e.target.value = e.target.value.replace(/\\D/g, '').slice(0, 9); });
+            if (registerPhoneInput) registerPhoneInput.addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 9); });
 
             document.getElementById('registerFormModal').addEventListener('submit', async function(e) {
                 e.preventDefault();
@@ -4854,7 +4854,7 @@ Thank you! 🦈`;
             document.body.appendChild(overlay);
 
             const loginPhoneInput = document.getElementById('loginContactModal');
-            if (loginPhoneInput) loginPhoneInput.addEventListener('input', e => { e.target.value = e.target.value.replace(/\\D/g, '').slice(0, 9); });
+            if (loginPhoneInput) loginPhoneInput.addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 9); });
             const pinInput = document.getElementById('loginPinModalInput');
             if (pinInput) {
                 pinInput.addEventListener('input', function(e) {
