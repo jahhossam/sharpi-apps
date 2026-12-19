@@ -3317,6 +3317,18 @@ function normalizeWhatsAppDestination(value) {
         // ============================================================
         // LOAD QUICK ACTIONS (ORIGINAL - PRESERVED)
         // ============================================================
+        function renderAffiliateAttribution(s) {
+            const code = String((s && (s.promo_code || s.affiliate_code)) || '').trim();
+            if (!code || code === 'NONE' || code === 'null') return '<span style="color:var(--text-muted);">—</span>';
+            const affiliate = (allAffiliates || []).find(a => String(a.code || '').toLowerCase() === code.toLowerCase());
+            const name = affiliate && affiliate.name ? affiliate.name : 'Affiliate profile not loaded';
+            const contact = affiliate && affiliate.contact ? String(affiliate.contact) : '';
+            const codeArg = JSON.stringify(code).replace(/\"/g, '&quot;');
+            const contactArg = JSON.stringify(contact).replace(/\"/g, '&quot;');
+            const nameArg = JSON.stringify(name).replace(/\"/g, '&quot;');
+            return '<details class="affiliate-attribution"><summary>👤 ' + gatewayEscapeHtml(code) + '</summary>' + '<div class="affiliate-attribution-panel"><strong>' + gatewayEscapeHtml(name) + '</strong>' + '<div>Promo: ' + gatewayEscapeHtml(code) + '</div>' + '<div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:7px;">' + '<button class="btn btn-outline btn-xs" onclick="copyText(' + codeArg + ')">📋 Copy promo</button>' + (contact ? '<button class="btn btn-whatsapp btn-xs" onclick="openWhatsApp(' + contactArg + ',' + nameArg + ')">💬 WhatsApp</button>' : '') + '</div></div></details>';
+        }
+
         async function loadQuickActions() {
             if (!supabaseClient) {
                 console.warn('⚠️ Cannot load quick actions: supabase not initialized');
@@ -3398,7 +3410,7 @@ function normalizeWhatsAppDestination(value) {
                         <div class="qa-info">
                             <span class="qa-name">${s.user_name || 'Anonymous'}</span>
                             <div class="qa-detail">
-                                <span class="tag promo">🔑 ${s.promo_code || 'N/A'}</span>
+                                ${renderAffiliateAttribution(s)}
                                 <span class="tag ref">📋 ${s.ref || 'N/A'}</span>
                                 ${airtelPayment ? `<span class="tag ref">📥 Airtel TID: ${gatewayEscapeHtml(airtelPayment.airtel_tid)}</span>` : ''}
                                 <span>📱 ${s.user_whatsapp || 'N/A'}</span>
@@ -3421,7 +3433,8 @@ function normalizeWhatsAppDestination(value) {
                             ${s.status === 'forwarded' ? `
                                 <span style="color:var(--text-purple);font-size:10px;">${isSplit ? '📤 Split (90/10)' : '📤 Forwarded'}</span>
                                 <button class="btn btn-whatsapp btn-xs" onclick="sendAffiliateNotification('${s.id}', '${safeUserData.name}', '${s.promo_code || ''}', '${s.paid_key || ''}', '${s.parent_affiliate || ''}', '${s.parent_key || ''}')">📤 Notify</button>
-                                ${s.paid_key ? `<button class="btn btn-outline btn-xs" onclick="copyText('${s.paid_key}')">📋 Key</button>` : ''}
+                                ${s.token ? `<button class="btn btn-outline btn-xs" onclick="copyText('${s.token}')">📋 Unlock Token</button>` : ''}
+                                ${s.paid_key ? `<button class="btn btn-outline btn-xs" onclick="copyText('${s.paid_key}')">🔑 Payment Key</button>` : ''}
                             ` : ''}
                             ${s.status === 'paid' ? `<span style="color:var(--text-green);font-size:10px;">💵 Paid</span>` : ''}
                             ${s.status === 'rejected' ? `<span style="color:var(--text-red);font-size:10px;">❌ Rejected</span>` : ''}
@@ -3556,6 +3569,8 @@ function normalizeWhatsAppDestination(value) {
                 if (error) throw error;
                 allAffiliates = data || [];
                 renderAffiliates(allAffiliates);
+                if (Array.isArray(allSales)) renderSales(allSales);
+                if (Array.isArray(allQuickActions)) renderQuickActions(allQuickActions);
             } catch (e) {
                 console.error('❌ Affiliates error:', e);
                 document.getElementById('affiliatesList').innerHTML =
@@ -3764,7 +3779,7 @@ function normalizeWhatsAppDestination(value) {
                         <td><span class="status-badge ${s.package === 'sharpi40days' ? 'success' : s.package === 'sharpi20days' ? 'pending' : ''}">${s.package_name || (s.package === 'sharpi20days' ? '20-Day Access' : s.package === 'sharpi40days' ? '40-Day Access' : (s.package || 'N/A'))}</span></td>
                         <td>${(s.amount || 0).toLocaleString()} UGX</td>
                         <td style="font-family:monospace;font-size:11px;color:var(--text-gold);">${s.ref || '—'}</td>
-                        <td style="font-family:monospace;font-size:11px;color:var(--text-cyan);">${s.promo_code || '—'}</td>
+                        <td>${renderAffiliateAttribution(s)}</td>
                         <td><span class="status-badge ${statusClass}">${statusText}</span></td>
                         <td class="token-display" style="font-family:monospace;color:var(--text-cyan);font-size:11px;">${hasToken ? s.token : '—'}</td>
                         <td class="paid-key-display" style="font-family:monospace;color:var(--text-gold);font-size:11px;">
