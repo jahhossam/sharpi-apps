@@ -3659,9 +3659,9 @@ function normalizeWhatsAppDestination(value) {
             const affiliate = (allAffiliates || []).find(a => String(a.code || '').toLowerCase() === code.toLowerCase());
             const name = affiliate && affiliate.name ? affiliate.name : 'Affiliate profile not loaded';
             const contact = affiliate && affiliate.contact ? String(affiliate.contact) : '';
-            const codeArg = JSON.stringify(code).replace(/\"/g, '&quot;');
-            const contactArg = JSON.stringify(contact).replace(/\"/g, '&quot;');
-            const nameArg = JSON.stringify(name).replace(/\"/g, '&quot;');
+            const codeArg = JSON.stringify(code).replaceAll('"', '&quot;');
+            const contactArg = JSON.stringify(contact).replaceAll('"', '&quot;');
+            const nameArg = JSON.stringify(name).replaceAll('"', '&quot;');
             return '<details class="affiliate-attribution"><summary>👤 ' + gatewayEscapeHtml(code) + '</summary>' + '<div class="affiliate-attribution-panel"><strong>' + gatewayEscapeHtml(name) + '</strong>' + '<div>Promo: ' + gatewayEscapeHtml(code) + '</div>' + '<div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:7px;">' + '<button class="btn btn-outline btn-xs" onclick="copyText(' + codeArg + ')">📋 Copy promo</button>' + (contact ? '<button class="btn btn-whatsapp btn-xs" onclick="openWhatsApp(' + contactArg + ',' + nameArg + ')">💬 WhatsApp</button>' : '') + '</div></div></details>';
         }
 
@@ -4117,7 +4117,7 @@ function normalizeWhatsAppDestination(value) {
                         <td style="font-family:monospace;font-size:11px;color:var(--text-gold);">${s.ref || '—'}</td>
                         <td>${renderAffiliateAttribution(s)}</td>
                         <td><span class="status-badge ${statusClass}">${statusText}</span></td>
-                        <td class="token-display" style="font-family:monospace;color:var(--text-cyan);font-size:11px;">${hasToken ? s.token : '—'}</td>
+                        <td class="token-display" style="font-family:monospace;color:var(--text-cyan);font-size:11px;">${hasToken ? `${gatewayEscapeHtml(s.token)} <button class="btn btn-outline btn-xs" onclick="copyText(\'${s.token}\')" style="padding:1px 6px;">📋</button>` : '—'}</td>
                         <td class="paid-key-display" style="font-family:monospace;color:var(--text-gold);font-size:11px;">
                             ${hasKey ? `${s.paid_key} <button class="btn btn-outline btn-xs" onclick="copyText('${s.paid_key}')" style="padding:1px 6px;">📋</button>` : '—'}
                             ${s.parent_key ? `<br><span style="color:var(--text-purple);font-size:9px;">Parent: ${s.parent_key}</span>` : ''}
