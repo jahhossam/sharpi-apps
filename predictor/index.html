@@ -3062,15 +3062,15 @@ text-align: center;
     <!-- Floating Button -->
     <div class="floating-button" id="floatingBtn">
       <button onclick="goToPurchase()" style="
-      background: darkred;
-      color: white;
-      border: none;
+      background: #ffffff;
+      color: #111827;
+      border: 2px solid #111827;
       border-radius: 16px;
-      padding: 9px 25px;
+      padding: 11px 28px;
       font-size: 22px;
       font-weight: 800;
       cursor: pointer;
-      box-shadow: 0 4px 24px rgba(245,158,11,1);
+      box-shadow: 0 4px 18px rgba(0,0,0,0.22);
       transition: all 0.3s ease;
       letter-spacing: 1px;
       text-transform: uppercase;
@@ -3078,7 +3078,7 @@ text-align: center;
       max-width: 300px;
       font-family: inherit;
     " onmouseover="this.style.transform='scale(1.05)'; this.style.boxShadow='0 8px 40px rgba(245,158,11,1)';" onmouseout="this.style.transform='scale(1)'; this.style.boxShadow='0 4px 24px rgba(245,158,11,0.4)';" onmousedown="this.style.transform='scale(0.95)';" onmouseup="this.style.transform='scale(1.05)';">
-      CONTINUE >>
+      Start
     </button>
     </div>
   </div>
@@ -11733,6 +11733,29 @@ function closePaymentAwaitingAndScrollToPackages() {
 }
 #floatingBtn button.startup-attention {
   animation: sharpiContinueAttention 1.5s ease-in-out 1 !important;
+}
+</style>
+<style>
+/* Larger, easier-to-tap WhatsApp support control. */
+#whatsappFloatBtn {
+  padding: 13px 19px 13px 15px !important;
+  font-size: 16px !important;
+  min-height: 52px !important;
+  gap: 10px !important;
+}
+#whatsappFloatBtn svg { width: 25px !important; height: 25px !important; }
+#whatsappFloatBtn:not(.with-label) {
+  width: 52px !important; height: 52px !important;
+  min-width: 52px !important; min-height: 52px !important; padding: 0 !important;
+}
+@media (max-width: 480px) {
+  #whatsappFloatBtn.with-label { padding: 11px 16px 11px 13px !important; font-size: 15px !important; min-height: 50px !important; }
+  #whatsappFloatBtn:not(.with-label) { width: 50px !important; height: 50px !important; min-width: 50px !important; min-height: 50px !important; }
+  #whatsappFloatBtn svg { width: 23px !important; height: 23px !important; }
+}
+@keyframes sharpiContinueAttention {
+  0%, 100% { transform: scale(1); box-shadow: 0 4px 18px rgba(0,0,0,.22); }
+  35%, 75% { transform: scale(1.045); box-shadow: 0 0 0 6px rgba(17,24,39,.12), 0 8px 26px rgba(0,0,0,.25); }
 }
 </style>
 </body>
