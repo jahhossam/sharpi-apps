@@ -3365,7 +3365,7 @@ function normalizeWhatsAppDestination(value) {
                     'rejected': '❌ Rejected'
                 };
                 const statusText = statusMap[s.status] || s.status || 'Unknown';
-                const statusClass = s.status === 'paid' ? 'paid' : s.status === 'forwarded' ? 'forwarded' :
+                const statusClass = s.status === 'paid' ? 'paid' : s.status === 'verified' ? 'verified' : s.status === 'forwarded' ? 'forwarded' :
                     s.status === 'key_generated' ? 'key-generated' : s.status === 'rejected' ? 'rejected' :
                     'pending';
 
@@ -3483,6 +3483,9 @@ function normalizeWhatsAppDestination(value) {
 
             document.getElementById('lastUpdated').textContent = new Date().toLocaleTimeString();
 
+            // Reconcile newly uploaded Airtel SMS before rendering Quick Actions.
+            await loadReceivedPayments();
+
             await Promise.all([
                 loadAffiliates(),
                 loadAppUsers(),
@@ -3491,7 +3494,6 @@ function normalizeWhatsAppDestination(value) {
                 loadGeneratedKeys(),
                 loadStats(),
                 loadQuickActions(),
-                loadReceivedPayments(),
                 loadAffiliateTree(),
                 loadPaymentHistory(),
                 loadGateUsers(),  // NEW
