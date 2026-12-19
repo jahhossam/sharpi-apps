@@ -10,7 +10,7 @@
 <!-- The next two lines are for older iOS devices. We'll generate these icons. -->
 <link rel="apple-touch-icon" href="icon-192.png">
 <!-- The manifest will specify the rest -->
-<meta name="theme-color" content="#0d0d0d">
+<meta name="theme-color" content="#0b1e33">
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <title>SHARPI . Affiliate</title>
@@ -5883,5 +5883,15 @@ Thank you! 🦈`;
     console.log('🛡️ Security Active');
 })();
     </script>
+
+<script>
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('./service-worker.js', { scope: './' }).catch(function (error) {
+      console.warn('Affiliate PWA registration failed:', error);
+    });
+  });
+}
+</script>
 </body>
 </html>
