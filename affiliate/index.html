@@ -2683,7 +2683,65 @@
                 grid-template-columns: 1fr;
             }
         }
-    </style>
+     
+        /* Affiliate portal refinement: cleaner cards and reliable phone-first layout */
+        .app-frame { border-radius:28px 28px 22px 22px; }
+        .page { gap:12px; padding:6px 5px 24px; }
+        .hero-illustration,.faq-card,.info-card,.tier-card,.readmore-card,.bank-card,
+        .leaderboard-card,.referral-card,.referral-link-section,.withdraw-card,
+        .goal-card,.achievement-card,.stat-card,.marketing-compact,.footer {
+            border-radius:18px !important;
+            box-shadow:0 8px 24px rgba(15,23,42,.055);
+        }
+        .hero-illustration { padding:18px 16px; }
+        .faq-card,.info-card { padding:15px 16px; }
+        .tier-card,.readmore-card { border:1px solid var(--border-glass-light); }
+        .cta-button,.register-header-btn,.back-btn { min-height:46px; }
+        .affiliate-phone-input {
+            display:flex;align-items:center;gap:0;width:100%;min-width:0;
+            overflow:hidden;border:1px solid var(--border-glass);border-radius:16px;
+            background:var(--bg-input);transition:border-color .18s,box-shadow .18s;
+        }
+        .affiliate-phone-input:focus-within {
+            border-color:var(--text-link);box-shadow:0 0 0 3px rgba(37,99,235,.10);
+            background:var(--bg-input-focus);
+        }
+        .affiliate-phone-prefix {
+            display:flex;align-items:center;justify-content:center;align-self:stretch;
+            padding:0 13px;font-size:15px;font-weight:700;letter-spacing:.2px;
+            color:var(--text-primary);background:var(--bg-badge);
+            border-right:1px solid var(--border-glass);white-space:nowrap;
+        }
+        .affiliate-phone-input input {
+            min-width:0;flex:1;width:100%;border:0 !important;outline:0;
+            border-radius:0 !important;background:transparent !important;
+            box-shadow:none !important;padding:15px 13px !important;
+            font-variant-numeric:tabular-nums;
+        }
+        #registerModal,#loginPinModal {
+            position:fixed !important;inset:0 !important;width:100% !important;height:100dvh !important;
+            display:block !important;overflow-x:hidden !important;overflow-y:auto !important;
+            -webkit-overflow-scrolling:touch !important;overscroll-behavior:contain !important;
+            padding: max(12px,env(safe-area-inset-top)) 12px max(20px,env(safe-area-inset-bottom)) !important;
+        }
+        #registerModal > div,#loginPinModal > div {
+            width:min(100%,420px) !important;max-height:none !important;overflow:visible !important;
+            margin:0 auto 12px !important;border-radius:24px !important;
+            padding:26px 20px 22px !important;
+        }
+        #registerFormModal,#loginFormModal { gap:12px; }
+        #registerFormModal .cta-button,#loginFormModal .cta-button {
+            position:relative;z-index:2;display:block;min-height:50px;
+            margin-top:4px;touch-action:manipulation;pointer-events:auto;
+        }
+        @media (max-width:480px) {
+            body { padding:0;align-items:stretch; }
+            .app-frame { width:100%;max-width:none;height:100dvh;max-height:none;min-height:0;border-radius:0; }
+            .pages-container { padding:12px 10px 16px; }
+            .app-header { padding:12px 16px 6px; }
+            #registerModal > div,#loginPinModal > div { padding:24px 17px 20px !important; }
+        }
+</style>
 </head>
 <body>
 
@@ -3480,13 +3538,26 @@
             return false;
         }
 
+        function getAffiliatePhoneDigits(value) {
+            const digits = String(value || '').replace(/\\D/g, '');
+            return digits.slice(-9);
+        }
+
+        function buildAffiliateContact(value) {
+            const digits = String(value || '').replace(/\\D/g, '');
+            if (!/^\\d{9}$/.test(digits)) return null;
+            return '2567' + digits;
+        }
+
         // ============================================================
         // REGISTER AFFILIATE
         // ============================================================
         async function registerAffiliate(name, username, contact, platform, pin, referredBy) {
-            if (!name || !username || !contact || !pin || pin.length !== 4 || !/^\d{4}$/.test(pin)) {
-                return { success: false, message: 'Invalid fields. PIN must be 4 digits.' };
+            const canonicalContact = buildAffiliateContact(contact);
+            if (!name || !username || !canonicalContact || !pin || pin.length !== 4 || !/^\d{4}$/.test(pin)) {
+                return { success: false, message: 'Enter exactly 9 digits after +2567. PIN must be 4 digits.' };
             }
+            contact = canonicalContact;
             if (!username.startsWith('@')) username = '@' + username;
 
             const existing = JSON.parse(localStorage.getItem(STORAGE_KEYS.AFFILIATE) || 'null');
@@ -3563,7 +3634,9 @@
         // LOGIN AFFILIATE
         // ============================================================
         async function loginAffiliate(contact, pin) {
-            const cleanContact = contact.replace(/[\s\-\(\)\+]/g, '');
+            const cleanContact = buildAffiliateContact(contact);
+            if (!cleanContact) return { success: false, message: 'Enter exactly 9 digits after +2567.' };
+            const loginDigits = getAffiliatePhoneDigits(cleanContact);
 
             console.log('🔍 Login attempt for contact:', cleanContact);
 
@@ -3584,8 +3657,8 @@
 
             const existing = JSON.parse(localStorage.getItem(STORAGE_KEYS.AFFILIATE) || 'null');
             if (existing) {
-                const existingContact = existing.contact ? existing.contact.replace(/[\s\-\(\)\+]/g, '') : '';
-                if (existingContact === cleanContact) {
+                const existingContactDigits = getAffiliatePhoneDigits(existing.contact);
+                if (existingContactDigits === loginDigits) {
                     if (existing.pin !== pin) {
                         recordLoginAttempt();
                         const attempts = getLoginAttempts();
@@ -3648,8 +3721,8 @@
 
                         if (!allError && allData && allData.length > 0) {
                             for (const record of allData) {
-                                const recordContact = record.contact ? record.contact.replace(/[\s\-\(\)\+]/g, '') : '';
-                                if (recordContact === cleanContact) {
+                                const recordContactDigits = getAffiliatePhoneDigits(record.contact);
+                                if (recordContactDigits === loginDigits) {
                                     data = record;
                                     error = null;
                                     break;
@@ -4009,7 +4082,7 @@
         // ============================================================
         function getAffiliateInviteLink() {
             if (!currentAffiliate) return null;
-            return `https://linknvibeplatform.github.io/sharpi-apps/affiliate/?ref=${currentAffiliate.code}&mode=invite`;
+            return `https://jahhossam.github.io/sharpi-apps/affiliate/?ref=${encodeURIComponent(currentAffiliate.code)}&mode=invite`;
         }
 
         function canInviteAffiliates() {
@@ -4612,19 +4685,20 @@ Thank you! 🦈`;
 
             const overlay = document.createElement('div');
             overlay.style.cssText = `
-                    position:fixed;inset:0;width:100vw;height:100dvh;min-height:100vh;
-                    background:rgba(0,0,0,0.72);backdrop-filter:blur(12px);
-                    z-index:2147483000;display:flex;align-items:flex-start;justify-content:center;
-                    overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box;
-                    padding:max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+                    position:fixed;inset:0;width:100%;height:100dvh;min-height:100%;
+                    background:rgba(8,12,20,0.78);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+                    z-index:2147483000;display:block;overflow-x:hidden;overflow-y:auto;
+                    overscroll-behavior:contain;-webkit-overflow-scrolling:touch;box-sizing:border-box;
+                    padding: max(12px, env(safe-area-inset-top)) 12px max(18px, env(safe-area-inset-bottom));
                 `;
             overlay.id = 'registerModal';
 
             const modal = document.createElement('div');
             modal.style.cssText = `
-                    background:var(--bg-popup);border-radius:32px;padding:24px 20px;
-                    max-width:380px;width:100%;max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain;margin:auto;flex-shrink:0;
-                    box-shadow:var(--shadow-popup);border:1px solid var(--border-glass);
+                    background:var(--bg-popup);border-radius:24px;padding:26px 20px 22px;
+                    max-width:420px;width:100%;min-height:0;max-height:none;overflow:visible;
+                    overscroll-behavior:contain;margin:0 auto 12px;flex-shrink:0;
+                    box-shadow:0 24px 70px rgba(0,0,0,.28);border:1px solid var(--border-glass);
                     position:relative;
                 `;
 
@@ -4642,7 +4716,7 @@ Thank you! 🦈`;
                    <form id="registerFormModal" class="reg-form" style="margin-top:16px;">
                         <input type="text" id="regNameModal" placeholder="Full name" required />
                         <input type="text" id="regUsernameModal" placeholder="Your username" required autocomplete="off" />
-                        <input type="tel" id="regContactModal" placeholder="WhatsApp number" required />
+                        <div class="affiliate-phone-input"><span class="affiliate-phone-prefix">+2567</span><input type="tel" id="regContactModal" placeholder="XXXXXXXXX" maxlength="9" minlength="9" pattern="[0-9]{9}" inputmode="numeric" autocomplete="tel-national" required /></div>
                         <input type="password" id="regPinModal" placeholder="Set 4-digit PIN" maxlength="4" required pattern="[0-9]{4}" inputmode="numeric" autocomplete="off" />
                         <div class="profile-upload" style="display:flex;align-items:center;gap:16px;padding:8px 0;">
                             <div class="avatar-preview" id="avatarPreviewModal" style="width:70px;height:70px;border-radius:50%;background:var(--bg-card);border:3px solid var(--border-glass);display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;cursor:pointer;position:relative;" onclick="document.getElementById('profilePicInputModal').click()">
@@ -4677,15 +4751,23 @@ Thank you! 🦈`;
                 });
             }
 
+            const registerPhoneInput = document.getElementById('regContactModal');
+            if (registerPhoneInput) registerPhoneInput.addEventListener('input', e => { e.target.value = e.target.value.replace(/\\D/g, '').slice(0, 9); });
+
             document.getElementById('registerFormModal').addEventListener('submit', async function(e) {
                 e.preventDefault();
                 const name = document.getElementById('regNameModal').value.trim();
                 const username = document.getElementById('regUsernameModal').value.trim();
-                const contact = document.getElementById('regContactModal').value.trim();
+                const contact = buildAffiliateContact(document.getElementById('regContactModal').value);
                 const platform = document.getElementById('regPlatformModal').value;
                 const pin = document.getElementById('regPinModal').value.trim();
                 const referredBy = document.getElementById('regReferredBy')?.value || null;
 
+                if (!contact) {
+                    showToast('⚠️ Enter exactly 9 digits after +2567.', 'error');
+                    document.getElementById('regContactModal').focus();
+                    return;
+                }
                 const result = await registerAffiliate(name, username, contact, platform, pin, referredBy);
                 if (!result.success) {
                     showToast('⚠️ ' + result.message);
@@ -4739,19 +4821,20 @@ Thank you! 🦈`;
 
             const overlay = document.createElement('div');
             overlay.style.cssText = `
-                    position:fixed;inset:0;width:100vw;height:100dvh;min-height:100vh;
-                    background:rgba(0,0,0,0.72);backdrop-filter:blur(12px);
-                    z-index:2147483000;display:flex;align-items:flex-start;justify-content:center;
-                    overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box;
-                    padding:max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+                    position:fixed;inset:0;width:100%;height:100dvh;min-height:100%;
+                    background:rgba(8,12,20,0.78);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+                    z-index:2147483000;display:block;overflow-x:hidden;overflow-y:auto;
+                    overscroll-behavior:contain;-webkit-overflow-scrolling:touch;box-sizing:border-box;
+                    padding: max(12px, env(safe-area-inset-top)) 12px max(18px, env(safe-area-inset-bottom));
                 `;
             overlay.id = 'loginPinModal';
 
             const modal = document.createElement('div');
             modal.style.cssText = `
-                    background:var(--bg-popup);border-radius:32px;padding:24px 20px;
-                    max-width:380px;width:100%;max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain;margin:auto;flex-shrink:0;
-                    box-shadow:var(--shadow-popup);border:1px solid var(--border-glass);
+                    background:var(--bg-popup);border-radius:24px;padding:26px 20px 22px;
+                    max-width:420px;width:100%;min-height:0;max-height:none;overflow:visible;
+                    overscroll-behavior:contain;margin:0 auto 12px;flex-shrink:0;
+                    box-shadow:0 24px 70px rgba(0,0,0,.28);border:1px solid var(--border-glass);
                     position:relative;
                 `;
 
@@ -4760,7 +4843,7 @@ Thank you! 🦈`;
                     <h3 style="font-weight:600;margin-bottom:6px;color:var(--text-primary);">Login</h3>
                     <p style="opacity:.5;font-size:14px;color:var(--text-secondary);">Enter your WhatsApp number and 4-digit PIN</p>
                     <form id="loginFormModal" class="reg-form" style="margin-top:16px;">
-                        <input type="tel" id="loginContactModal" placeholder="WhatsApp number" required autocomplete="off" />
+                        <div class="affiliate-phone-input"><span class="affiliate-phone-prefix">+2567</span><input type="tel" id="loginContactModal" placeholder="XXXXXXXXX" maxlength="9" minlength="9" pattern="[0-9]{9}" inputmode="numeric" autocomplete="tel-national" required /></div>
                         <input type="password" id="loginPinModalInput" placeholder="4-digit PIN" maxlength="4" required pattern="[0-9]{4}" inputmode="numeric" autocomplete="off" />
                         <button type="submit" class="cta-button" style="background:var(--text-primary);">Login →</button>
                     </form>
@@ -4770,6 +4853,8 @@ Thank you! 🦈`;
             overlay.appendChild(modal);
             document.body.appendChild(overlay);
 
+            const loginPhoneInput = document.getElementById('loginContactModal');
+            if (loginPhoneInput) loginPhoneInput.addEventListener('input', e => { e.target.value = e.target.value.replace(/\\D/g, '').slice(0, 9); });
             const pinInput = document.getElementById('loginPinModalInput');
             if (pinInput) {
                 pinInput.addEventListener('input', function(e) {
@@ -4790,11 +4875,12 @@ Thank you! 🦈`;
                         return;
                     }
 
-                    const contact = contactEl.value.trim();
+                    const contact = buildAffiliateContact(contactEl.value);
                     const pin = pinEl.value.trim();
 
                     if (!contact) {
-                        showToast('⚠️ Please enter your WhatsApp number.', 'error');
+                        showToast('⚠️ Enter exactly 9 digits after +2567.', 'error');
+                        contactEl.focus();
                         return;
                     }
                     if (!pin || pin.length !== 4) {
