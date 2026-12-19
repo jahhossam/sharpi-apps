@@ -3342,7 +3342,7 @@ text-align: center;
     </button>
     <button type="button" id="purchasePackage40" onclick="selectPurchasePackage('40days')" aria-pressed="false" style="min-width:0;padding:18px 10px;border:2px solid rgba(255,255,255,.14);border-radius:14px;background:rgba(255,255,255,.035);color:#fff;text-align:center;cursor:pointer;font-family:inherit;">
       <span style="display:block;font-size:13px;font-weight:800;letter-spacing:.5px;">40 DAYS</span>
-      <span style="display:block;font-size:23px;font-weight:900;margin:8px 0 4px;" >25,000</span>
+      <span style="display:block;font-size:23px;font-weight:900;margin:8px 0 4px;" >20,000</span>
       <span style="display:block;font-size:10px;color:rgba(255,255,255,.65);">UGX</span>
       <span id="purchasePackage40Selected" style="display:block;margin-top:10px;color:rgba(255,255,255,.35);font-size:10px;font-weight:800;">SELECT</span>
     </button>
@@ -3377,7 +3377,7 @@ text-align: center;
      <div style="background:#fff;color:#171717;border-radius:14px;padding:17px 16px;margin-bottom:14px;box-shadow:0 5px 18px rgba(0,0,0,.18);">
        <div style="font-size:18px;font-weight:900;margin-bottom:12px;">How to unlock the App</div>
        <ol style="padding-left:22px;margin:0;display:grid;gap:9px;font-size:13px;line-height:1.45;">
-         <li>Choose a package (15,000 UGX for 20 days or 25,000 UGX for 40 days).</li>
+         <li>Choose a package (15,000 UGX for 20 days or 20,000 UGX for 40 days).</li>
          <li>Deposit the amount to your Airtel account or your partner's account.</li>
          <li>Open the Predictor app and create an account.</li>
          <li>Enter the exact number you are using to pay in the Sender Number space below.</li>
@@ -7435,7 +7435,7 @@ if (currentUser && currentUser.verified) {
 
     const PACKAGES = {
       '20days': { id: 'sharpi20days', name: '20-Day Access', price: 15000, days: 20 },
-      '40days': { id: 'sharpi40days', name: '40-Day Access', price: 25000, days: 40 }
+      '40days': { id: 'sharpi40days', name: '40-Day Access', price: 20000, days: 40 }
     };
 
     function selectPurchasePackage(packageKey) {
