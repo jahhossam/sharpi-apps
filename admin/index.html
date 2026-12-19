@@ -1323,11 +1323,43 @@
             .quick-action-card .qa-actions { width: 100%; }
         }
 
+    
+        .commission-modal { display:none; position:fixed; inset:0; z-index:10050; align-items:center; justify-content:center; padding:18px; }
+        .commission-modal.show { display:flex; }
+        .commission-modal-backdrop { position:absolute; inset:0; background:rgba(0,0,0,.58); backdrop-filter:blur(4px); }
+        .commission-modal-card { position:relative; width:min(100%,430px); background:#ffffff; color:#111111; border:1px solid #e1e1e5; border-radius:18px; padding:24px; box-shadow:0 24px 80px rgba(0,0,0,.25); }
+        .commission-modal-kicker { color:#77777f; font-size:10px; font-weight:750; letter-spacing:.12em; margin-bottom:9px; }
+        .commission-modal-card h2 { color:#111111; font-size:21px; margin:0 0 8px; letter-spacing:-.04em; }
+        .commission-modal-card p { color:#66666f; font-size:12px; line-height:1.55; margin:0 0 20px; }
+        .commission-modal-card label { display:block; color:#29292e; font-size:11px; font-weight:700; margin-bottom:7px; }
+        .commission-modal-card input { width:100%; min-height:48px; padding:12px 14px; font-size:18px; font-weight:700; color:#111111; background:#fafafa; border:1px solid #d9d9de; border-radius:10px; }
+        .commission-modal-error { min-height:18px; color:#b42318; font-size:11px; margin-top:6px; }
+        .commission-modal-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:14px; }
+        body.commission-modal-open { overflow:hidden; }
+        @media (max-width:480px) { .commission-modal-card { padding:20px 17px; } .commission-modal-actions { flex-direction:column-reverse; } .commission-modal-actions .btn { width:100%; justify-content:center; } }
+
     </style>
 </head>
 <body>
 
     <div class="toast" id="toast"></div>
+
+    <div id="commissionAmountModal" class="commission-modal" aria-hidden="true">
+        <div class="commission-modal-backdrop" onclick="closeCommissionAmountModal(null)"></div>
+        <section class="commission-modal-card" role="dialog" aria-modal="true" aria-labelledby="commissionModalTitle">
+            <div class="commission-modal-kicker">FORWARD COMMISSION</div>
+            <h2 id="commissionModalTitle">Set affiliate amount</h2>
+            <p>Enter the total commission base in UGX. The existing 90/10 or 100% affiliate allocation will be applied automatically.</p>
+            <label for="commissionAmountInput">Commission amount (UGX)</label>
+            <input id="commissionAmountInput" type="number" inputmode="numeric" min="0" step="1" placeholder="e.g. 20000">
+            <div id="commissionAmountError" class="commission-modal-error" aria-live="polite"></div>
+            <div class="commission-modal-actions">
+                <button type="button" class="btn btn-outline" onclick="closeCommissionAmountModal(null)">Cancel</button>
+                <button type="button" class="btn btn-gold" onclick="submitCommissionAmount()">Continue to forward</button>
+            </div>
+        </section>
+    </div>
+
 
     <div class="admin-container">
 
@@ -1962,7 +1994,59 @@
      // ============================================================
 // FORWARD SALE (UPDATED: Dynamic 50% Commission)
 // ============================================================
-async function forwardSale(saleId, userId, userData, buttonElement) {
+
+        let commissionAmountResolver = null;
+        function askCommissionAmount() {
+            return new Promise(resolve => {
+                commissionAmountResolver = resolve;
+                const modal = document.getElementById('commissionAmountModal');
+                const input = document.getElementById('commissionAmountInput');
+                const error = document.getElementById('commissionAmountError');
+                if (!modal || !input) { resolve(null); return; }
+                input.value = '';
+                error.textContent = '';
+                modal.classList.add('show');
+                modal.setAttribute('aria-hidden', 'false');
+                document.body.classList.add('commission-modal-open');
+                input.focus();
+            });
+        }
+        function closeCommissionAmountModal(value) {
+            const modal = document.getElementById('commissionAmountModal');
+            if (modal) {
+                modal.classList.remove('show');
+                modal.setAttribute('aria-hidden', 'true');
+            }
+            document.body.classList.remove('commission-modal-open');
+            const resolve = commissionAmountResolver;
+            commissionAmountResolver = null;
+            if (resolve) resolve(value);
+        }
+        function submitCommissionAmount() {
+            const input = document.getElementById('commissionAmountInput');
+            const error = document.getElementById('commissionAmountError');
+            const value = String(input ? input.value : '').trim();
+            if (!/^\\d+$/.test(value)) {
+                error.textContent = 'Enter a whole-number amount of 0 UGX or more.';
+                input.focus();
+                return;
+            }
+            const amount = Number(value);
+            if (!Number.isSafeInteger(amount) || amount < 0) {
+                error.textContent = 'That amount is outside the supported range.';
+                input.focus();
+                return;
+            }
+            closeCommissionAmountModal(amount);
+        }
+        document.addEventListener('keydown', function(event) {
+            const modal = document.getElementById('commissionAmountModal');
+            if (!modal || !modal.classList.contains('show')) return;
+            if (event.key === 'Escape') closeCommissionAmountModal(null);
+            if (event.key === 'Enter') submitCommissionAmount();
+        });
+
+        async function forwardSale(saleId, userId, userData, buttonElement) {
     if (!supabaseClient) {
         showToast('❌ Supabase not initialized', 'error');
         return;
@@ -2021,12 +2105,9 @@ async function forwardSale(saleId, userId, userData, buttonElement) {
 
         // Admin enters the commission base for this individual forward.
         const saleAmount = Number(saleData.amount || 0);
-        const commissionInput = window.prompt('Enter the total commission amount for this forward (UGX). The affiliate network split will be applied automatically.', '');
+        const commissionInput = await askCommissionAmount();
         if (commissionInput === null) { buttonElement.innerHTML = originalText; buttonElement.disabled = false; return; }
-        const commissionText = commissionInput.trim();
-        if (!/^\d+$/.test(commissionText)) throw new Error('Enter a whole-number commission amount in UGX (0 or more).');
-        const COMMISSION = Number(commissionText);
-        if (!Number.isSafeInteger(COMMISSION) || COMMISSION < 0) throw new Error('Commission amount is outside the supported range.');
+        const COMMISSION = commissionInput;
         console.log(`💰 Admin-set commission base: ${COMMISSION} UGX`);
 
         // Find the affiliate who owns this promo code
