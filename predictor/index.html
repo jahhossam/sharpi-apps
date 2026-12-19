@@ -6284,6 +6284,25 @@ if (currentUser) {
 // ============================================================
 // VERIFY PAYMENT - FIXED FOR SUPABASE
 // ============================================================
+// One unlock/payment verification request per user per 60 seconds.
+const SHARPI_UNLOCK_REQUEST_COOLDOWN_MS = 60 * 1000;
+function getUnlockRequestCooldownKey() {
+  return 'sharpi_unlock_request_last_' + String(currentUser && currentUser.id ? currentUser.id : 'unknown');
+}
+function getUnlockRequestCooldownRemaining() {
+  let lastAt = Number(window._sharpiUnlockRequestLastAt || 0);
+  try {
+    const stored = Number(localStorage.getItem(getUnlockRequestCooldownKey()) || 0);
+    if (stored > lastAt) lastAt = stored;
+  } catch (e) {}
+  return Math.max(0, SHARPI_UNLOCK_REQUEST_COOLDOWN_MS - (Date.now() - lastAt));
+}
+function recordUnlockRequestCooldown() {
+  const now = Date.now();
+  window._sharpiUnlockRequestLastAt = now;
+  try { localStorage.setItem(getUnlockRequestCooldownKey(), String(now)); } catch (e) {}
+}
+
 async function verifyPayment() {
   const selected = PACKAGES[selectedPackage];
   if (!selected) {
@@ -6317,6 +6336,20 @@ async function verifyPayment() {
     if (statusEl) { statusEl.textContent = 'Already verified!'; statusEl.style.color = '#00cc44'; }
     showToast('Already verified!', 'success');
     goToDashboard();
+    return;
+  }
+
+  const cooldownRemaining = getUnlockRequestCooldownRemaining();
+  if (cooldownRemaining > 0) {
+    finishLoading();
+    const seconds = Math.ceil(cooldownRemaining / 1000);
+    const message = 'Please wait ' + seconds + ' seconds before sending another unlock request.';
+    if (statusEl) {
+      statusEl.style.display = 'block';
+      statusEl.style.color = '#ffb020';
+      statusEl.textContent = message;
+    }
+    showToast(message, 'warning');
     return;
   }
 
@@ -6415,6 +6448,8 @@ async function verifyPayment() {
       console.warn('Could not persist active payment request ID:', storageError);
     }
 
+    // Start the client cooldown only after the request is successfully recorded.
+    recordUnlockRequestCooldown();
     showToast('Payment request recorded. Waiting for an approved access token.', 'success');
     showPaymentAwaitingCard();
 

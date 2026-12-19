@@ -2026,7 +2026,7 @@
             const input = document.getElementById('commissionAmountInput');
             const error = document.getElementById('commissionAmountError');
             const value = String(input ? input.value : '').trim();
-            if (!/^\\d+$/.test(value)) {
+            if (!/^\d+$/.test(value)) {
                 error.textContent = 'Enter a whole-number amount of 0 UGX or more.';
                 input.focus();
                 return;
