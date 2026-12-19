@@ -4798,6 +4798,7 @@ function normalizeWhatsAppDestination(value) {
                 const target = document.getElementById('tab-' + this.dataset.tab);
                 if (target) target.classList.add('active');
                 if (this.dataset.tab === 'quickactions') loadQuickActions();
+                if (this.dataset.tab === 'receivedpayments') loadReceivedPayments();
                 if (this.dataset.tab === 'tokens') loadTokens();
                 if (this.dataset.tab === 'tree') loadAffiliateTree();
                 if (this.dataset.tab === 'lookup') document.getElementById('lookupInput').focus();
