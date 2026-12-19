@@ -3350,6 +3350,17 @@
             TUTORIAL_SHOWN: 'sharpi_tutorial_shown'
         };
 
+        // Escape values from Supabase before inserting them into HTML templates.
+        function escapeHtml(value) {
+            return String(value ?? '').replace(/[&<>"']/g, char => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            }[char]));
+        }
+
         let supabaseClient = null;
         let currentAffiliate = null;
         let affForwarded = [];
@@ -4279,7 +4290,7 @@
             }
         });
 
-        function confirmWithdrawal() {
+        async function confirmWithdrawal() {
             const network = document.getElementById('withdrawNetwork').value;
             const phone = document.getElementById('withdrawPhone').value.trim();
             const phoneConfirm = document.getElementById('withdrawPhoneConfirm').value.trim();
@@ -4337,10 +4348,6 @@
             confirmBtn.disabled = true;
             confirmBtn.textContent = '⏳ Submitting...';
 
-            availableKeys.forEach(k => {
-                pendingWithdrawKeys.add(k.key);
-            });
-
             const affiliateCode = currentAffiliate ? currentAffiliate.code : 'N/A';
             const affiliateName = currentAffiliate ? currentAffiliate.name : 'Affiliate';
             const keysString = availableKeys.map(k => k.key).join('\n');
@@ -4366,11 +4373,15 @@ ${keysString}
 
 Thank you! 🦈`;
 
-            const phoneNumber = '256740042068';
-            const whatsappUrl = `https://wa.me/${phoneNumber}?text=${encodeURIComponent(message)}`;
-            window.open(whatsappUrl, '_blank');
+            const whatsappOpened = await openSharedWhatsApp(message);
+            if (!whatsappOpened) {
+                confirmBtn.disabled = false;
+                confirmBtn.textContent = 'Confirm Withdrawal';
+                return;
+            }
 
-            showToast(`📤 Withdrawal request sent!`, 'success');
+            availableKeys.forEach(k => pendingWithdrawKeys.add(k.key));
+            showToast('WhatsApp opened. Tap Send to submit your withdrawal request.', 'success');
 
             setTimeout(() => {
                 closeWithdrawalModal();
@@ -4598,14 +4609,16 @@ Thank you! 🦈`;
                     if (popup) popup.close();
                     if (typeof showToast === 'function') showToast('WhatsApp support is temporarily disconnected. Please try again shortly.', 'error');
                     else alert('WhatsApp support is temporarily disconnected. Please try again shortly.');
-                    return;
+                    return false;
                 }
                 const url = 'https://wa.me/' + data.active_number + (message ? '?text=' + encodeURIComponent(message) : '');
                 if (popup) popup.location.href = url;
                 else window.location.href = url;
+                return true;
             } catch (error) {
                 if (popup) popup.close();
                 if (typeof showToast === 'function') showToast('Could not connect to WhatsApp support. Try again.', 'error');
+                return false;
             }
         }
 
@@ -5512,7 +5525,7 @@ Thank you! 🦈`;
                         const isPending = pendingWithdrawKeys.has(e.paid_key);
                         html += `
                             <div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--border-glass-light);font-size:11px;align-items:center;flex-wrap:wrap;gap:4px;">
-                                <span style="color:var(--text-secondary);">${e.child_code || 'Affiliate'}</span>
+                                <span style="color:var(--text-secondary);">${escapeHtml(e.child_code || 'Affiliate')}</span>
                                 <span style="color:var(--text-gold);">${e.amount.toLocaleString()} UGX</span>
                                 ${hasKey ? `<span style="color:var(--text-green);font-size:9px;">🔑 Has Key</span>` : `<span style="color:var(--text-red);font-size:9px;">⏳ No Key</span>`}
                                 <span style="color:var(--text-muted);font-size:9px;">📤 Forwarded</span>
@@ -5545,7 +5558,7 @@ Thank you! 🦈`;
                         const statusText = ref.status === 'active' ? '✅ Active' : '⏳ Inactive';
                         html += `
                             <div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--border-glass-light);font-size:11px;">
-                                <span style="color:var(--text-primary);">${ref.child_username || ref.child_name}</span>
+                                <span style="color:var(--text-primary);">${escapeHtml(ref.child_username || ref.child_name || 'Affiliate')}</span>
                                 <span style="color:var(--text-secondary);font-size:9px;">${statusText}</span>
                                 <span style="color:var(--text-gold);">${totalChildEarnings.toLocaleString()} UGX</span>
                             </div>
@@ -5668,8 +5681,8 @@ Thank you! 🦈`;
                         <div class="commission-card ${pendingClass} ${paidClass}" style="border-left: ${borderColor};">
                             <div class="header">
                                 <div>
-                                    <span style="font-weight:600;font-size:13px;color:var(--text-primary);">${item.userName}</span>
-                                    <span style="font-size:11px;color:var(--text-secondary);margin-left:6px;">${item.package}</span>
+                                    <span style="font-weight:600;font-size:13px;color:var(--text-primary);">${escapeHtml(item.userName)}</span>
+                                    <span style="font-size:11px;color:var(--text-secondary);margin-left:6px;">${escapeHtml(item.package)}</span>
                                     <span style="font-size:9px;color:${cardColor};margin-left:4px;">${typeLabel}</span>
                                     ${statusLabel}
                                 </div>
@@ -5679,9 +5692,9 @@ Thank you! 🦈`;
                                 📅 ${new Date(item.date).toLocaleDateString()} · <span style="color:var(--text-gold);">📤 Forwarded</span>
                             </div>
                             ${hasKey ? `
-                                    <div class="key-row">🔑 ${item.paid_key}</div>
+                                    <div class="key-row">🔑 ${escapeHtml(item.paid_key)}</div>
                                     <div class="actions">
-                                        <button class="key-copy-btn" onclick="copyKeyToClipboard('${item.paid_key}')">📋 Copy Key</button>
+                                        <button class="key-copy-btn" data-key="${escapeHtml(item.paid_key)}" onclick="copyKeyToClipboard(this.dataset.key)">📋 Copy Key</button>
                                         ${isPaid ? 
                                             `<span style="font-size:10px;color:var(--text-green);">💵 Paid ✓</span>` : 
                                             isPending ? 
