@@ -3390,16 +3390,16 @@ text-align: center;
        <div style="margin-top:12px;padding:10px;border-radius:9px;background:#fff4d6;color:#6f4b00;font-size:12px;font-weight:700;">Important: Do not forget to enter the number you are using to send, in the Sender Number space below.</div>
      </div>
 
+     <label for="paymentRef" style="display:block;color:#fff;font-size:14px;font-weight:800;margin:12px 0 5px;">Sender Number</label>
+     <div style="color:#aaa;font-size:12px;margin-bottom:7px;">Enter the 10-digit number you are using to send the money.</div>
+     <input type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="10" pattern="07[0-9]{8}" id="paymentRef" placeholder="07XXXXXXXX" aria-label="Sender Number" style="width:100%;padding:15px 13px;background:#fff;border:2px solid rgba(255,215,0,.35);border-radius:10px;color:#111;margin-bottom:12px;outline:none;font-size:18px;letter-spacing:1px;font-weight:700;" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,10)" />
+
      <div style="margin:0 0 7px;">
        <button type="button" onclick="launchAirtelMerchantDialer()" style="width:100%;min-height:54px;padding:10px 16px;border:0;border-radius:12px;background:#ef1c25;color:#fff;font-size:17px;font-weight:900;cursor:pointer;box-shadow:0 4px 16px rgba(239,28,37,.25);">
          <span style="display:block;">Pay Now</span>
          <span style="display:block;font-size:10px;font-weight:600;opacity:.9;margin-top:2px;">with airtel merchant</span>
        </button>
      </div>
-
-     <label for="paymentRef" style="display:block;color:#fff;font-size:14px;font-weight:800;margin:12px 0 5px;">Sender Number</label>
-     <div style="color:#aaa;font-size:12px;margin-bottom:7px;">Enter the 10-digit number you are using to send the money.</div>
-     <input type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="10" pattern="07[0-9]{8}" id="paymentRef" placeholder="07XXXXXXXX" aria-label="Sender Number" style="width:100%;padding:15px 13px;background:#fff;border:2px solid rgba(255,215,0,.35);border-radius:10px;color:#111;margin-bottom:12px;outline:none;font-size:18px;letter-spacing:1px;font-weight:700;" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,10)" />
 
      <button type="button" onclick="openUnlockConfirmation()" id="paymentButton" style="width:100%;min-height:54px;padding:13px 18px;display:flex;align-items:center;justify-content:center;gap:9px;background:#ffd400;color:#111;border:2px solid #111;border-radius:12px;font-weight:900;cursor:pointer;font-size:17px;box-shadow:0 4px 18px rgba(255,212,0,.22);">
        <span>Unlock App</span>
@@ -6330,14 +6330,18 @@ async function verifyPayment() {
 
   const promoCode = typeof detectAffiliatePromoCode === 'function' ? detectAffiliatePromoCode() : null;
 
-  if (supabaseClient) {
-    if (dispatchChannel) {
-      try { supabaseClient.removeChannel(dispatchChannel); } catch (e) {}
-      dispatchChannel = null;
-      isListening = false;
-    }
-    listenForAdminDispatch(currentUser.id);
+  if (!supabaseClient) {
+    finishLoading();
+    showToast('Payment system unavailable. Please try again.', 'error');
+    return;
   }
+
+  if (dispatchChannel) {
+    try { supabaseClient.removeChannel(dispatchChannel); } catch (e) {}
+    dispatchChannel = null;
+    isListening = false;
+  }
+  listenForAdminDispatch(currentUser.id);
 
   const paymentData = {
     user_id: currentUser.id,
@@ -6354,38 +6358,54 @@ async function verifyPayment() {
     created_at: new Date().toISOString()
   };
 
-  if (!supabaseClient) {
-    finishLoading();
-    showToast('Payment system unavailable. Please try again.', 'error');
-    return;
-  }
-
-  // A fresh Yes/dispatch request must not inherit an older pending request's token.
-  window._sharpiActivePaymentRequestId = null;
-  window._sharpiUnlockAuthorization = null;
   try {
-    localStorage.removeItem('sharpi_active_payment_request_' + currentUser.id);
-  } catch (storageError) {}
-  stopTokenRecoveryPolling();
+    // Pay Now normally creates this row before opening Airtel. Reuse that
+    // exact row here so the confirmation step never creates a duplicate.
+    let insertedRequest = null;
+    const activeRequestId = getActivePaymentRequestId();
 
-  try {
-    const { data, error } = await supabaseClient
-      .from('payment_requests')
-      .insert([paymentData])
-      .select();
+    if (activeRequestId) {
+      const { data: existingRequest, error: existingError } = await supabaseClient
+        .from('payment_requests')
+        .select('id, user_id, user_whatsapp, package, amount, ref, status')
+        .eq('id', activeRequestId)
+        .eq('user_id', currentUser.id)
+        .eq('user_whatsapp', currentUser.whatsapp)
+        .maybeSingle();
 
-    if (error) {
-      console.error('Payment request insert failed:', error);
-      finishLoading();
-      showToast('Failed to record payment: ' + error.message, 'error');
-      return;
+      if (existingError) throw existingError;
+      if (!existingRequest ||
+          existingRequest.ref !== ref ||
+          existingRequest.package !== packageId ||
+          Number(existingRequest.amount) !== Number(currentPrice)) {
+        finishLoading();
+        showToast('Your saved payment request does not match these details. Tap Pay Now again before paying.', 'error');
+        return;
+      }
+      insertedRequest = existingRequest;
+    } else {
+      // Backward-compatible fallback for customers who paid before using
+      // Pay Now: create the same existing request when they confirm payment.
+      window._sharpiUnlockAuthorization = null;
+      stopTokenRecoveryPolling();
+      const { data, error } = await supabaseClient
+        .from('payment_requests')
+        .insert([paymentData])
+        .select();
+
+      if (error) {
+        console.error('Payment request insert failed:', error);
+        finishLoading();
+        showToast('Failed to record payment: ' + error.message, 'error');
+        return;
+      }
+      insertedRequest = Array.isArray(data) ? data[0] : data;
     }
 
-    const insertedRequest = Array.isArray(data) ? data[0] : data;
     if (!insertedRequest || !insertedRequest.id) {
       finishLoading();
       showToast('Payment request was saved, but its tracking ID was not returned. Please contact support before submitting again.', 'error');
-      console.error('Payment request insert returned no row ID:', data);
+      console.error('Payment request insert returned no row ID:', insertedRequest);
       return;
     }
     window._sharpiActivePaymentRequestId = String(insertedRequest.id);
@@ -11366,24 +11386,173 @@ async function recordSaleAfterVerification(user, token, promoCode) {
 // ============================================================
 // AIRTEL PAYMENT BUTTONS + UNLOCK CONFIRMATION
 // ============================================================
-function launchAirtelMerchantDialer() {
-  const merchantCode = '7331103';
+let _sharpiPreparingPayment = false;
+
+async function launchAirtelMerchantDialer() {
+  if (_sharpiPreparingPayment) return;
+
+  const field = document.getElementById('paymentRef');
+  const senderNumber = field ? field.value.trim() : '';
+  if (!currentUser) {
+    showToast('Please create an account first.', 'error');
+    return;
+  }
+  if (currentUser.verified) {
+    showToast('Your account is already verified.', 'success');
+    goToDashboard();
+    return;
+  }
+  if (!/^07[0-9]{8}$/.test(senderNumber)) {
+    showToast('Enter your Airtel sender number first (10 digits beginning with 07).', 'error');
+    if (field) field.focus();
+    return;
+  }
+  if (!supabaseClient) {
+    showToast('Payment system unavailable. Please try again.', 'error');
+    return;
+  }
+
+  const selected = PACKAGES[selectedPackage];
+  if (!selected) {
+    showToast('Please select an available package.', 'error');
+    return;
+  }
+
+  _sharpiPreparingPayment = true;
+  const payButtons = document.querySelectorAll('button[onclick="launchAirtelMerchantDialer()"]');
+  payButtons.forEach(button => { button.disabled = true; button.dataset.originalText = button.innerHTML; });
+  const statusEl = document.getElementById('paymentStatus');
+  if (statusEl) {
+    statusEl.style.display = 'block';
+    statusEl.style.color = '#f5c842';
+    statusEl.textContent = 'Saving your payment request securely…';
+  }
+
   try {
-    if (navigator.clipboard && window.isSecureContext) {
-      navigator.clipboard.writeText(merchantCode).catch(() => {});
-    } else {
-      const temp = document.createElement('textarea');
-      temp.value = merchantCode;
-      temp.style.position = 'fixed';
-      temp.style.opacity = '0';
-      document.body.appendChild(temp);
-      temp.select();
-      document.execCommand('copy');
-      temp.remove();
+    let requestId = getActivePaymentRequestId();
+    let requestReady = false;
+
+    // A repeat tap for the same package and number reuses the pending row.
+    if (requestId) {
+      const { data: existing, error: lookupError } = await supabaseClient
+        .from('payment_requests')
+        .select('id, user_id, user_whatsapp, package, amount, ref, status')
+        .eq('id', requestId)
+        .eq('user_id', currentUser.id)
+        .eq('user_whatsapp', currentUser.whatsapp)
+        .maybeSingle();
+
+      if (lookupError) throw lookupError;
+      if (existing &&
+          existing.ref === senderNumber &&
+          existing.package === selected.id &&
+          Number(existing.amount) === Number(selected.price)) {
+        if (existing.status !== 'pending') {
+          showToast('This payment has already been received or is being processed. Do not pay again. Return and tap Unlock App.', 'warning');
+          if (statusEl) {
+            statusEl.style.display = 'block';
+            statusEl.style.color = '#f5c842';
+            statusEl.textContent = 'Payment request already submitted. Do not pay again; tap Unlock App to continue.';
+          }
+          return;
+        }
+        requestReady = true;
+      } else if (existing) {
+        showToast('You already have a different payment request in progress. Complete or contact support about that request first.', 'warning');
+        return;
+      }
     }
-  } catch (e) {}
-  // Android/iOS show the dialer with the Airtel USSD string prefilled.
-  window.location.href = 'tel:*185*9%23';
+
+    if (!requestReady) {
+      const promoCode = typeof detectAffiliatePromoCode === 'function' ? detectAffiliatePromoCode() : null;
+      const userString = generateUserString();
+      if (!userString) throw new Error('Could not prepare your payment details. Please try again.');
+
+      const paymentData = {
+        user_id: currentUser.id,
+        user_name: currentUser.name,
+        user_email: currentUser.email || null,
+        user_whatsapp: currentUser.whatsapp,
+        package: selected.id,
+        package_name: selected.name,
+        amount: selected.price,
+        ref: senderNumber,
+        promo_code: promoCode || null,
+        user_string: userString,
+        status: 'pending',
+        created_at: new Date().toISOString()
+      };
+
+      window._sharpiUnlockAuthorization = null;
+      stopTokenRecoveryPolling();
+      const { data, error } = await supabaseClient
+        .from('payment_requests')
+        .insert([paymentData])
+        .select('id');
+
+      if (error) throw error;
+      const savedRequest = Array.isArray(data) ? data[0] : data;
+      if (!savedRequest || !savedRequest.id) {
+        throw new Error('The payment request was saved but no tracking ID was returned. Please contact support before paying.');
+      }
+
+      requestId = String(savedRequest.id);
+      window._sharpiActivePaymentRequestId = requestId;
+      try {
+        localStorage.setItem('sharpi_active_payment_request_' + currentUser.id, requestId);
+      } catch (storageError) {
+        console.warn('Could not persist active payment request ID:', storageError);
+      }
+    } else {
+      window._sharpiActivePaymentRequestId = String(requestId);
+    }
+
+    if (dispatchChannel) {
+      try { supabaseClient.removeChannel(dispatchChannel); } catch (e) {}
+      dispatchChannel = null;
+      isListening = false;
+    }
+    listenForAdminDispatch(currentUser.id);
+
+    if (statusEl) {
+      statusEl.style.color = '#00cc44';
+      statusEl.textContent = 'Payment request saved. Opening Airtel…';
+    }
+    showToast('Payment request saved. Complete your Airtel payment now.', 'success');
+
+    const merchantCode = '7331103';
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(merchantCode).catch(() => {});
+      } else {
+        const temp = document.createElement('textarea');
+        temp.value = merchantCode;
+        temp.style.position = 'fixed';
+        temp.style.opacity = '0';
+        document.body.appendChild(temp);
+        temp.select();
+        document.execCommand('copy');
+        temp.remove();
+      }
+    } catch (e) {}
+
+    // Open the dialer only after Supabase confirms the pending request exists.
+    window.location.href = 'tel:*185*9%23';
+  } catch (error) {
+    console.error('Could not prepare Airtel payment:', error);
+    showToast('Could not save payment request: ' + (error.message || 'Please try again.'), 'error');
+    if (statusEl) {
+      statusEl.style.display = 'block';
+      statusEl.style.color = '#ff7777';
+      statusEl.textContent = 'Payment request was not saved. Please try Pay Now again.';
+    }
+  } finally {
+    _sharpiPreparingPayment = false;
+    payButtons.forEach(button => {
+      button.disabled = false;
+      if (button.dataset.originalText) button.innerHTML = button.dataset.originalText;
+    });
+  }
 }
 function openUnlockConfirmation() {
   const field = document.getElementById('paymentRef');
