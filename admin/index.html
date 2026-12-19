@@ -1129,6 +1129,7 @@
         <div class="panel">
             <div class="tabs" id="tabHeaders">
                 <button class="tab active" data-tab="quickactions">⚡ Quick Actions <span class="tab-badge" id="quickActionsTabBadge">0</span></button>
+                <button class="tab" data-tab="receivedpayments">📥 Received Payments <span class="tab-badge" id="receivedPaymentsTabBadge">0</span></button>
                 <button class="tab" data-tab="affiliates">👥 Affiliates <span class="tab-badge" id="affiliateTabBadge">0</span></button>
                 <button class="tab" data-tab="tree">🌳 Tree <span class="tab-badge" id="treeTabBadge">0</span></button>
                 <button class="tab" data-tab="users">📱 Users <span class="tab-badge" id="userTabBadge">0</span></button>
@@ -1166,6 +1167,19 @@
                 <div id="quickActionsList">
                     <div class="loading">🔄 Loading payment requests...</div>
                 </div>
+            </div>
+
+            <!-- ============================================================
+            RECEIVED AIRTEL PAYMENTS
+            ============================================================ -->
+            <div class="tab-content" id="tab-receivedpayments">
+                <div class="panel-header">
+                    <div class="title">📥 Received Payments <span class="badge green">Airtel SMS Listener</span></div>
+                    <div class="actions">
+                        <button class="btn btn-outline btn-sm" onclick="loadReceivedPayments()">🔄 Refresh</button>
+                    </div>
+                </div>
+                <div id="receivedPaymentsList"><div class="loading">Loading Airtel payments...</div></div>
             </div>
 
             <!-- ============================================================
@@ -1420,6 +1434,7 @@
         // ============================================================
         const SUPABASE_URL = 'https://wkdewqwqhopbwygsfdav.supabase.co';
         const SUPABASE_ANON_KEY = 'sb_publishable_5QGobPerm0Bw973REoEvXg_Cs6n70lZ';
+        const GATEWAY_PAYMENTS_URL = SUPABASE_URL + '/functions/v1/predictor-airtel-payments';
 
         let supabaseClient = null;
         let allAffiliates = [];
@@ -1428,6 +1443,7 @@
         let allTokens = [];
         let allGeneratedKeys = [];
         let allQuickActions = [];
+        let allReceivedPayments = [];
         let allPaymentHistory = [];
         let affiliateTreeData = [];
 
@@ -1490,7 +1506,7 @@
         // ============================================================
         function generateHiddenKeyForUser(user) {
             if (!user) return null;
-            console.log('🔑 Generating token for user:', user);
+            console.log('Generating access token for payment request.');
             const name = user.name || user.user_name || 'Unknown';
             const nameParts = name.trim().split(' ');
             const firstName = nameParts[0] || 'Unknown';
@@ -1505,7 +1521,7 @@
             let key = firstNamePart;
             if (lastNamePart) key += '_' + lastNamePart;
             key += '_' + phonePart + '_' + idPart;
-            console.log('✅ Generated token:', key);
+            console.log('Access token generated.');
             return key;
         }
 
@@ -1543,7 +1559,7 @@
                 showToast('❌ Supabase not initialized', 'error');
                 return;
             }
-            console.log('📦 dispatchSale called with:', { saleId, userId, userData });
+            console.log('Dispatch requested for sale:', saleId);
             if (!userData) {
                 showToast('❌ Missing user data', 'error');
                 return;
@@ -1556,7 +1572,7 @@
                 package: userData.package || '',
                 amount: Number(userData.amount || 0)
             };
-            console.log('📦 Safe userData:', safeUserData);
+            console.log('Dispatch data validated for sale:', saleId);
 
             const originalText = buttonElement.innerHTML;
             buttonElement.innerHTML = '⏳ Dispatching...';
@@ -1565,7 +1581,7 @@
             try {
                 const token = generateHiddenKeyForUser(safeUserData);
                 if (!token) {
-                    console.error('❌ Failed to generate token for:', safeUserData);
+                    console.error('Token generation failed for sale:', saleId);
                     showToast('❌ Failed to generate token', 'error');
                     buttonElement.innerHTML = '❌ Error';
                     buttonElement.className = 'btn btn-red btn-xs';
@@ -1577,7 +1593,7 @@
                 const userName = safeUserData.name || 'User';
                 const paymentKey = generatePaymentKey(promoCode, userName, saleId);
 
-                console.log('🔑 Generated:', { token, paymentKey });
+                console.log('Access token and payment key generated for sale:', saleId);
 
                 const { error: updateError } = await supabaseClient
                     .from('payment_requests')
@@ -1698,7 +1714,7 @@ async function forwardSale(saleId, userId, userData, buttonElement) {
     }
 
     const saleIdStr = String(saleId);
-    console.log('📤 Forwarding sale:', saleIdStr, 'for user:', userData?.name);
+    console.log('Forwarding sale:', saleIdStr);
 
     if (!userData) {
         showToast('❌ Missing user data', 'error');
@@ -1837,7 +1853,7 @@ async function forwardSale(saleId, userId, userData, buttonElement) {
             );
         }
 
-        console.log('🔑 Generated keys:', { childKey, parentKey });
+        console.log('Referral keys generated for sale:', saleId);
 
         // STEP 1: Update the original sale (child's record)
         const { error: updateError } = await supabaseClient
@@ -1921,7 +1937,7 @@ async function forwardSale(saleId, userId, userData, buttonElement) {
                 if (parentKeyError) {
                     console.error('❌ Parent key insert error:', parentKeyError);
                 } else {
-                    console.log('✅ Parent key inserted into generated_keys:', parentKey);
+                    console.log('Parent key inserted into generated_keys.');
                 }
             }
 
@@ -1959,7 +1975,7 @@ async function forwardSale(saleId, userId, userData, buttonElement) {
                 if (earningError) {
                     console.error('❌ Referral earning insert error:', earningError);
                 } else {
-                    console.log('✅ Referral earning inserted with key:', parentKey);
+                    console.log('Referral earning inserted.');
                     parentSaleSuccess = true;
                 }
             } else {
@@ -3234,6 +3250,66 @@ function normalizeWhatsAppDestination(value) {
         }
 
         // ============================================================
+        // LOAD RECEIVED AIRTEL PAYMENTS
+        // ============================================================
+        async function loadReceivedPayments() {
+            const container = document.getElementById('receivedPaymentsList');
+            if (!container) return;
+            try {
+                const response = await fetch(GATEWAY_PAYMENTS_URL, {
+                    method: 'GET',
+                    headers: { 'apikey': SUPABASE_ANON_KEY }
+                });
+                if (!response.ok) throw new Error('Gateway returned HTTP ' + response.status);
+                const result = await response.json();
+                allReceivedPayments = Array.isArray(result.payments) ? result.payments : [];
+                renderReceivedPayments(allReceivedPayments);
+            } catch (error) {
+                console.error('Received Airtel payments load failed:', error);
+                container.innerHTML = '<div class="empty-state"><div class="icon">⚠️</div><p>Could not load received payments. Check the listener gateway connection.</p></div>';
+            }
+        }
+
+        function gatewayEscapeHtml(value) {
+            return String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            })[ch]);
+        }
+
+        function renderReceivedPayments(rows) {
+            const container = document.getElementById('receivedPaymentsList');
+            if (!container) return;
+            if (!rows || !rows.length) {
+                container.innerHTML = '<div class="empty-state"><div class="icon">📭</div><p>No Airtel payments received yet.</p></div>';
+                const badge = document.getElementById('receivedPaymentsTabBadge');
+                if (badge) badge.textContent = '0';
+                return;
+            }
+            const body = rows.map(row => {
+                const status = row.match_status || 'unmatched';
+                const statusLabel = status === 'matched' ? '✅ Matched to user' :
+                    status === 'review' ? '⚠️ Needs review' :
+                    status === 'duplicate' ? 'Duplicate' : 'Waiting for Predictor request';
+                const customer = row.predictor_user_name || (row.predictor_payment_request_id ? 'Predictor customer' : 'Not matched yet');
+                const phone = row.payer_phone_last9 ? '0' + row.payer_phone_last9 : 'N/A';
+                const when = row.received_at ? new Date(row.received_at).toLocaleString() : 'N/A';
+                return '<tr>' +
+                    '<td><strong>' + gatewayEscapeHtml(customer) + '</strong><br><small>' + gatewayEscapeHtml(phone) + '</small></td>' +
+                    '<td>UGX ' + Number(row.amount_ugx || 0).toLocaleString() + '</td>' +
+                    '<td><code>' + gatewayEscapeHtml(row.airtel_tid || '') + '</code></td>' +
+                    '<td>' + gatewayEscapeHtml(row.airtel_reference || '—') + '</td>' +
+                    '<td>' + gatewayEscapeHtml(statusLabel) + '</td>' +
+                    '<td>' + gatewayEscapeHtml(when) + '</td>' +
+                    '</tr>';
+            }).join('');
+            container.innerHTML = '<div class="table-responsive"><table class="table"><thead><tr>' +
+                '<th>Customer / Phone</th><th>Amount</th><th>Airtel TID</th><th>Reference</th><th>Status</th><th>Received</th>' +
+                '</tr></thead><tbody>' + body + '</tbody></table></div>';
+            const badge = document.getElementById('receivedPaymentsTabBadge');
+            if (badge) badge.textContent = rows.length;
+        }
+
+        // ============================================================
         // LOAD QUICK ACTIONS (ORIGINAL - PRESERVED)
         // ============================================================
         async function loadQuickActions() {
@@ -3289,7 +3365,7 @@ function normalizeWhatsAppDestination(value) {
                     'rejected': '❌ Rejected'
                 };
                 const statusText = statusMap[s.status] || s.status || 'Unknown';
-                const statusClass = s.status === 'paid' ? 'paid' : s.status === 'forwarded' ? 'forwarded' :
+                const statusClass = s.status === 'paid' ? 'paid' : s.status === 'verified' ? 'verified' : s.status === 'forwarded' ? 'forwarded' :
                     s.status === 'key_generated' ? 'key-generated' : s.status === 'rejected' ? 'rejected' :
                     'pending';
 
@@ -3406,6 +3482,9 @@ function normalizeWhatsAppDestination(value) {
             }
 
             document.getElementById('lastUpdated').textContent = new Date().toLocaleTimeString();
+
+            // Reconcile newly uploaded Airtel SMS before rendering Quick Actions.
+            await loadReceivedPayments();
 
             await Promise.all([
                 loadAffiliates(),
@@ -3885,7 +3964,7 @@ function normalizeWhatsAppDestination(value) {
                         table: 'generated_keys'
                     }, (payload) => {
                         const row = payload.new;
-                        console.log('📡 New key generated:', row.key);
+                        console.log('New payment key generated.');
                         loadAllData();
                     })
                     // ============ NEW: GATE REALTIME ============
@@ -4826,6 +4905,7 @@ function normalizeWhatsAppDestination(value) {
         // ============================================================
         window.loadAllData = loadAllData;
         window.loadQuickActions = loadQuickActions;
+        window.loadReceivedPayments = loadReceivedPayments;
         window.loadPaymentHistory = loadPaymentHistory;
         window.loadAffiliateTree = loadAffiliateTree;
         window.filterQuickActions = filterQuickActions;
