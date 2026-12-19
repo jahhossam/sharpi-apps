@@ -3372,6 +3372,9 @@ function normalizeWhatsAppDestination(value) {
                 const canDispatch = s.status === 'pending' || s.status === 'verified';
                 const canForward = s.status === 'key_generated';
                 const isSplit = s.is_referral === true;
+                const airtelPayment = (allReceivedPayments || []).find(p =>
+                    String(p.predictor_payment_request_id || '') === String(s.id)
+                );
 
                 const safeUserData = {
                     name: (s.user_name || s.name || 'User').replace(/'/g, "\\'"),
@@ -3392,6 +3395,7 @@ function normalizeWhatsAppDestination(value) {
                             <div class="qa-detail">
                                 <span class="tag promo">🔑 ${s.promo_code || 'N/A'}</span>
                                 <span class="tag ref">📋 ${s.ref || 'N/A'}</span>
+                                ${airtelPayment ? `<span class="tag ref">📥 Airtel TID: ${gatewayEscapeHtml(airtelPayment.airtel_tid)}</span>` : ''}
                                 <span>📱 ${s.user_whatsapp || 'N/A'}</span>
                                 <span class="qa-status status-badge ${statusClass}">${statusText}</span>
                                 ${isSplit ? `<span style="font-size:9px;color:var(--text-purple);">🤝 Split</span>` : ''}
