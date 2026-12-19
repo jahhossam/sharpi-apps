@@ -1766,7 +1766,7 @@ async function forwardSale(saleId, userId, userData, buttonElement) {
 
         // Admin enters the commission base for this individual forward.
         const saleAmount = Number(saleData.amount || 0);
-        const commissionInput = window.prompt('Enter the total commission amount for this forward (UGX). The affiliate network split will be applied automatically.', '20000');
+        const commissionInput = window.prompt('Enter the total commission amount for this forward (UGX). The affiliate network split will be applied automatically.', '');
         if (commissionInput === null) { buttonElement.innerHTML = originalText; buttonElement.disabled = false; return; }
         const commissionText = commissionInput.trim();
         if (!/^\d+$/.test(commissionText)) throw new Error('Enter a whole-number commission amount in UGX (0 or more).');
@@ -3433,12 +3433,12 @@ function normalizeWhatsAppDestination(value) {
                             ${s.status === 'forwarded' ? `
                                 <span style="color:var(--text-purple);font-size:10px;">${isSplit ? '📤 Split (90/10)' : '📤 Forwarded'}</span>
                                 <button class="btn btn-whatsapp btn-xs" onclick="sendAffiliateNotification('${s.id}', '${safeUserData.name}', '${s.promo_code || ''}', '${s.paid_key || ''}', '${s.parent_affiliate || ''}', '${s.parent_key || ''}')">📤 Notify</button>
-                                ${s.token ? `<button class="btn btn-outline btn-xs" onclick="copyText('${s.token}')">📋 Unlock Token</button>` : ''}
                                 ${s.paid_key ? `<button class="btn btn-outline btn-xs" onclick="copyText('${s.paid_key}')">🔑 Payment Key</button>` : ''}
                             ` : ''}
                             ${s.status === 'paid' ? `<span style="color:var(--text-green);font-size:10px;">💵 Paid</span>` : ''}
                             ${s.status === 'rejected' ? `<span style="color:var(--text-red);font-size:10px;">❌ Rejected</span>` : ''}
                             ${s.user_whatsapp && !canDispatch && !canForward && s.status !== 'forwarded' ? `<button class="btn btn-whatsapp btn-xs" onclick="openWhatsApp('${s.user_whatsapp}', '${s.user_name}')">💬</button>` : ''}
+                            ${s.token ? `<button class="btn btn-outline btn-xs" onclick="copyText('${s.token}')">📋 Unlock Token</button>` : ''}
                         </div>
                     </div>
                 `;
