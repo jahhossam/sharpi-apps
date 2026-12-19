@@ -2733,85 +2733,71 @@ async function sendAffiliateNotification(saleId, userName, promoCode, paymentKey
 
     const btn = document.activeElement;
     const originalText = btn?.innerHTML || '📤 Notify';
-
-    if (btn) {
+    if (btn && btn.tagName === 'BUTTON') {
         btn.innerHTML = '⏳...';
         btn.disabled = true;
     }
 
     try {
-        // Get the sale record to get the amount
         const { data: saleData, error: saleError } = await supabaseClient
             .from('payment_requests')
-            .select('amount')
+            .select('amount, commission, seller_amount, child_amount, parent_amount, parent_affiliate, parent_key, paid_key, promo_code, is_referral')
             .eq('id', saleId)
             .maybeSingle();
+        if (saleError) throw saleError;
+        if (!saleData) throw new Error('Sale record not found.');
 
-        if (saleError) {
-            console.error('❌ Sale fetch error:', saleError);
-        }
-
-        const saleAmount = saleData?.amount || 0;
-        const commission = saleAmount / 2; // 50% of sale amount
+        const isParentRecipient = !!saleData.parent_affiliate &&
+            String(promoCode).toLowerCase() === String(saleData.parent_affiliate).toLowerCase();
+        const commissionBase = Number(saleData.commission ?? saleData.seller_amount ?? 0);
+        const keyAmount = Number(isParentRecipient
+            ? (saleData.parent_amount ?? 0)
+            : (saleData.child_amount ?? commissionBase));
+        const shareLabel = isParentRecipient
+            ? '10% parent referral share'
+            : (saleData.is_referral ? '90% child share' : '100% direct affiliate share');
 
         const { data: affiliate, error: affError } = await supabaseClient
             .from('affiliates')
             .select('name, contact, code')
             .eq('code', promoCode)
             .maybeSingle();
+        if (affError || !affiliate) throw new Error('Affiliate not found: ' + promoCode);
 
-        if (affError || !affiliate) {
-            console.error('❌ Affiliate not found:', affError);
-            showToast('❌ Affiliate not found: ' + promoCode, 'error');
-            if (btn) { btn.innerHTML = originalText;
-                btn.disabled = false; }
-            return;
-        }
-
-        const { data: forwardedSales, error: salesError } = await supabaseClient
+        let forwardedQuery = supabaseClient
             .from('payment_requests')
-            .select('id, amount')
-            .eq('promo_code', promoCode)
+            .select('child_amount, parent_amount, commission, seller_amount')
             .eq('status', 'forwarded');
-
+        forwardedQuery = isParentRecipient
+            ? forwardedQuery.eq('parent_affiliate', promoCode)
+            : forwardedQuery.eq('promo_code', promoCode);
+        const { data: forwardedSales, error: salesError } = await forwardedQuery;
         if (salesError) throw salesError;
 
-        const totalForwarded = forwardedSales?.length || 0;
-        const totalCommission = forwardedSales?.reduce((sum, s) => sum + (s.amount / 2), 0) || 0;
+        const totalForwarded = (forwardedSales || []).length;
+        const totalCommission = (forwardedSales || []).reduce((sum, row) => {
+            const amount = isParentRecipient
+                ? Number(row.parent_amount ?? 0)
+                : Number(row.child_amount ?? row.commission ?? row.seller_amount ?? 0);
+            return sum + amount;
+        }, 0);
 
         const affiliateName = affiliate.name || 'Affiliate';
         const mainMessage = getNextMessage(affiliateName);
-
-        // Determine commission amount for this specific key
-        let keyAmount = commission;
-        if (parentCode && parentKey) {
-            // This is a parent notification
-            keyAmount = commission * 0.1; // 10% of commission
-        } else {
-            // This is a child notification
-            keyAmount = commission * 0.9; // 90% of commission
-        }
-
-        let fullMessage = `${mainMessage}
+        const fullMessage = `${mainMessage}
 
 ---
 
 🔑 Payment Key: ${paymentKey || 'N/A'}
-💰 Sale Amount: ${saleAmount.toLocaleString()} UGX
-💵 Commission: ${commission.toLocaleString()} UGX (50% of sale)`;
-
-        if (parentCode && parentKey) {
-            fullMessage += `
-🤝 Parent Key: ${parentKey}
-👨‍👦 Parent Affiliate: ${parentCode}
-📊 Your Cut: ${keyAmount.toLocaleString()} UGX (10% of ${commission.toLocaleString()} UGX)`;
-        } else {
-            fullMessage += `
-📊 Your Cut: ${keyAmount.toLocaleString()} UGX (90% of ${commission.toLocaleString()} UGX)`;
-        }
-
-        fullMessage += `
-📤 Pending Sales: ${totalForwarded}
+💰 Customer Sale Amount: ${Number(saleData.amount || 0).toLocaleString()} UGX
+💵 Commission Base Set by Admin: ${commissionBase.toLocaleString()} UGX
+📊 Your Allocation: ${keyAmount.toLocaleString()} UGX (${shareLabel})
+${isParentRecipient
+    ? `🤝 Referral from affiliate: ${saleData.promo_code || 'N/A'}`
+    : (saleData.parent_affiliate
+        ? `🤝 Parent affiliate: ${saleData.parent_affiliate} (receives 10% of the commission base)`
+        : '🤝 No parent referral share applies')}
+📤 Pending Forwarded Sales: ${totalForwarded}
 💵 Total Pending Commission: ${totalCommission.toLocaleString()} UGX
 
 💬 Need help? WhatsApp: +447851843415
@@ -2821,17 +2807,12 @@ async function sendAffiliateNotification(saleId, userName, promoCode, paymentKey
         const affiliateContact = affiliate.contact || '';
         if (affiliateContact) {
             const cleanContact = normalizeWhatsAppDestination(affiliateContact);
-            if (!cleanContact) {
-                showToast(`❌ Invalid WhatsApp number for ${affiliateName}. Update the affiliate contact with a valid country code.`, 'error');
-                return;
-            }
-            const whatsappUrl = `https://wa.me/${cleanContact}?text=${encodeURIComponent(fullMessage)}`;
-            window.open(whatsappUrl, '_blank');
-            showToast(`✅ WhatsApp opened for ${affiliateName}`, 'success');
+            if (!cleanContact) throw new Error('Invalid WhatsApp number for ' + affiliateName + '. Update the affiliate contact with a valid country code.');
+            window.open(`https://wa.me/${cleanContact}?text=${encodeURIComponent(fullMessage)}`, '_blank');
+            showToast('✅ WhatsApp opened for ' + affiliateName, 'success');
         } else {
             try {
                 await navigator.clipboard.writeText(fullMessage);
-                showToast('📋 No WhatsApp number. Message copied to clipboard.', 'warning');
             } catch (clipError) {
                 const textarea = document.createElement('textarea');
                 textarea.value = fullMessage;
@@ -2839,27 +2820,20 @@ async function sendAffiliateNotification(saleId, userName, promoCode, paymentKey
                 textarea.select();
                 document.execCommand('copy');
                 document.body.removeChild(textarea);
-                showToast('📋 No WhatsApp number. Message copied to clipboard.', 'warning');
             }
+            showToast('📋 No WhatsApp number. Message copied to clipboard.', 'warning');
         }
-
     } catch (e) {
         console.error('❌ Notification error:', e);
-        showToast('❌ Failed to send notification', 'error');
-    }
-
-    if (btn) {
-        btn.innerHTML = '✅ Sent';
-        btn.className = 'btn btn-outline btn-xs';
-        btn.disabled = true;
-        setTimeout(() => {
-            btn.innerHTML = '📤 Notify';
-            btn.className = 'btn btn-whatsapp btn-xs';
+        showToast('❌ ' + (e.message || 'Failed to prepare affiliate notification'), 'error');
+    } finally {
+        if (btn && btn.tagName === 'BUTTON') {
+            btn.innerHTML = originalText;
             btn.disabled = false;
-        }, 4000);
+        }
     }
 }
-        // ============================================================
+
         // ACTIVITY LOG (ORIGINAL - PRESERVED)
         // ============================================================
         async function recordActivity(action, description) {
