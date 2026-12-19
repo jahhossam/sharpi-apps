@@ -3196,9 +3196,9 @@
                         <div class="section-content">
                             <p>Every affiliate receives a <strong>unique sales link</strong> that tracks every visitor, click, and purchase.</p>
                             <div class="illustration-placeholder"><span class="icon-big">🔗</span>[IMAGE: Affiliate Link Dashboard Display]</div>
-                            <div class="highlight-box"><strong>📊 Link Tracking</strong><br>• <strong>Total Clicks</strong> – Count of all visitors<br>• <strong>Conversions</strong> – Number of verified purchases<br>• <strong>Earnings</strong> – Commission earned (50% of sale price)</div>
-                            <div class="two-col"><div class="col-item"><div class="big-num">50%</div><div class="lbl">Your Commission Per Sale</div></div><div class="col-item"><div class="big-num">44k - 332k</div><div class="lbl">Product Price Range (UGX)</div></div></div>
-                            <div class="highlight-box green"><strong>💡 Example:</strong> A customer buys at 88,000 UGX. You earn 50% = <strong>44,000 UGX</strong>.</div>
+                            <div class="highlight-box"><strong>📊 Link Tracking</strong><br>• <strong>Total Clicks</strong> – Count of all visitors<br>• <strong>Conversions</strong> – Number of verified purchases<br>• <strong>Earnings</strong> – Commission amount set by Admin, less any parent referral share</div>
+                            <div class="two-col"><div class="col-item"><div class="big-num">90% / 100%</div><div class="lbl">Your share of Admin-set commission</div></div><div class="col-item"><div class="big-num">44k - 332k</div><div class="lbl">Product Price Range (UGX)</div></div></div>
+                            <div class="highlight-box green"><strong>💡 Example:</strong> Admin sets the commission amount for each forwarded sale. You receive 100% if you have no parent, or 90% when a parent referral share applies.</div>
                         </div>
                     </div>
                     <div class="guide-section">
@@ -4993,7 +4993,7 @@ Thank you! 🦈`;
                         } else if (row.status === 'forwarded') {
                             if (!affForwarded.find(s => s.id === row.id)) {
                                 const salePrice = row.amount || 0;
-                                const commissionAmount = row.child_amount || (salePrice * 0.5) || 20000;
+                                const commissionAmount = Number(row.child_amount ?? row.commission ?? row.seller_amount ?? 0);
                                 
                                 const mappedSale = {
                                     id: row.id,
@@ -5615,7 +5615,7 @@ Thank you! 🦈`;
             setupPullToRefresh();
 
             console.log('🦈 SHARPI Affiliate App v12.0 - WITH WITHDRAWAL MODAL');
-            console.log('✅ Commissions = 50% of sale price');
+            console.log('✅ Commission uses the amount set by Admin, with the existing referral split');
             console.log('✅ Clean cash cards (no split/internal logic)');
             console.log('✅ Withdrawal modal restored');
         })();
