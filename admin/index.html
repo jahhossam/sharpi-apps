@@ -1992,7 +1992,7 @@
         // FORWARD SALE (ORIGINAL - PRESERVED)
         // ============================================================
      // ============================================================
-// FORWARD SALE (UPDATED: Dynamic 50% Commission)
+// FORWARD SALE (UPDATED: Admin-set commission base)
 // ============================================================
 
         let commissionAmountResolver = null;
@@ -3699,6 +3699,8 @@ function normalizeWhatsAppDestination(value) {
                 const canDispatch = s.status === 'pending' || s.status === 'verified';
                 const canForward = s.status === 'key_generated';
                 const isSplit = s.is_referral === true;
+                const commissionBase = Number(s.commission ?? s.seller_amount ?? 0);
+                const hasCommissionBase = s.status === 'forwarded' || s.status === 'paid' || s.commission != null || s.seller_amount != null;
                 const airtelPayment = (allReceivedPayments || []).find(p =>
                     String(p.predictor_payment_request_id || '') === String(s.id)
                 );
@@ -3726,6 +3728,7 @@ function normalizeWhatsAppDestination(value) {
                                 <span>📱 ${s.user_whatsapp || 'N/A'}</span>
                                 <span class="qa-status status-badge ${statusClass}">${statusText}</span>
                                 ${isSplit ? `<span style="font-size:9px;color:var(--text-purple);">🤝 Split</span>` : ''}
+                                ${hasCommissionBase ? `<span class="tag ref">💰 Commission base: ${commissionBase.toLocaleString()} UGX</span>` : ''}
                             </div>
                             <span class="qa-time">🕐 ${timeAgo}</span>
                         </div>
@@ -4068,9 +4071,11 @@ function normalizeWhatsAppDestination(value) {
                 const canDispatch = s.status === 'pending' || s.status === 'verified';
                 const canForward = s.status === 'key_generated';
                 const isSplit = s.is_referral === true;
-                const splitInfo = isSplit ?
-                    `Child: ${(s.child_amount || 0).toLocaleString()} UGX (90%) | Parent: ${(s.parent_amount || 0).toLocaleString()} UGX (10%)` :
-                    '100%';
+                const commissionBase = Number(s.commission ?? s.seller_amount ?? 0);
+                const hasCommissionBase = s.status === 'forwarded' || s.status === 'paid' || s.commission != null || s.seller_amount != null;
+                const splitInfo = !hasCommissionBase ? 'Not set' : isSplit ?
+                    `Base: ${commissionBase.toLocaleString()} UGX | Child: ${(s.child_amount || 0).toLocaleString()} UGX (90%) | Parent: ${(s.parent_amount || 0).toLocaleString()} UGX (10%)` :
+                    `Base: ${commissionBase.toLocaleString()} UGX | Affiliate: ${(s.child_amount ?? commissionBase).toLocaleString()} UGX (100%)`;
 
                 const safeUserData = {
                     name: (s.user_name || s.name || 'User').replace(/'/g, "\\'"),
