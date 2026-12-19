@@ -3383,14 +3383,24 @@ text-align: center;
        <span id="paymentAmountDisplay" style="display:none;" aria-hidden="true">15,000</span>
      </button>
 
-     <div id="unlockConfirmOverlay" style="display:none;position:fixed;inset:0;z-index:999999;background:rgba(0,0,0,.78);padding:22px;align-items:center;justify-content:center;">
-       <div style="width:100%;max-width:360px;background:#fff;color:#111;border-radius:18px;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.45);">
-         <div style="font-size:19px;font-weight:900;margin-bottom:9px;">Have you finished making your payment to unlock?</div>
-         <div style="font-size:13px;color:#555;margin-bottom:16px;">Choose an option below.</div>
-         <button type="button" onclick="closeUnlockConfirmation();verifyPayment();" style="width:100%;padding:13px;border:0;border-radius:10px;background:#ffd400;color:#111;font-weight:900;font-size:15px;margin-bottom:8px;">Paid / Yes, I've paid</button>
-         <button type="button" onclick="launchAirtelMerchantDialer()" style="width:100%;padding:12px;border:0;border-radius:10px;background:#ef1c25;color:#fff;font-weight:800;margin-bottom:8px;">Pay Now</button>
-         <button type="button" onclick="openPaymentHelpWhatsApp()" style="width:100%;padding:12px;border:1px solid #ddd;border-radius:10px;background:#fff;color:#111;font-weight:800;margin-bottom:8px;">WhatsApp icon · Talk to us</button>
-         <button type="button" onclick="closeUnlockConfirmation()" style="width:100%;padding:11px;border:0;border-radius:10px;background:#222;color:#fff;font-weight:700;">No</button>
+     <div id="unlockConfirmOverlay" style="display:none;position:fixed;inset:0;width:100vw;height:100dvh;z-index:2147483000;background:rgba(0,0,0,.78);padding:18px;box-sizing:border-box;align-items:center;justify-content:center;">
+       <div role="dialog" aria-modal="true" aria-labelledby="unlockConfirmTitle" style="width:100%;max-width:360px;max-height:calc(100dvh - 36px);overflow-y:auto;box-sizing:border-box;background:#fff;color:#111;border-radius:18px;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.45);margin:auto;">
+         <div style="font-size:19px;font-weight:900;line-height:1.3;margin-bottom:9px;text-align:center;" id="unlockConfirmTitle">Have you finished making your payment?</div>
+         <div style="font-size:13px;color:#555;margin-bottom:17px;text-align:center;">Select an option to continue.</div>
+         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
+           <button type="button" onclick="closeUnlockConfirmation();verifyPayment();" style="min-height:50px;padding:12px 10px;border:0;border-radius:10px;background:#ffd400;color:#111;font-weight:900;font-size:16px;display:flex;align-items:center;justify-content:center;gap:7px;">
+             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>Yes
+           </button>
+           <button type="button" onclick="closeUnlockConfirmation()" style="min-height:50px;padding:12px 10px;border:0;border-radius:10px;background:#171717;color:#fff;font-weight:800;font-size:16px;display:flex;align-items:center;justify-content:center;gap:7px;">
+             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>No
+           </button>
+         </div>
+         <button type="button" onclick="launchAirtelMerchantDialer()" style="width:100%;min-height:48px;padding:12px;border:0;border-radius:10px;background:#ef1c25;color:#fff;font-weight:900;font-size:15px;margin-bottom:10px;display:flex;align-items:center;justify-content:center;gap:9px;">
+           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.4 19.4 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7l.4 2.8a2 2 0 0 1-.6 1.7L7.6 9.5a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 1.7-.6l2.8.4a2 2 0 0 1 1.6 1.9z"/></svg>Pay Now
+         </button>
+         <button type="button" onclick="openPaymentHelpWhatsApp()" style="width:100%;min-height:48px;padding:12px;border:0;border-radius:10px;background:#16a34a;color:#fff;font-weight:900;font-size:15px;display:flex;align-items:center;justify-content:center;gap:9px;">
+           <svg width="21" height="21" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path fill="currentColor" d="M20.5 3.5A11.8 11.8 0 0 0 12.1 0C5.6 0 .3 5.3.3 11.8c0 2.1.6 4.1 1.6 5.9L.2 24l6.5-1.7a11.8 11.8 0 0 0 5.4 1.3h.1c6.5 0 11.8-5.3 11.8-11.8 0-3.1-1.2-6.1-3.5-8.3ZM12.2 21.6h-.1a9.8 9.8 0 0 1-5-1.4l-.4-.2-3.9 1 1-3.8-.3-.4a9.8 9.8 0 1 1 18.4-4.9 9.7 9.7 0 0 1-9.7 9.7Zm5.4-7.3c-.3-.1-1.6-.8-1.9-.9-.2-.1-.4-.1-.6.1l-.9 1.1c-.2.2-.3.2-.6.1a8 8 0 0 1-2.3-1.4 8.7 8.7 0 0 1-1.6-2c-.2-.3 0-.4.1-.6l.4-.5c.1-.2.2-.3.3-.5.1-.2 0-.4 0-.5l-.9-2.1c-.2-.5-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.3s1 2.7 1.1 2.9c.1.2 2 3.1 4.8 4.3.7.3 1.2.5 1.6.6.7.2 1.3.2 1.8.1.6-.1 1.6-.7 1.8-1.3.2-.6.2-1.1.2-1.3-.1-.1-.3-.2-.6-.3Z"/></svg>Talk to us
+         </button>
        </div>
      </div>
    
