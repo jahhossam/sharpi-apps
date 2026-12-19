@@ -1068,11 +1068,298 @@
                 margin-left: 10px;
             }
         }
+    
+        /* ============================================================
+           SHARPI ADMIN — PROFESSIONAL MONOCHROME REFRESH
+           Presentation-only overrides. Existing app structure and
+           behavior are intentionally preserved.
+           ============================================================ */
+        :root {
+            --bg-primary: #f3f4f6;
+            --bg-secondary: #ffffff;
+            --bg-card: #ffffff;
+            --bg-card-hover: #fafafa;
+            --bg-input: #f7f7f8;
+            --bg-input-hover: #eeeeef;
+            --bg-table: #ffffff;
+            --bg-table-hover: #f5f5f5;
+            --bg-badge: #f0f0f1;
+            --text-primary: #111111;
+            --text-secondary: #52525b;
+            --text-muted: #85858d;
+            --text-green: #16834a;
+            --text-red: #c52b2b;
+            --text-gold: #8a6500;
+            --text-blue: #2459a6;
+            --text-purple: #6941a5;
+            --text-cyan: #126b78;
+            --text-orange: #a84b12;
+            --border: #dedee2;
+            --border-light: #ececef;
+            --shadow: 0 12px 36px rgba(17, 17, 17, .08);
+            --shadow-card: 0 2px 12px rgba(17, 17, 17, .045);
+            --radius: 12px;
+            --radius-lg: 16px;
+            --radius-xl: 20px;
+        }
+
+        html { background: var(--bg-primary); }
+        body {
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            padding: 22px;
+            font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            letter-spacing: -.01em;
+        }
+        ::selection { background: #111111; color: #ffffff; }
+        ::-webkit-scrollbar { width: 7px; height: 7px; }
+        ::-webkit-scrollbar-thumb { background: #c7c7cc; border-radius: 20px; }
+        ::-webkit-scrollbar-thumb:hover { background: #99999f; }
+
+        .admin-container { max-width: 1580px; }
+        .admin-header {
+            background: #111111;
+            color: #ffffff;
+            border: 1px solid #111111;
+            border-radius: 18px;
+            padding: 19px 24px;
+            margin-bottom: 18px;
+            box-shadow: 0 8px 26px rgba(0,0,0,.13);
+            backdrop-filter: none;
+        }
+        .admin-header .brand .logo-icon {
+            background: #ffffff;
+            color: #111111;
+            border-radius: 12px;
+            box-shadow: none;
+            width: 43px;
+            height: 43px;
+        }
+        .admin-header .brand .logo-text h1,
+        .admin-header .brand .logo-text h1 span { color: #ffffff; }
+        .admin-header .brand .logo-text .subtitle { color: #c5c5c9; opacity: 1; }
+        .admin-header .live-badge {
+            background: rgba(255,255,255,.1);
+            border-color: rgba(255,255,255,.18);
+            color: #ffffff;
+        }
+        .admin-header .live-badge .dot { background: #ffffff; }
+
+        .panel {
+            background: #ffffff;
+            border: 1px solid #e3e3e7;
+            border-radius: 16px;
+            box-shadow: var(--shadow-card);
+            backdrop-filter: none;
+            padding: 21px 22px;
+        }
+        .panel-header { padding-bottom: 13px; border-bottom: 1px solid #eeeeef; margin-bottom: 17px; }
+        .panel-header .title { color: #111111; font-weight: 700; letter-spacing: -.025em; }
+        .panel-header .title .badge,
+        .panel-header .title .badge.green,
+        .panel-header .title .badge.red {
+            background: #f0f0f1;
+            color: #333333;
+            border: 1px solid #e5e5e7;
+        }
+
+        .stats-grid { gap: 12px; }
+        .stat-card {
+            background: #ffffff;
+            border: 1px solid #e3e3e7;
+            border-radius: 14px;
+            padding: 17px 16px;
+            text-align: left;
+            box-shadow: 0 2px 8px rgba(0,0,0,.025);
+        }
+        .stat-card::before { display: none; }
+        .stat-card:hover { background: #ffffff; border-color: #bdbdc3; transform: translateY(-1px); }
+        .stat-card .number,
+        .stat-card .number.green,
+        .stat-card .number.red,
+        .stat-card .number.blue,
+        .stat-card .number.purple,
+        .stat-card .number.cyan,
+        .stat-card .number.orange { color: #111111; font-size: 25px; font-weight: 750; letter-spacing: -.045em; }
+        .stat-card .label { color: #77777f; font-size: 10px; font-weight: 650; letter-spacing: .075em; }
+
+        .tabs {
+            background: #ffffff;
+            border: 1px solid #e2e2e6;
+            border-radius: 13px;
+            padding: 5px;
+            gap: 4px;
+            box-shadow: 0 2px 8px rgba(0,0,0,.025);
+        }
+        .tabs .tab { color: #62626b; border-radius: 9px; font-weight: 600; }
+        .tabs .tab:hover { color: #111111; background: #f2f2f3; }
+        .tabs .tab.active {
+            color: #ffffff;
+            background: #111111;
+            box-shadow: none;
+        }
+        .tabs .tab .tab-badge { background: #e9e9eb; color: #222222; }
+        .tabs .tab.active .tab-badge { background: rgba(255,255,255,.17); color: #ffffff; }
+
+        .quick-action-card {
+            background: #ffffff;
+            border: 1px solid #e5e5e8;
+            border-radius: 13px;
+            box-shadow: 0 1px 5px rgba(0,0,0,.025);
+            padding: 15px 16px;
+        }
+        .quick-action-card:hover { background: #fcfcfc; border-color: #c9c9ce; }
+        .quick-action-card .qa-info .qa-name { color: #111111; font-weight: 700; }
+        .quick-action-card .qa-info .qa-detail { color: #62626b; }
+        .quick-action-card .qa-info .qa-time { color: #8b8b92; }
+
+        .table-responsive { border: 1px solid #e7e7ea; border-radius: 12px; background: #ffffff; }
+        .table { background: #ffffff; border-collapse: separate; border-spacing: 0; min-width: 720px; }
+        .table th {
+            background: #f6f6f7;
+            color: #55555e;
+            border-bottom: 1px solid #dedee2;
+            padding: 12px 13px;
+            font-size: 9px;
+            letter-spacing: .075em;
+        }
+        .table td {
+            color: #55555e;
+            border-bottom: 1px solid #eeeeef;
+            padding: 12px 13px;
+            line-height: 1.45;
+        }
+        .table td .highlight { color: #111111; font-weight: 650; }
+        .table tr:last-child td { border-bottom: 0; }
+        .table tr:hover td { background: #f8f8f9; }
+        .table .status-badge { border: 1px solid rgba(0,0,0,.06); font-weight: 650; }
+
+        .btn {
+            border-radius: 9px;
+            font-weight: 650;
+            letter-spacing: -.005em;
+            box-shadow: none;
+            transform: none;
+        }
+        .btn:hover { transform: translateY(-1px); }
+        .btn:active { transform: translateY(0); }
+        .btn-gold, .btn-blue {
+            background: #111111;
+            color: #ffffff;
+            border: 1px solid #111111;
+        }
+        .btn-gold:hover, .btn-blue:hover { background: #333333; color: #ffffff; }
+        .btn-outline {
+            background: #ffffff;
+            border: 1px solid #d8d8dd;
+            color: #29292e;
+        }
+        .btn-outline:hover { background: #f1f1f2; color: #111111; border-color: #bdbdc3; }
+        .btn-green { background: #202020; color: #ffffff; }
+        .btn-red { background: #333333; color: #ffffff; }
+        .btn-whatsapp { background: #202020; color: #ffffff; }
+        .btn-whatsapp:hover { background: #3a3a3a; }
+
+        input, select, textarea,
+        .filters input, .filters select {
+            background: #ffffff;
+            color: #171717;
+            border: 1px solid #d9d9de;
+            border-radius: 9px;
+            box-shadow: none;
+        }
+        input::placeholder, textarea::placeholder, .filters input::placeholder { color: #99999f; }
+        input:focus, select:focus, textarea:focus,
+        .filters input:focus, .filters select:focus {
+            outline: none;
+            border-color: #55555d;
+            box-shadow: 0 0 0 3px rgba(17,17,17,.07);
+        }
+        select option { background: #ffffff; color: #111111; }
+        .filters { gap: 9px; }
+        .filters input, .filters select { min-height: 38px; }
+
+        .lookup-item, .empty-state, .loading {
+            color: #5f5f68;
+        }
+        .lookup-item { background: #fafafa; border: 1px solid #e8e8eb; }
+        .toast {
+            background: #111111;
+            color: #ffffff;
+            border: 1px solid #111111;
+            box-shadow: 0 10px 30px rgba(0,0,0,.18);
+        }
+        .toast.success, .toast.error { border-color: #ffffff; }
+
+        .affiliate-attribution summary {
+            color: #222222;
+            background: #f4f4f5;
+            border-color: #dedee2;
+        }
+        .affiliate-attribution-panel {
+            background: #ffffff;
+            border-color: #e0e0e4;
+            color: #55555e;
+            box-shadow: 0 8px 20px rgba(0,0,0,.07);
+        }
+        .affiliate-attribution-panel strong { color: #111111; }
+
+        @media (max-width: 768px) {
+            body { padding: 10px; }
+            .admin-header { padding: 16px; border-radius: 15px; }
+            .panel { padding: 15px 13px; border-radius: 14px; }
+            .stats-grid { gap: 8px; }
+            .stat-card { padding: 13px 12px; }
+            .stat-card .number,
+            .stat-card .number.green,
+            .stat-card .number.red,
+            .stat-card .number.blue,
+            .stat-card .number.purple,
+            .stat-card .number.cyan,
+            .stat-card .number.orange { font-size: 21px; }
+            .tabs { overflow-x: auto; flex-wrap: nowrap; scrollbar-width: thin; }
+            .tabs .tab { white-space: nowrap; flex: 0 0 auto; padding: 9px 12px; }
+            .quick-action-card { padding: 13px; }
+            .quick-action-card .qa-actions { width: 100%; }
+        }
+
+    
+        .commission-modal { display:none; position:fixed; inset:0; z-index:10050; align-items:center; justify-content:center; padding:18px; }
+        .commission-modal.show { display:flex; }
+        .commission-modal-backdrop { position:absolute; inset:0; background:rgba(0,0,0,.58); backdrop-filter:blur(4px); }
+        .commission-modal-card { position:relative; width:min(100%,430px); background:#ffffff; color:#111111; border:1px solid #e1e1e5; border-radius:18px; padding:24px; box-shadow:0 24px 80px rgba(0,0,0,.25); }
+        .commission-modal-kicker { color:#77777f; font-size:10px; font-weight:750; letter-spacing:.12em; margin-bottom:9px; }
+        .commission-modal-card h2 { color:#111111; font-size:21px; margin:0 0 8px; letter-spacing:-.04em; }
+        .commission-modal-card p { color:#66666f; font-size:12px; line-height:1.55; margin:0 0 20px; }
+        .commission-modal-card label { display:block; color:#29292e; font-size:11px; font-weight:700; margin-bottom:7px; }
+        .commission-modal-card input { width:100%; min-height:48px; padding:12px 14px; font-size:18px; font-weight:700; color:#111111; background:#fafafa; border:1px solid #d9d9de; border-radius:10px; }
+        .commission-modal-error { min-height:18px; color:#b42318; font-size:11px; margin-top:6px; }
+        .commission-modal-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:14px; }
+        body.commission-modal-open { overflow:hidden; }
+        @media (max-width:480px) { .commission-modal-card { padding:20px 17px; } .commission-modal-actions { flex-direction:column-reverse; } .commission-modal-actions .btn { width:100%; justify-content:center; } }
+
     </style>
 </head>
 <body>
 
     <div class="toast" id="toast"></div>
+
+    <div id="commissionAmountModal" class="commission-modal" aria-hidden="true">
+        <div class="commission-modal-backdrop" onclick="closeCommissionAmountModal(null)"></div>
+        <section class="commission-modal-card" role="dialog" aria-modal="true" aria-labelledby="commissionModalTitle">
+            <div class="commission-modal-kicker">FORWARD COMMISSION</div>
+            <h2 id="commissionModalTitle">Set affiliate amount</h2>
+            <p>Enter the total commission base in UGX. The existing 90/10 or 100% affiliate allocation will be applied automatically.</p>
+            <label for="commissionAmountInput">Commission amount (UGX)</label>
+            <input id="commissionAmountInput" type="number" inputmode="numeric" min="0" step="1" placeholder="e.g. 20000">
+            <div id="commissionAmountError" class="commission-modal-error" aria-live="polite"></div>
+            <div class="commission-modal-actions">
+                <button type="button" class="btn btn-outline" onclick="closeCommissionAmountModal(null)">Cancel</button>
+                <button type="button" class="btn btn-gold" onclick="submitCommissionAmount()">Continue to forward</button>
+            </div>
+        </section>
+    </div>
+
 
     <div class="admin-container">
 
@@ -1705,9 +1992,61 @@
         // FORWARD SALE (ORIGINAL - PRESERVED)
         // ============================================================
      // ============================================================
-// FORWARD SALE (UPDATED: Dynamic 50% Commission)
+// FORWARD SALE (UPDATED: Admin-set commission base)
 // ============================================================
-async function forwardSale(saleId, userId, userData, buttonElement) {
+
+        let commissionAmountResolver = null;
+        function askCommissionAmount() {
+            return new Promise(resolve => {
+                commissionAmountResolver = resolve;
+                const modal = document.getElementById('commissionAmountModal');
+                const input = document.getElementById('commissionAmountInput');
+                const error = document.getElementById('commissionAmountError');
+                if (!modal || !input) { resolve(null); return; }
+                input.value = '';
+                error.textContent = '';
+                modal.classList.add('show');
+                modal.setAttribute('aria-hidden', 'false');
+                document.body.classList.add('commission-modal-open');
+                input.focus();
+            });
+        }
+        function closeCommissionAmountModal(value) {
+            const modal = document.getElementById('commissionAmountModal');
+            if (modal) {
+                modal.classList.remove('show');
+                modal.setAttribute('aria-hidden', 'true');
+            }
+            document.body.classList.remove('commission-modal-open');
+            const resolve = commissionAmountResolver;
+            commissionAmountResolver = null;
+            if (resolve) resolve(value);
+        }
+        function submitCommissionAmount() {
+            const input = document.getElementById('commissionAmountInput');
+            const error = document.getElementById('commissionAmountError');
+            const value = String(input ? input.value : '').trim();
+            if (!/^\\d+$/.test(value)) {
+                error.textContent = 'Enter a whole-number amount of 0 UGX or more.';
+                input.focus();
+                return;
+            }
+            const amount = Number(value);
+            if (!Number.isSafeInteger(amount) || amount < 0) {
+                error.textContent = 'That amount is outside the supported range.';
+                input.focus();
+                return;
+            }
+            closeCommissionAmountModal(amount);
+        }
+        document.addEventListener('keydown', function(event) {
+            const modal = document.getElementById('commissionAmountModal');
+            if (!modal || !modal.classList.contains('show')) return;
+            if (event.key === 'Escape') closeCommissionAmountModal(null);
+            if (event.key === 'Enter') submitCommissionAmount();
+        });
+
+        async function forwardSale(saleId, userId, userData, buttonElement) {
     if (!supabaseClient) {
         showToast('❌ Supabase not initialized', 'error');
         return;
@@ -1764,12 +2103,12 @@ async function forwardSale(saleId, userId, userData, buttonElement) {
         const promoCode = saleData.promo_code || safeUserData.promo_code;
         console.log('🔍 Promo code from sale:', promoCode);
 
-        // ============================================================
-        // ✅ NEW: Calculate commission as HALF of sale amount
-        // ============================================================
-        const saleAmount = saleData.amount || 0;
-        const COMMISSION = saleAmount / 2; // 50% of sale price
-        console.log(`💰 Sale amount: ${saleAmount} UGX → Commission: ${COMMISSION} UGX (50%)`);
+        // Admin enters the commission base for this individual forward.
+        const saleAmount = Number(saleData.amount || 0);
+        const commissionInput = await askCommissionAmount();
+        if (commissionInput === null) { buttonElement.innerHTML = originalText; buttonElement.disabled = false; return; }
+        const COMMISSION = commissionInput;
+        console.log(`💰 Admin-set commission base: ${COMMISSION} UGX`);
 
         // Find the affiliate who owns this promo code
         let primaryAffiliate = null;
@@ -1828,8 +2167,8 @@ async function forwardSale(saleId, userId, userData, buttonElement) {
         let parentAmount = 0;
 
         if (isReferral && parentAffiliate) {
-            childAmount = COMMISSION * 0.9; // 90% to child
-            parentAmount = COMMISSION * 0.1; // 10% to parent
+            parentAmount = Math.round(COMMISSION * 0.1); // 10% to parent, rounded to whole UGX
+            childAmount = COMMISSION - parentAmount; // remainder to child so both shares always equal the entered base
             console.log(`💰 Split: Child ${childAmount} UGX (90% of ${COMMISSION}), Parent ${parentAmount} UGX (10% of ${COMMISSION})`);
         } else {
             childAmount = COMMISSION; // 100% to primary affiliate
@@ -1866,7 +2205,9 @@ async function forwardSale(saleId, userId, userData, buttonElement) {
                 parent_key: parentKey || null,
                 is_referral: isReferral,
                 child_amount: childAmount,
-                parent_amount: parentAmount
+                parent_amount: parentAmount,
+                commission: COMMISSION,
+                seller_amount: COMMISSION
             })
             .eq('id', saleIdStr);
 
@@ -2027,13 +2368,13 @@ async function forwardSale(saleId, userId, userData, buttonElement) {
         let activityDesc = '';
         if (isReferral && parentAffiliate && parentSaleSuccess) {
             activityDesc =
-                `Sale ${saleIdStr} forwarded | Sale: ${saleAmount} UGX → Commission: ${COMMISSION} UGX (50%) | Child: ${primaryAffiliate?.name || 'Unknown'} (${childAmount} UGX, 90%) | Parent: ${parentAffiliate.name} (${parentAmount} UGX, 10%) | Parent Key: ${parentKey}`;
+                `Sale ${saleIdStr} forwarded | Sale: ${saleAmount} UGX → Admin-set commission base: ${COMMISSION} UGX | Child: ${primaryAffiliate?.name || 'Unknown'} (${childAmount} UGX, 90%) | Parent: ${parentAffiliate.name} (${parentAmount} UGX, 10%) | Parent Key: ${parentKey}`;
         } else if (isReferral && parentAffiliate && !parentSaleSuccess) {
             activityDesc =
-                `Sale ${saleIdStr} forwarded | Sale: ${saleAmount} UGX → Commission: ${COMMISSION} UGX (50%) | Child: ${primaryAffiliate?.name || 'Unknown'} (${childAmount} UGX, 90%) | Parent earning failed for ${parentAffiliate.name}`;
+                `Sale ${saleIdStr} forwarded | Sale: ${saleAmount} UGX → Admin-set commission base: ${COMMISSION} UGX | Child: ${primaryAffiliate?.name || 'Unknown'} (${childAmount} UGX, 90%) | Parent earning failed for ${parentAffiliate.name}`;
         } else {
             activityDesc =
-                `Sale ${saleIdStr} forwarded | Sale: ${saleAmount} UGX → Commission: ${COMMISSION} UGX (50%) | Affiliate: ${primaryAffiliate?.name || 'Unknown'} (${childAmount} UGX, 100%)`;
+                `Sale ${saleIdStr} forwarded | Sale: ${saleAmount} UGX → Admin-set commission base: ${COMMISSION} UGX | Affiliate: ${primaryAffiliate?.name || 'Unknown'} (${childAmount} UGX, 100%)`;
         }
 
         await recordActivity('forwarded', activityDesc);
@@ -2053,7 +2394,7 @@ async function forwardSale(saleId, userId, userData, buttonElement) {
         } else {
             successMsg += `${primaryAffiliate?.name || 'User'} gets ${childAmount.toLocaleString()} UGX (100% of ${COMMISSION.toLocaleString()} UGX)`;
         }
-        successMsg += ` | Sale: ${saleAmount.toLocaleString()} UGX → 50% Commission`;
+        successMsg += ` | Sale: ${saleAmount.toLocaleString()} UGX → Admin-set commission base: ${COMMISSION.toLocaleString()} UGX`;
         showToast(successMsg, 'success');
 
         buttonElement.innerHTML = '✅ Forwarded ✓';
@@ -2392,85 +2733,71 @@ async function sendAffiliateNotification(saleId, userName, promoCode, paymentKey
 
     const btn = document.activeElement;
     const originalText = btn?.innerHTML || '📤 Notify';
-
-    if (btn) {
+    if (btn && btn.tagName === 'BUTTON') {
         btn.innerHTML = '⏳...';
         btn.disabled = true;
     }
 
     try {
-        // Get the sale record to get the amount
         const { data: saleData, error: saleError } = await supabaseClient
             .from('payment_requests')
-            .select('amount')
+            .select('amount, commission, seller_amount, child_amount, parent_amount, parent_affiliate, parent_key, paid_key, promo_code, is_referral')
             .eq('id', saleId)
             .maybeSingle();
+        if (saleError) throw saleError;
+        if (!saleData) throw new Error('Sale record not found.');
 
-        if (saleError) {
-            console.error('❌ Sale fetch error:', saleError);
-        }
-
-        const saleAmount = saleData?.amount || 0;
-        const commission = saleAmount / 2; // 50% of sale amount
+        const isParentRecipient = !!saleData.parent_affiliate &&
+            String(promoCode).toLowerCase() === String(saleData.parent_affiliate).toLowerCase();
+        const commissionBase = Number(saleData.commission ?? saleData.seller_amount ?? (Number(saleData.child_amount || 0) + Number(saleData.parent_amount || 0)));
+        const keyAmount = Number(isParentRecipient
+            ? (saleData.parent_amount ?? 0)
+            : (saleData.child_amount ?? commissionBase));
+        const shareLabel = isParentRecipient
+            ? '10% parent referral share'
+            : (saleData.is_referral ? '90% child share' : '100% direct affiliate share');
 
         const { data: affiliate, error: affError } = await supabaseClient
             .from('affiliates')
             .select('name, contact, code')
             .eq('code', promoCode)
             .maybeSingle();
+        if (affError || !affiliate) throw new Error('Affiliate not found: ' + promoCode);
 
-        if (affError || !affiliate) {
-            console.error('❌ Affiliate not found:', affError);
-            showToast('❌ Affiliate not found: ' + promoCode, 'error');
-            if (btn) { btn.innerHTML = originalText;
-                btn.disabled = false; }
-            return;
-        }
-
-        const { data: forwardedSales, error: salesError } = await supabaseClient
+        let forwardedQuery = supabaseClient
             .from('payment_requests')
-            .select('id, amount')
-            .eq('promo_code', promoCode)
+            .select('child_amount, parent_amount, commission, seller_amount')
             .eq('status', 'forwarded');
-
+        forwardedQuery = isParentRecipient
+            ? forwardedQuery.eq('parent_affiliate', promoCode)
+            : forwardedQuery.eq('promo_code', promoCode);
+        const { data: forwardedSales, error: salesError } = await forwardedQuery;
         if (salesError) throw salesError;
 
-        const totalForwarded = forwardedSales?.length || 0;
-        const totalCommission = forwardedSales?.reduce((sum, s) => sum + (s.amount / 2), 0) || 0;
+        const totalForwarded = (forwardedSales || []).length;
+        const totalCommission = (forwardedSales || []).reduce((sum, row) => {
+            const amount = isParentRecipient
+                ? Number(row.parent_amount ?? 0)
+                : Number(row.child_amount ?? row.commission ?? row.seller_amount ?? 0);
+            return sum + amount;
+        }, 0);
 
         const affiliateName = affiliate.name || 'Affiliate';
         const mainMessage = getNextMessage(affiliateName);
-
-        // Determine commission amount for this specific key
-        let keyAmount = commission;
-        if (parentCode && parentKey) {
-            // This is a parent notification
-            keyAmount = commission * 0.1; // 10% of commission
-        } else {
-            // This is a child notification
-            keyAmount = commission * 0.9; // 90% of commission
-        }
-
-        let fullMessage = `${mainMessage}
+        const fullMessage = `${mainMessage}
 
 ---
 
 🔑 Payment Key: ${paymentKey || 'N/A'}
-💰 Sale Amount: ${saleAmount.toLocaleString()} UGX
-💵 Commission: ${commission.toLocaleString()} UGX (50% of sale)`;
-
-        if (parentCode && parentKey) {
-            fullMessage += `
-🤝 Parent Key: ${parentKey}
-👨‍👦 Parent Affiliate: ${parentCode}
-📊 Your Cut: ${keyAmount.toLocaleString()} UGX (10% of ${commission.toLocaleString()} UGX)`;
-        } else {
-            fullMessage += `
-📊 Your Cut: ${keyAmount.toLocaleString()} UGX (90% of ${commission.toLocaleString()} UGX)`;
-        }
-
-        fullMessage += `
-📤 Pending Sales: ${totalForwarded}
+💰 Customer Sale Amount: ${Number(saleData.amount || 0).toLocaleString()} UGX
+💵 Commission Base Set by Admin: ${commissionBase.toLocaleString()} UGX
+📊 Your Allocation: ${keyAmount.toLocaleString()} UGX (${shareLabel})
+${isParentRecipient
+    ? `🤝 Referral from affiliate: ${saleData.promo_code || 'N/A'}`
+    : (saleData.parent_affiliate
+        ? `🤝 Parent affiliate: ${saleData.parent_affiliate} (receives 10% of the commission base)`
+        : '🤝 No parent referral share applies')}
+📤 Pending Forwarded Sales: ${totalForwarded}
 💵 Total Pending Commission: ${totalCommission.toLocaleString()} UGX
 
 💬 Need help? WhatsApp: +447851843415
@@ -2480,17 +2807,12 @@ async function sendAffiliateNotification(saleId, userName, promoCode, paymentKey
         const affiliateContact = affiliate.contact || '';
         if (affiliateContact) {
             const cleanContact = normalizeWhatsAppDestination(affiliateContact);
-            if (!cleanContact) {
-                showToast(`❌ Invalid WhatsApp number for ${affiliateName}. Update the affiliate contact with a valid country code.`, 'error');
-                return;
-            }
-            const whatsappUrl = `https://wa.me/${cleanContact}?text=${encodeURIComponent(fullMessage)}`;
-            window.open(whatsappUrl, '_blank');
-            showToast(`✅ WhatsApp opened for ${affiliateName}`, 'success');
+            if (!cleanContact) throw new Error('Invalid WhatsApp number for ' + affiliateName + '. Update the affiliate contact with a valid country code.');
+            window.open(`https://wa.me/${cleanContact}?text=${encodeURIComponent(fullMessage)}`, '_blank');
+            showToast('✅ WhatsApp opened for ' + affiliateName, 'success');
         } else {
             try {
                 await navigator.clipboard.writeText(fullMessage);
-                showToast('📋 No WhatsApp number. Message copied to clipboard.', 'warning');
             } catch (clipError) {
                 const textarea = document.createElement('textarea');
                 textarea.value = fullMessage;
@@ -2498,27 +2820,20 @@ async function sendAffiliateNotification(saleId, userName, promoCode, paymentKey
                 textarea.select();
                 document.execCommand('copy');
                 document.body.removeChild(textarea);
-                showToast('📋 No WhatsApp number. Message copied to clipboard.', 'warning');
             }
+            showToast('📋 No WhatsApp number. Message copied to clipboard.', 'warning');
         }
-
     } catch (e) {
         console.error('❌ Notification error:', e);
-        showToast('❌ Failed to send notification', 'error');
-    }
-
-    if (btn) {
-        btn.innerHTML = '✅ Sent';
-        btn.className = 'btn btn-outline btn-xs';
-        btn.disabled = true;
-        setTimeout(() => {
-            btn.innerHTML = '📤 Notify';
-            btn.className = 'btn btn-whatsapp btn-xs';
+        showToast('❌ ' + (e.message || 'Failed to prepare affiliate notification'), 'error');
+    } finally {
+        if (btn && btn.tagName === 'BUTTON') {
+            btn.innerHTML = originalText;
             btn.disabled = false;
-        }, 4000);
+        }
     }
 }
-        // ============================================================
+
         // ACTIVITY LOG (ORIGINAL - PRESERVED)
         // ============================================================
         async function recordActivity(action, description) {
@@ -3312,6 +3627,18 @@ function normalizeWhatsAppDestination(value) {
         // ============================================================
         // LOAD QUICK ACTIONS (ORIGINAL - PRESERVED)
         // ============================================================
+        function renderAffiliateAttribution(s) {
+            const code = String((s && (s.promo_code || s.affiliate_code)) || '').trim();
+            if (!code || code === 'NONE' || code === 'null') return '<span style="color:var(--text-muted);">—</span>';
+            const affiliate = (allAffiliates || []).find(a => String(a.code || '').toLowerCase() === code.toLowerCase());
+            const name = affiliate && affiliate.name ? affiliate.name : 'Affiliate profile not loaded';
+            const contact = affiliate && affiliate.contact ? String(affiliate.contact) : '';
+            const codeArg = JSON.stringify(code).replaceAll('"', '&quot;');
+            const contactArg = JSON.stringify(contact).replaceAll('"', '&quot;');
+            const nameArg = JSON.stringify(name).replaceAll('"', '&quot;');
+            return '<details class="affiliate-attribution"><summary>👤 ' + gatewayEscapeHtml(code) + '</summary>' + '<div class="affiliate-attribution-panel"><strong>' + gatewayEscapeHtml(name) + '</strong>' + '<div>Promo: ' + gatewayEscapeHtml(code) + '</div>' + '<div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:7px;">' + '<button class="btn btn-outline btn-xs" onclick="copyText(' + codeArg + ')">📋 Copy promo</button>' + (contact ? '<button class="btn btn-whatsapp btn-xs" onclick="openWhatsApp(' + contactArg + ',' + nameArg + ')">💬 WhatsApp</button>' : '') + '</div></div></details>';
+        }
+
         async function loadQuickActions() {
             if (!supabaseClient) {
                 console.warn('⚠️ Cannot load quick actions: supabase not initialized');
@@ -3372,6 +3699,8 @@ function normalizeWhatsAppDestination(value) {
                 const canDispatch = s.status === 'pending' || s.status === 'verified';
                 const canForward = s.status === 'key_generated';
                 const isSplit = s.is_referral === true;
+                const commissionBase = Number(s.commission ?? s.seller_amount ?? (Number(s.child_amount || 0) + Number(s.parent_amount || 0)));
+                const hasCommissionBase = s.status === 'forwarded' || s.status === 'paid' || s.commission != null || s.seller_amount != null;
                 const airtelPayment = (allReceivedPayments || []).find(p =>
                     String(p.predictor_payment_request_id || '') === String(s.id)
                 );
@@ -3393,12 +3722,13 @@ function normalizeWhatsAppDestination(value) {
                         <div class="qa-info">
                             <span class="qa-name">${s.user_name || 'Anonymous'}</span>
                             <div class="qa-detail">
-                                <span class="tag promo">🔑 ${s.promo_code || 'N/A'}</span>
+                                ${renderAffiliateAttribution(s)}
                                 <span class="tag ref">📋 ${s.ref || 'N/A'}</span>
                                 ${airtelPayment ? `<span class="tag ref">📥 Airtel TID: ${gatewayEscapeHtml(airtelPayment.airtel_tid)}</span>` : ''}
                                 <span>📱 ${s.user_whatsapp || 'N/A'}</span>
                                 <span class="qa-status status-badge ${statusClass}">${statusText}</span>
                                 ${isSplit ? `<span style="font-size:9px;color:var(--text-purple);">🤝 Split</span>` : ''}
+                                ${hasCommissionBase ? `<span class="tag ref">💰 Commission base: ${commissionBase.toLocaleString()} UGX</span>` : ''}
                             </div>
                             <span class="qa-time">🕐 ${timeAgo}</span>
                         </div>
@@ -3416,11 +3746,12 @@ function normalizeWhatsAppDestination(value) {
                             ${s.status === 'forwarded' ? `
                                 <span style="color:var(--text-purple);font-size:10px;">${isSplit ? '📤 Split (90/10)' : '📤 Forwarded'}</span>
                                 <button class="btn btn-whatsapp btn-xs" onclick="sendAffiliateNotification('${s.id}', '${safeUserData.name}', '${s.promo_code || ''}', '${s.paid_key || ''}', '${s.parent_affiliate || ''}', '${s.parent_key || ''}')">📤 Notify</button>
-                                ${s.paid_key ? `<button class="btn btn-outline btn-xs" onclick="copyText('${s.paid_key}')">📋 Key</button>` : ''}
+                                ${s.paid_key ? `<button class="btn btn-outline btn-xs" onclick="copyText('${s.paid_key}')">🔑 Payment Key</button>` : ''}
                             ` : ''}
                             ${s.status === 'paid' ? `<span style="color:var(--text-green);font-size:10px;">💵 Paid</span>` : ''}
                             ${s.status === 'rejected' ? `<span style="color:var(--text-red);font-size:10px;">❌ Rejected</span>` : ''}
                             ${s.user_whatsapp && !canDispatch && !canForward && s.status !== 'forwarded' ? `<button class="btn btn-whatsapp btn-xs" onclick="openWhatsApp('${s.user_whatsapp}', '${s.user_name}')">💬</button>` : ''}
+                            ${s.token ? `<button class="btn btn-outline btn-xs" onclick="copyText('${s.token}')">📋 Unlock Token</button>` : ''}
                         </div>
                     </div>
                 `;
@@ -3551,6 +3882,8 @@ function normalizeWhatsAppDestination(value) {
                 if (error) throw error;
                 allAffiliates = data || [];
                 renderAffiliates(allAffiliates);
+                if (Array.isArray(allSales)) renderSales(allSales);
+                if (Array.isArray(allQuickActions)) renderQuickActions(allQuickActions);
             } catch (e) {
                 console.error('❌ Affiliates error:', e);
                 document.getElementById('affiliatesList').innerHTML =
@@ -3738,9 +4071,11 @@ function normalizeWhatsAppDestination(value) {
                 const canDispatch = s.status === 'pending' || s.status === 'verified';
                 const canForward = s.status === 'key_generated';
                 const isSplit = s.is_referral === true;
-                const splitInfo = isSplit ?
-                    `Child: ${(s.child_amount || 0).toLocaleString()} UGX (90%) | Parent: ${(s.parent_amount || 0).toLocaleString()} UGX (10%)` :
-                    '100%';
+                const commissionBase = Number(s.commission ?? s.seller_amount ?? (Number(s.child_amount || 0) + Number(s.parent_amount || 0)));
+                const hasCommissionBase = s.status === 'forwarded' || s.status === 'paid' || s.commission != null || s.seller_amount != null;
+                const splitInfo = !hasCommissionBase ? 'Not set' : isSplit ?
+                    `Base: ${commissionBase.toLocaleString()} UGX | Child: ${(s.child_amount || 0).toLocaleString()} UGX (90%) | Parent: ${(s.parent_amount || 0).toLocaleString()} UGX (10%)` :
+                    `Base: ${commissionBase.toLocaleString()} UGX | Affiliate: ${(s.child_amount ?? commissionBase).toLocaleString()} UGX (100%)`;
 
                 const safeUserData = {
                     name: (s.user_name || s.name || 'User').replace(/'/g, "\\'"),
@@ -3759,9 +4094,9 @@ function normalizeWhatsAppDestination(value) {
                         <td><span class="status-badge ${s.package === 'sharpi40days' ? 'success' : s.package === 'sharpi20days' ? 'pending' : ''}">${s.package_name || (s.package === 'sharpi20days' ? '20-Day Access' : s.package === 'sharpi40days' ? '40-Day Access' : (s.package || 'N/A'))}</span></td>
                         <td>${(s.amount || 0).toLocaleString()} UGX</td>
                         <td style="font-family:monospace;font-size:11px;color:var(--text-gold);">${s.ref || '—'}</td>
-                        <td style="font-family:monospace;font-size:11px;color:var(--text-cyan);">${s.promo_code || '—'}</td>
+                        <td>${renderAffiliateAttribution(s)}</td>
                         <td><span class="status-badge ${statusClass}">${statusText}</span></td>
-                        <td class="token-display" style="font-family:monospace;color:var(--text-cyan);font-size:11px;">${hasToken ? s.token : '—'}</td>
+                        <td class="token-display" style="font-family:monospace;color:var(--text-cyan);font-size:11px;">${hasToken ? `${gatewayEscapeHtml(s.token)} <button class="btn btn-outline btn-xs" onclick="copyText(\'${s.token}\')" style="padding:1px 6px;">📋</button>` : '—'}</td>
                         <td class="paid-key-display" style="font-family:monospace;color:var(--text-gold);font-size:11px;">
                             ${hasKey ? `${s.paid_key} <button class="btn btn-outline btn-xs" onclick="copyText('${s.paid_key}')" style="padding:1px 6px;">📋</button>` : '—'}
                             ${s.parent_key ? `<br><span style="color:var(--text-purple);font-size:9px;">Parent: ${s.parent_key}</span>` : ''}
