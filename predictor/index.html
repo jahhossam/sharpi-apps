@@ -6360,6 +6360,14 @@ async function verifyPayment() {
     return;
   }
 
+  // A fresh Yes/dispatch request must not inherit an older pending request's token.
+  window._sharpiActivePaymentRequestId = null;
+  window._sharpiUnlockAuthorization = null;
+  try {
+    localStorage.removeItem('sharpi_active_payment_request_' + currentUser.id);
+  } catch (storageError) {}
+  stopTokenRecoveryPolling();
+
   try {
     const { data, error } = await supabaseClient
       .from('payment_requests')
