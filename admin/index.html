@@ -2167,8 +2167,8 @@
         let parentAmount = 0;
 
         if (isReferral && parentAffiliate) {
-            childAmount = COMMISSION * 0.9; // 90% to child
-            parentAmount = COMMISSION * 0.1; // 10% to parent
+            parentAmount = Math.round(COMMISSION * 0.1); // 10% to parent, rounded to whole UGX
+            childAmount = COMMISSION - parentAmount; // remainder to child so both shares always equal the entered base
             console.log(`💰 Split: Child ${childAmount} UGX (90% of ${COMMISSION}), Parent ${parentAmount} UGX (10% of ${COMMISSION})`);
         } else {
             childAmount = COMMISSION; // 100% to primary affiliate
