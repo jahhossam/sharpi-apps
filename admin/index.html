@@ -2749,7 +2749,7 @@ async function sendAffiliateNotification(saleId, userName, promoCode, paymentKey
 
         const isParentRecipient = !!saleData.parent_affiliate &&
             String(promoCode).toLowerCase() === String(saleData.parent_affiliate).toLowerCase();
-        const commissionBase = Number(saleData.commission ?? saleData.seller_amount ?? 0);
+        const commissionBase = Number(saleData.commission ?? saleData.seller_amount ?? (Number(saleData.child_amount || 0) + Number(saleData.parent_amount || 0)));
         const keyAmount = Number(isParentRecipient
             ? (saleData.parent_amount ?? 0)
             : (saleData.child_amount ?? commissionBase));
@@ -3699,7 +3699,7 @@ function normalizeWhatsAppDestination(value) {
                 const canDispatch = s.status === 'pending' || s.status === 'verified';
                 const canForward = s.status === 'key_generated';
                 const isSplit = s.is_referral === true;
-                const commissionBase = Number(s.commission ?? s.seller_amount ?? 0);
+                const commissionBase = Number(s.commission ?? s.seller_amount ?? (Number(s.child_amount || 0) + Number(s.parent_amount || 0)));
                 const hasCommissionBase = s.status === 'forwarded' || s.status === 'paid' || s.commission != null || s.seller_amount != null;
                 const airtelPayment = (allReceivedPayments || []).find(p =>
                     String(p.predictor_payment_request_id || '') === String(s.id)
@@ -4071,7 +4071,7 @@ function normalizeWhatsAppDestination(value) {
                 const canDispatch = s.status === 'pending' || s.status === 'verified';
                 const canForward = s.status === 'key_generated';
                 const isSplit = s.is_referral === true;
-                const commissionBase = Number(s.commission ?? s.seller_amount ?? 0);
+                const commissionBase = Number(s.commission ?? s.seller_amount ?? (Number(s.child_amount || 0) + Number(s.parent_amount || 0)));
                 const hasCommissionBase = s.status === 'forwarded' || s.status === 'paid' || s.commission != null || s.seller_amount != null;
                 const splitInfo = !hasCommissionBase ? 'Not set' : isSplit ?
                     `Base: ${commissionBase.toLocaleString()} UGX | Child: ${(s.child_amount || 0).toLocaleString()} UGX (90%) | Parent: ${(s.parent_amount || 0).toLocaleString()} UGX (10%)` :
