@@ -1490,7 +1490,7 @@
         // ============================================================
         function generateHiddenKeyForUser(user) {
             if (!user) return null;
-            console.log('🔑 Generating token for user:', user);
+            console.log('Generating access token for payment request.');
             const name = user.name || user.user_name || 'Unknown';
             const nameParts = name.trim().split(' ');
             const firstName = nameParts[0] || 'Unknown';
@@ -1505,7 +1505,7 @@
             let key = firstNamePart;
             if (lastNamePart) key += '_' + lastNamePart;
             key += '_' + phonePart + '_' + idPart;
-            console.log('✅ Generated token:', key);
+            console.log('Access token generated.');
             return key;
         }
 
@@ -1543,7 +1543,7 @@
                 showToast('❌ Supabase not initialized', 'error');
                 return;
             }
-            console.log('📦 dispatchSale called with:', { saleId, userId, userData });
+            console.log('Dispatch requested for sale:', saleId);
             if (!userData) {
                 showToast('❌ Missing user data', 'error');
                 return;
@@ -1556,7 +1556,7 @@
                 package: userData.package || '',
                 amount: Number(userData.amount || 0)
             };
-            console.log('📦 Safe userData:', safeUserData);
+            console.log('Dispatch data validated for sale:', saleId);
 
             const originalText = buttonElement.innerHTML;
             buttonElement.innerHTML = '⏳ Dispatching...';
@@ -1565,7 +1565,7 @@
             try {
                 const token = generateHiddenKeyForUser(safeUserData);
                 if (!token) {
-                    console.error('❌ Failed to generate token for:', safeUserData);
+                    console.error('Token generation failed for sale:', saleId);
                     showToast('❌ Failed to generate token', 'error');
                     buttonElement.innerHTML = '❌ Error';
                     buttonElement.className = 'btn btn-red btn-xs';
@@ -1577,7 +1577,7 @@
                 const userName = safeUserData.name || 'User';
                 const paymentKey = generatePaymentKey(promoCode, userName, saleId);
 
-                console.log('🔑 Generated:', { token, paymentKey });
+                console.log('Access token and payment key generated for sale:', saleId);
 
                 const { error: updateError } = await supabaseClient
                     .from('payment_requests')
@@ -1837,7 +1837,7 @@ async function forwardSale(saleId, userId, userData, buttonElement) {
             );
         }
 
-        console.log('🔑 Generated keys:', { childKey, parentKey });
+        console.log('Referral keys generated for sale:', saleId);
 
         // STEP 1: Update the original sale (child's record)
         const { error: updateError } = await supabaseClient
@@ -1921,7 +1921,7 @@ async function forwardSale(saleId, userId, userData, buttonElement) {
                 if (parentKeyError) {
                     console.error('❌ Parent key insert error:', parentKeyError);
                 } else {
-                    console.log('✅ Parent key inserted into generated_keys:', parentKey);
+                    console.log('Parent key inserted into generated_keys.');
                 }
             }
 
@@ -1959,7 +1959,7 @@ async function forwardSale(saleId, userId, userData, buttonElement) {
                 if (earningError) {
                     console.error('❌ Referral earning insert error:', earningError);
                 } else {
-                    console.log('✅ Referral earning inserted with key:', parentKey);
+                    console.log('Referral earning inserted.');
                     parentSaleSuccess = true;
                 }
             } else {
@@ -3885,7 +3885,7 @@ function normalizeWhatsAppDestination(value) {
                         table: 'generated_keys'
                     }, (payload) => {
                         const row = payload.new;
-                        console.log('📡 New key generated:', row.key);
+                        console.log('New payment key generated.');
                         loadAllData();
                     })
                     // ============ NEW: GATE REALTIME ============
