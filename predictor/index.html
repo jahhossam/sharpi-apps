@@ -11447,6 +11447,15 @@ async function launchAirtelMerchantDialer() {
           existing.ref === senderNumber &&
           existing.package === selected.id &&
           Number(existing.amount) === Number(selected.price)) {
+        if (existing.status !== 'pending') {
+          showToast('This payment has already been received or is being processed. Do not pay again. Return and tap Unlock App.', 'warning');
+          if (statusEl) {
+            statusEl.style.display = 'block';
+            statusEl.style.color = '#f5c842';
+            statusEl.textContent = 'Payment request already submitted. Do not pay again; tap Unlock App to continue.';
+          }
+          return;
+        }
         requestReady = true;
       } else if (existing) {
         showToast('You already have a different payment request in progress. Complete or contact support about that request first.', 'warning');
