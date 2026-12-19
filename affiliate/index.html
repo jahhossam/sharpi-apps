@@ -3545,8 +3545,9 @@
 
         function buildAffiliateContact(value) {
             const digits = String(value || '').replace(/\D/g, '');
-            if (!/^\d{9}$/.test(digits)) return null;
-            return '2567' + digits;
+            if (/^\d{9}$/.test(digits)) return '2567' + digits;
+            if (/^2567\d{9}$/.test(digits)) return digits;
+            return null;
         }
 
         // ============================================================
