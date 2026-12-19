@@ -3848,7 +3848,7 @@
 
                     allData.forEach(s => {
                         const salePrice = s.amount || 0;
-                        const commissionAmount = s.child_amount || (salePrice * 0.5) || 20000;
+                        const commissionAmount = Number(s.child_amount ?? s.commission ?? s.seller_amount ?? 0);
                         
                         const mappedSale = {
                             id: s.id,
@@ -3894,7 +3894,7 @@
 
                 allData.forEach(s => {
                     const salePrice = s.amount || 0;
-                    const commissionAmount = s.child_amount || (salePrice * 0.5) || 20000;
+                    const commissionAmount = Number(s.child_amount ?? s.commission ?? s.seller_amount ?? 0);
                     
                     const mappedSale = {
                         id: s.id,
