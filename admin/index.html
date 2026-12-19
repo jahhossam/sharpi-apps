@@ -1358,7 +1358,7 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
 </style>
 </head>
 <body>
-<div id="adminAuthGate"><form class="auth-card" onsubmit="requestAdminPasswordLogin(event)"><div style="font-size:11px;letter-spacing:2px;color:#fbbf24;font-weight:800;margin-bottom:14px">SHARPI · PRIVATE ACCESS</div><h2>Admin sign in</h2><p>Use your single Admin password on any device. No email code or magic link is used.</p><label for="adminAuthPassword" style="display:block;color:#9aabc4;font-size:12px;margin:0 0 7px">Admin password</label><input id="adminAuthPassword" type="password" autocomplete="current-password" placeholder="Enter admin password" required><button class="btn btn-gold" id="adminPasswordSubmit" type="submit">Sign in</button><div id="adminAuthMessage" role="status" aria-live="polite">Online connection is required to verify your password. The app shell is cached for offline opening.</div></form></div>
+<div id="adminAuthGate"><form class="auth-card" onsubmit="requestAdminPasswordLogin(event)"><div style="font-size:11px;letter-spacing:2px;color:#fbbf24;font-weight:800;margin-bottom:14px">SHARPI · PRIVATE ACCESS</div><h2>Admin sign in</h2><p>Use your single Admin password on any device. No email code or magic link is used.</p><label for="adminAuthPassword" style="display:block;color:#9aabc4;font-size:12px;margin:0 0 7px">Admin password</label><input id="adminAuthPassword" type="password" autocomplete="current-password" placeholder="Enter admin password" required><button class="btn btn-gold" id="adminPasswordSubmit" type="submit">Sign in</button><div id="adminAuthMessage" role="status" aria-live="polite">Online connection is required to verify your password. The app shell is cached for offline opening.</div><details style="margin-top:18px;text-align:left;border-top:1px solid #334155;padding-top:14px"><summary style="cursor:pointer;color:#fbbf24;font-size:13px;font-weight:700">Forgot Admin password? Reset it</summary><p style="font-size:12px;color:#9aabc4;margin:10px 0">Use the private recovery secret you saved in Supabase, then choose a new password.</p><label for="adminRecoverySecret" style="display:block;color:#9aabc4;font-size:12px;margin:0 0 6px">Recovery secret</label><input id="adminRecoverySecret" type="password" autocomplete="off" placeholder="Enter your private recovery secret"><label for="adminRecoveryPassword" style="display:block;color:#9aabc4;font-size:12px;margin:12px 0 6px">New Admin password</label><input id="adminRecoveryPassword" type="password" autocomplete="new-password" minlength="12" placeholder="At least 12 characters"><label for="adminRecoveryPasswordConfirm" style="display:block;color:#9aabc4;font-size:12px;margin:12px 0 6px">Confirm new password</label><input id="adminRecoveryPasswordConfirm" type="password" autocomplete="new-password" minlength="12" placeholder="Repeat new password"><button class="btn btn-gold" id="adminRecoverySubmit" type="button" onclick="recoverAdminPassword()" style="margin-top:12px">Reset Admin password</button></details></form></div>
 
     <div class="toast" id="toast"></div>
 
@@ -1782,6 +1782,32 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
         let adminDashboardStarted=false;
         let whatsappRoutingState={numbers:[],active_number:null};
         function setAdminAuthMessage(message,isError=false){const el=document.getElementById('adminAuthMessage');if(el){el.textContent=message||'';el.style.color=isError?'#fca5a5':'#fbbf24';}}
+        async function recoverAdminPassword(){
+            const secret=document.getElementById('adminRecoverySecret')?.value||'';
+            const password=document.getElementById('adminRecoveryPassword')?.value||'';
+            const confirm=document.getElementById('adminRecoveryPasswordConfirm')?.value||'';
+            const button=document.getElementById('adminRecoverySubmit');
+            if(!navigator.onLine){setAdminAuthMessage('Connect to the internet before resetting the password.',true);return;}
+            if(secret.length<32){setAdminAuthMessage('Enter the recovery secret saved in Supabase.',true);return;}
+            if(password.length<12||password.length>128){setAdminAuthMessage('Choose a password between 12 and 128 characters.',true);return;}
+            if(password!==confirm){setAdminAuthMessage('The new passwords do not match.',true);return;}
+            button.disabled=true;setAdminAuthMessage('Securely updating Admin password...');
+            try{
+                const response=await fetch(SUPABASE_URL+'/functions/v1/admin-password-recovery',{
+                    method:'POST',
+                    headers:{'Content-Type':'application/json','apikey':SUPABASE_ANON_KEY,'x-admin-recovery-secret':secret},
+                    body:JSON.stringify({password})
+                });
+                const result=await response.json().catch(()=>({}));
+                if(!response.ok)throw new Error(result.error||'Password reset failed. Check the recovery secret and try again.');
+                document.getElementById('adminRecoverySecret').value='';
+                document.getElementById('adminRecoveryPassword').value='';
+                document.getElementById('adminRecoveryPasswordConfirm').value='';
+                setAdminAuthMessage('Password reset successfully. Close this section and sign in using your new password.');
+                document.getElementById('adminAuthPassword').value='';
+            }catch(error){setAdminAuthMessage(error.message||'Password reset failed. Try again.',true);}
+            finally{button.disabled=false;}
+        }
         async function requestAdminPasswordLogin(event){event.preventDefault();const password=document.getElementById('adminAuthPassword')?.value||'';const button=document.getElementById('adminPasswordSubmit');if(!navigator.onLine){setAdminAuthMessage('You are offline. Connect to the internet to verify your Admin password.',true);return;}if(!supabaseClient){setAdminAuthMessage('Secure sign-in service is unavailable. Refresh when connected.',true);return;}if(!password){setAdminAuthMessage('Enter your Admin password.',true);return;}button.disabled=true;setAdminAuthMessage('Verifying password...');try{const {data,error}=await supabaseClient.auth.signInWithPassword({email:AUTHORIZED_ADMIN_EMAIL,password});if(error)throw error;const ok=await acceptAdminSession(data.session);if(!ok)throw new Error('This account is not authorized for Admin access.');}catch(error){setAdminAuthMessage(error.message||'Password sign-in failed. Check the password and connection.',true);}finally{button.disabled=false;}}
         async function acceptAdminSession(session){if(!session?.access_token)return false;const {data,error}=await supabaseClient.auth.getUser();const email=(data?.user?.email||'').toLowerCase();if(error||email!==AUTHORIZED_ADMIN_EMAIL||!data?.user?.email_confirmed_at){await supabaseClient.auth.signOut();document.body.classList.remove('admin-authenticated');setAdminAuthMessage('This account is not authorized or its email is not verified.',true);return false;}document.body.classList.add('admin-authenticated');document.getElementById('adminAuthGate').style.display='none';if(!adminDashboardStarted){adminDashboardStarted=true;startAdminDashboard();}return true;}
         async function bootstrapAdminAuth(){if(!supabaseClient){setAdminAuthMessage(navigator.onLine?'Secure sign-in service unavailable. Refresh and try again.':'Offline. The cached Admin app shell is available; connect to verify your password.',true);return;}const {data,error}=await supabaseClient.auth.getSession();if(error)setAdminAuthMessage('Could not verify session. Please sign in again.',true);if(data?.session)await acceptAdminSession(data.session);supabaseClient.auth.onAuthStateChange((event,session)=>{if(session){setTimeout(()=>acceptAdminSession(session),0);}else{document.body.classList.remove('admin-authenticated');const gate=document.getElementById('adminAuthGate');if(gate)gate.style.display='flex';}});}
