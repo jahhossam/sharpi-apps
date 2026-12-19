@@ -1129,6 +1129,7 @@
         <div class="panel">
             <div class="tabs" id="tabHeaders">
                 <button class="tab active" data-tab="quickactions">⚡ Quick Actions <span class="tab-badge" id="quickActionsTabBadge">0</span></button>
+                <button class="tab" data-tab="receivedpayments">📥 Received Payments <span class="tab-badge" id="receivedPaymentsTabBadge">0</span></button>
                 <button class="tab" data-tab="affiliates">👥 Affiliates <span class="tab-badge" id="affiliateTabBadge">0</span></button>
                 <button class="tab" data-tab="tree">🌳 Tree <span class="tab-badge" id="treeTabBadge">0</span></button>
                 <button class="tab" data-tab="users">📱 Users <span class="tab-badge" id="userTabBadge">0</span></button>
@@ -1166,6 +1167,19 @@
                 <div id="quickActionsList">
                     <div class="loading">🔄 Loading payment requests...</div>
                 </div>
+            </div>
+
+            <!-- ============================================================
+            RECEIVED AIRTEL PAYMENTS
+            ============================================================ -->
+            <div class="tab-content" id="tab-receivedpayments">
+                <div class="panel-header">
+                    <div class="title">📥 Received Payments <span class="badge green">Airtel SMS Listener</span></div>
+                    <div class="actions">
+                        <button class="btn btn-outline btn-sm" onclick="loadReceivedPayments()">🔄 Refresh</button>
+                    </div>
+                </div>
+                <div id="receivedPaymentsList"><div class="loading">Loading Airtel payments...</div></div>
             </div>
 
             <!-- ============================================================
@@ -1420,6 +1434,7 @@
         // ============================================================
         const SUPABASE_URL = 'https://wkdewqwqhopbwygsfdav.supabase.co';
         const SUPABASE_ANON_KEY = 'sb_publishable_5QGobPerm0Bw973REoEvXg_Cs6n70lZ';
+        const GATEWAY_PAYMENTS_URL = SUPABASE_URL + '/functions/v1/predictor-airtel-payments';
 
         let supabaseClient = null;
         let allAffiliates = [];
@@ -1428,6 +1443,7 @@
         let allTokens = [];
         let allGeneratedKeys = [];
         let allQuickActions = [];
+        let allReceivedPayments = [];
         let allPaymentHistory = [];
         let affiliateTreeData = [];
 
@@ -3234,6 +3250,66 @@ function normalizeWhatsAppDestination(value) {
         }
 
         // ============================================================
+        // LOAD RECEIVED AIRTEL PAYMENTS
+        // ============================================================
+        async function loadReceivedPayments() {
+            const container = document.getElementById('receivedPaymentsList');
+            if (!container) return;
+            try {
+                const response = await fetch(GATEWAY_PAYMENTS_URL, {
+                    method: 'GET',
+                    headers: { 'apikey': SUPABASE_ANON_KEY }
+                });
+                if (!response.ok) throw new Error('Gateway returned HTTP ' + response.status);
+                const result = await response.json();
+                allReceivedPayments = Array.isArray(result.payments) ? result.payments : [];
+                renderReceivedPayments(allReceivedPayments);
+            } catch (error) {
+                console.error('Received Airtel payments load failed:', error);
+                container.innerHTML = '<div class="empty-state"><div class="icon">⚠️</div><p>Could not load received payments. Check the listener gateway connection.</p></div>';
+            }
+        }
+
+        function gatewayEscapeHtml(value) {
+            return String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            })[ch]);
+        }
+
+        function renderReceivedPayments(rows) {
+            const container = document.getElementById('receivedPaymentsList');
+            if (!container) return;
+            if (!rows || !rows.length) {
+                container.innerHTML = '<div class="empty-state"><div class="icon">📭</div><p>No Airtel payments received yet.</p></div>';
+                const badge = document.getElementById('receivedPaymentsTabBadge');
+                if (badge) badge.textContent = '0';
+                return;
+            }
+            const body = rows.map(row => {
+                const status = row.match_status || 'unmatched';
+                const statusLabel = status === 'matched' ? '✅ Matched to user' :
+                    status === 'review' ? '⚠️ Needs review' :
+                    status === 'duplicate' ? 'Duplicate' : 'Waiting for Predictor request';
+                const customer = row.predictor_user_name || (row.predictor_payment_request_id ? 'Predictor customer' : 'Not matched yet');
+                const phone = row.payer_phone_last9 ? '0' + row.payer_phone_last9 : 'N/A';
+                const when = row.received_at ? new Date(row.received_at).toLocaleString() : 'N/A';
+                return '<tr>' +
+                    '<td><strong>' + gatewayEscapeHtml(customer) + '</strong><br><small>' + gatewayEscapeHtml(phone) + '</small></td>' +
+                    '<td>UGX ' + Number(row.amount_ugx || 0).toLocaleString() + '</td>' +
+                    '<td><code>' + gatewayEscapeHtml(row.airtel_tid || '') + '</code></td>' +
+                    '<td>' + gatewayEscapeHtml(row.airtel_reference || '—') + '</td>' +
+                    '<td>' + gatewayEscapeHtml(statusLabel) + '</td>' +
+                    '<td>' + gatewayEscapeHtml(when) + '</td>' +
+                    '</tr>';
+            }).join('');
+            container.innerHTML = '<div class="table-responsive"><table class="table"><thead><tr>' +
+                '<th>Customer / Phone</th><th>Amount</th><th>Airtel TID</th><th>Reference</th><th>Status</th><th>Received</th>' +
+                '</tr></thead><tbody>' + body + '</tbody></table></div>';
+            const badge = document.getElementById('receivedPaymentsTabBadge');
+            if (badge) badge.textContent = rows.length;
+        }
+
+        // ============================================================
         // LOAD QUICK ACTIONS (ORIGINAL - PRESERVED)
         // ============================================================
         async function loadQuickActions() {
@@ -3415,6 +3491,7 @@ function normalizeWhatsAppDestination(value) {
                 loadGeneratedKeys(),
                 loadStats(),
                 loadQuickActions(),
+                loadReceivedPayments(),
                 loadAffiliateTree(),
                 loadPaymentHistory(),
                 loadGateUsers(),  // NEW
@@ -4826,6 +4903,7 @@ function normalizeWhatsAppDestination(value) {
         // ============================================================
         window.loadAllData = loadAllData;
         window.loadQuickActions = loadQuickActions;
+        window.loadReceivedPayments = loadReceivedPayments;
         window.loadPaymentHistory = loadPaymentHistory;
         window.loadAffiliateTree = loadAffiliateTree;
         window.filterQuickActions = filterQuickActions;
