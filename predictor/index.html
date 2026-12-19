@@ -333,6 +333,29 @@
       display: flex;
     }
 
+    /* Payment confirmation is moved directly under <body> when opened.
+       These rules keep it viewport-fixed even on nested/mobile scrollers. */
+    #unlockConfirmOverlay {
+      position: fixed !important;
+      inset: 0 !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      height: 100dvh !important;
+      z-index: 2147483647 !important;
+      margin: 0 !important;
+      align-items: center !important;
+      justify-content: center !important;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+    #unlockConfirmOverlay > [role="dialog"] {
+      flex: 0 1 360px;
+      width: min(100%, 360px);
+      max-height: calc(100vh - 36px);
+      max-height: calc(100dvh - 36px);
+      margin: auto;
+    }
+
     .header {
       background: rgba(26, 10, 10, 0.92);
       padding: 20px;
@@ -5558,8 +5581,53 @@ function hidePackagesForVerified() {
     }
   }
 }
+function getActivePaymentRequestId() {
+    if (window._sharpiActivePaymentRequestId) return String(window._sharpiActivePaymentRequestId);
+    if (!currentUser) return null;
+    try {
+        const savedId = localStorage.getItem('sharpi_active_payment_request_' + currentUser.id);
+        return savedId ? String(savedId) : null;
+    } catch (e) {
+        return null;
+    }
+}
+
+// A token can unlock only after it is re-read from the exact payment row
+// created for this account and confirmed to be in an approved dispatch state.
+async function authorizeAndUnlockDispatchedToken(requestRow) {
+    if (!currentUser || currentUser.verified || !supabaseClient || !requestRow || !requestRow.id || !requestRow.token) return false;
+    const activeRequestId = getActivePaymentRequestId();
+    if (!activeRequestId || String(requestRow.id) !== activeRequestId) return false;
+
+    try {
+        const { data, error } = await supabaseClient
+            .from('payment_requests')
+            .select('id, token, status, user_id, user_whatsapp, user_email')
+            .eq('id', requestRow.id)
+            .eq('user_id', currentUser.id)
+            .eq('user_whatsapp', currentUser.whatsapp)
+            .eq('user_email', currentUser.email)
+            .eq('token', requestRow.token)
+            .in('status', ['key_generated', 'forwarded'])
+            .limit(1)
+            .maybeSingle();
+
+        if (error) throw error;
+        if (!data || !data.token || String(data.id) !== activeRequestId) return false;
+
+        window._sharpiUnlockAuthorization = { token: data.token, requestId: String(data.id) };
+        autoUnlockApp(data.token);
+        return true;
+    } catch (e) {
+        console.warn('Dispatched-token authorization check failed:', e);
+        return false;
+    }
+}
+
 async function checkForMissedToken() {
     if (!currentUser || currentUser.verified || !supabaseClient) return false;
+    const activeRequestId = getActivePaymentRequestId();
+    if (!activeRequestId) return false;
 
     try {
         console.log('🔍 Checking for a dispatched token for user:', currentUser.id);
@@ -5568,7 +5636,8 @@ async function checkForMissedToken() {
         // who have more than one payment request.
         const { data, error } = await supabaseClient
             .from('payment_requests')
-            .select('token, status, updated_at, created_at')
+            .select('id, token, status, updated_at, created_at')
+            .eq('id', activeRequestId)
             .eq('user_id', currentUser.id)
             .eq('user_whatsapp', currentUser.whatsapp)
             .eq('user_email', currentUser.email)
@@ -5585,9 +5654,8 @@ async function checkForMissedToken() {
 
         const dispatchedRequest = Array.isArray(data) ? data[0] : null;
         if (dispatchedRequest?.token) {
-            console.log('✅ Dispatched token recovered. Status:', dispatchedRequest.status);
-            autoUnlockApp(dispatchedRequest.token);
-            return true;
+            console.log('✅ Dispatched token found for the active payment request. Status:', dispatchedRequest.status);
+            return await authorizeAndUnlockDispatchedToken(dispatchedRequest);
         }
 
         console.log('ℹ️ No dispatched token found yet');
@@ -5770,9 +5838,15 @@ function listenForAdminDispatch(userId) {
                     return;
                 }
                 
+                const activeRequestId = getActivePaymentRequestId();
+                if (!activeRequestId || String(newData.id) !== activeRequestId) {
+                    console.log('⏭️ Dispatch belongs to a different or older payment request; ignoring.');
+                    return;
+                }
+
                 if (newData && newData.token && ['key_generated', 'forwarded'].includes(newData.status)) {
-                    console.log('✅ TOKEN DISPATCHED! Status:', newData.status);
-                    autoUnlockApp(newData.token);
+                    console.log('✅ Dispatch event received for the active request. Rechecking its token in the database...');
+                    authorizeAndUnlockDispatchedToken(newData);
                 }
             }
         );
@@ -5807,6 +5881,13 @@ function listenForAdminDispatch(userId) {
 // ============================================================
 
 function autoUnlockApp(token) {
+    const unlockAuthorization = window._sharpiUnlockAuthorization;
+    if (!unlockAuthorization || unlockAuthorization.token !== token || !unlockAuthorization.requestId) {
+        console.warn('⛔ Unlock blocked: token has not passed payment-row authorization.');
+        return;
+    }
+    window._sharpiUnlockAuthorization = null;
+
     if (!currentUser) {
         console.warn('⚠️ No current user to unlock');
         return;
@@ -5828,6 +5909,10 @@ function autoUnlockApp(token) {
     console.log('🔑 Token received; value hidden from diagnostic logs.');
     
     currentUser.verified = true;
+    try {
+        localStorage.removeItem('sharpi_active_payment_request_' + currentUser.id);
+        window._sharpiActivePaymentRequestId = null;
+    } catch (e) {}
     updateVerifiedBadge();
     currentUser.token = token;
     
@@ -6288,7 +6373,21 @@ async function verifyPayment() {
       return;
     }
 
-    showToast('Payment recorded! Waiting for token.', 'success');
+    const insertedRequest = Array.isArray(data) ? data[0] : data;
+    if (!insertedRequest || !insertedRequest.id) {
+      finishLoading();
+      showToast('Payment request was saved, but its tracking ID was not returned. Please contact support before submitting again.', 'error');
+      console.error('Payment request insert returned no row ID:', data);
+      return;
+    }
+    window._sharpiActivePaymentRequestId = String(insertedRequest.id);
+    try {
+      localStorage.setItem('sharpi_active_payment_request_' + currentUser.id, String(insertedRequest.id));
+    } catch (storageError) {
+      console.warn('Could not persist active payment request ID:', storageError);
+    }
+
+    showToast('Payment request recorded. Waiting for an approved access token.', 'success');
     showPaymentAwaitingCard();
 
     if (promoCode) {
@@ -6480,7 +6579,7 @@ async function verifyAccessToken() {
         // The token must match a dispatched payment row belonging to this user.
         const { data, error } = await supabaseClient
             .from('payment_requests')
-            .select('token, status')
+            .select('id, token, status')
             .eq('user_id', user.id)
             .eq('user_whatsapp', user.whatsapp)
             .eq('user_email', user.email)
@@ -6497,6 +6596,7 @@ async function verifyAccessToken() {
         }
 
         setStatus('Token verified. Unlocking your SHARPI account...', '#00cc44');
+        window._sharpiUnlockAuthorization = { token: data.token, requestId: String(data.id) };
         autoUnlockApp(data.token);
     } catch (error) {
         console.error('Manual token verification failed:', error);
@@ -11286,7 +11386,22 @@ function openUnlockConfirmation() {
     return;
   }
   const overlay = document.getElementById('unlockConfirmOverlay');
-  if (overlay) overlay.style.display = 'flex';
+  if (overlay) {
+    // Detach from all purchase/page containers. A fixed descendant of a
+    // transformed/filtering ancestor can otherwise behave like a card popup.
+    if (overlay.parentElement !== document.body) document.body.appendChild(overlay);
+    overlay.style.position = 'fixed';
+    overlay.style.top = '0';
+    overlay.style.right = '0';
+    overlay.style.bottom = '0';
+    overlay.style.left = '0';
+    overlay.style.width = '100vw';
+    overlay.style.height = '100vh';
+    overlay.style.height = '100dvh';
+    overlay.style.zIndex = '2147483647';
+    overlay.style.margin = '0';
+    overlay.style.display = 'flex';
+  }
 }
 function closeUnlockConfirmation() {
   const overlay = document.getElementById('unlockConfirmOverlay');
