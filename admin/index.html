@@ -1764,12 +1764,15 @@ async function forwardSale(saleId, userId, userData, buttonElement) {
         const promoCode = saleData.promo_code || safeUserData.promo_code;
         console.log('🔍 Promo code from sale:', promoCode);
 
-        // ============================================================
-        // ✅ NEW: Calculate commission as HALF of sale amount
-        // ============================================================
-        const saleAmount = saleData.amount || 0;
-        const COMMISSION = saleAmount / 2; // 50% of sale price
-        console.log(`💰 Sale amount: ${saleAmount} UGX → Commission: ${COMMISSION} UGX (50%)`);
+        // Admin enters the commission base for this individual forward.
+        const saleAmount = Number(saleData.amount || 0);
+        const commissionInput = window.prompt('Enter the total commission amount for this forward (UGX). The affiliate network split will be applied automatically.', '20000');
+        if (commissionInput === null) { buttonElement.innerHTML = originalText; buttonElement.disabled = false; return; }
+        const commissionText = commissionInput.trim();
+        if (!/^\d+$/.test(commissionText)) throw new Error('Enter a whole-number commission amount in UGX (0 or more).');
+        const COMMISSION = Number(commissionText);
+        if (!Number.isSafeInteger(COMMISSION) || COMMISSION < 0) throw new Error('Commission amount is outside the supported range.');
+        console.log(`💰 Admin-set commission base: ${COMMISSION} UGX`);
 
         // Find the affiliate who owns this promo code
         let primaryAffiliate = null;
@@ -1866,7 +1869,9 @@ async function forwardSale(saleId, userId, userData, buttonElement) {
                 parent_key: parentKey || null,
                 is_referral: isReferral,
                 child_amount: childAmount,
-                parent_amount: parentAmount
+                parent_amount: parentAmount,
+                commission: COMMISSION,
+                seller_amount: COMMISSION
             })
             .eq('id', saleIdStr);
 
@@ -2027,13 +2032,13 @@ async function forwardSale(saleId, userId, userData, buttonElement) {
         let activityDesc = '';
         if (isReferral && parentAffiliate && parentSaleSuccess) {
             activityDesc =
-                `Sale ${saleIdStr} forwarded | Sale: ${saleAmount} UGX → Commission: ${COMMISSION} UGX (50%) | Child: ${primaryAffiliate?.name || 'Unknown'} (${childAmount} UGX, 90%) | Parent: ${parentAffiliate.name} (${parentAmount} UGX, 10%) | Parent Key: ${parentKey}`;
+                `Sale ${saleIdStr} forwarded | Sale: ${saleAmount} UGX → Admin-set commission base: ${COMMISSION} UGX | Child: ${primaryAffiliate?.name || 'Unknown'} (${childAmount} UGX, 90%) | Parent: ${parentAffiliate.name} (${parentAmount} UGX, 10%) | Parent Key: ${parentKey}`;
         } else if (isReferral && parentAffiliate && !parentSaleSuccess) {
             activityDesc =
-                `Sale ${saleIdStr} forwarded | Sale: ${saleAmount} UGX → Commission: ${COMMISSION} UGX (50%) | Child: ${primaryAffiliate?.name || 'Unknown'} (${childAmount} UGX, 90%) | Parent earning failed for ${parentAffiliate.name}`;
+                `Sale ${saleIdStr} forwarded | Sale: ${saleAmount} UGX → Admin-set commission base: ${COMMISSION} UGX | Child: ${primaryAffiliate?.name || 'Unknown'} (${childAmount} UGX, 90%) | Parent earning failed for ${parentAffiliate.name}`;
         } else {
             activityDesc =
-                `Sale ${saleIdStr} forwarded | Sale: ${saleAmount} UGX → Commission: ${COMMISSION} UGX (50%) | Affiliate: ${primaryAffiliate?.name || 'Unknown'} (${childAmount} UGX, 100%)`;
+                `Sale ${saleIdStr} forwarded | Sale: ${saleAmount} UGX → Admin-set commission base: ${COMMISSION} UGX | Affiliate: ${primaryAffiliate?.name || 'Unknown'} (${childAmount} UGX, 100%)`;
         }
 
         await recordActivity('forwarded', activityDesc);
@@ -2053,7 +2058,7 @@ async function forwardSale(saleId, userId, userData, buttonElement) {
         } else {
             successMsg += `${primaryAffiliate?.name || 'User'} gets ${childAmount.toLocaleString()} UGX (100% of ${COMMISSION.toLocaleString()} UGX)`;
         }
-        successMsg += ` | Sale: ${saleAmount.toLocaleString()} UGX → 50% Commission`;
+        successMsg += ` | Sale: ${saleAmount.toLocaleString()} UGX → Admin-set commission base: ${COMMISSION.toLocaleString()} UGX`;
         showToast(successMsg, 'success');
 
         buttonElement.innerHTML = '✅ Forwarded ✓';
