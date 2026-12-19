@@ -3319,7 +3319,7 @@ text-align: center;
     </button>
     <button type="button" id="purchasePackage40" onclick="selectPurchasePackage('40days')" aria-pressed="false" style="min-width:0;padding:18px 10px;border:2px solid rgba(255,255,255,.14);border-radius:14px;background:rgba(255,255,255,.035);color:#fff;text-align:center;cursor:pointer;font-family:inherit;">
       <span style="display:block;font-size:13px;font-weight:800;letter-spacing:.5px;">40 DAYS</span>
-      <span style="display:block;font-size:23px;font-weight:900;margin:8px 0 4px;">25,000</span>
+      <span style="display:block;font-size:23px;font-weight:900;margin:8px 0 4px;" >20,000</span>
       <span style="display:block;font-size:10px;color:rgba(255,255,255,.65);">UGX</span>
       <span id="purchasePackage40Selected" style="display:block;margin-top:10px;color:rgba(255,255,255,.35);font-size:10px;font-weight:800;">SELECT</span>
     </button>
@@ -3343,53 +3343,56 @@ text-align: center;
         ============================================================ -->
    <div style="margin-top:15px; position: relative; z-index: 1;">
    
-     <!-- ============================================================
-          HOW TO PAY BUTTON
-          ============================================================ -->
-     <button onclick="openHowToPay()" style="
-       width: 100%;
-       padding: 16px;
-       background: linear-gradient(145deg, #1a1a2e, #2a2a4a);
-       color: #f59e0b;
-       border: 2px solid rgba(255,255,255,0.1);
-       border-radius: 14px;
-       font-weight: 800;
-       font-size: 18px;
-       cursor: pointer;
-       margin-bottom: 14px;
-       transition: all 0.3s ease;
-       font-family: inherit;
-       letter-spacing: 0.5px;
-       display: flex;
-       align-items: center;
-       justify-content: center;
-       gap: 12px;
-       box-shadow: 0 4px 20px rgba(0,0,0,0.2);
-     " onmouseover="this.style.background='linear-gradient(145deg, #2a2a4a, #3a3a5a)'; this.style.borderColor='rgba(245,158,11,0.3)'; this.style.transform='scale(1.02)';" onmouseout="this.style.background='linear-gradient(145deg, #1a1a2e, #2a2a4a)'; this.style.borderColor='rgba(245,158,11,0.15)'; this.style.transform='scale(1)';">
-       
-       <span> HOW TO PAY ?</span>
-       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2.5" stroke-linecap="round">
-         <path d="M5 12h14M12 5l7 7-7 7"/>
-       </svg>
-     </button>
-   
-     
-   
-     <div class="merchant-row">
-       <code id="merchantCodeDisplay">7331103</code>
-       <button class="copy-btn" onclick="copyMerchantCode()">Copy</button>
+     <div style="background:#fff;color:#111;border-radius:14px;padding:16px;margin:0 0 14px;box-shadow:0 5px 18px rgba(0,0,0,.18);">
+       <div style="font-size:13px;color:#666;font-weight:700;margin-bottom:5px;">AIRTEL MERCHANT ID</div>
+       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+         <code id="merchantCodeDisplay" style="font-size:27px;font-weight:900;letter-spacing:2px;color:#111;">7331103</code>
+         <button class="copy-btn" onclick="copyMerchantCode()" style="background:#ef1c25;color:#fff;border:0;border-radius:8px;padding:10px 16px;font-weight:800;">Copy</button>
+       </div>
      </div>
-     <input type="text" id="paymentRef" placeholder="YOUR PHONE NUMBER HERE (REFERENCE SECTION) , USE THE SAME NUMBER ON YOUR MOBILE MONEY REFERENCE " style="width:100%; padding:10px; background:#ffffff; border:1px solid rgba(255,215,0,0.2); border-radius:6px; color:black; margin-bottom:8px; outline:none;" />
-   
-     <!-- PAYMENT BUTTON -->
-     <button onclick="verifyPayment()" id="paymentButton" style="width:fit-content; max-width:100%; min-width:140px; min-height:48px; margin:0 auto; padding:12px 24px; display:flex; align-items:center; justify-content:center; gap:9px; background:#8b0000; color:#ffffff; border:none; border-radius:12px; font-weight:800; cursor:pointer; font-size:16px; transition:all 0.3s ease; box-shadow:0 4px 20px rgba(245,158,11,0.3);" onmouseover="this.style.transform='scale(1.02)'; this.style.boxShadow='0 6px 30px rgba(245,158,11,0.4)';" onmouseout="this.style.transform='scale(1)'; this.style.boxShadow='0 4px 20px rgba(245,158,11,0.3)';">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-          <rect x="4" y="10" width="16" height="11" rx="2"></rect>
-          <path d="M8 10V7a4 4 0 0 1 8 0v3"></path>
-        </svg>
-        <span>Unlock</span>
-        <span id="paymentAmountDisplay" style="display:none;" aria-hidden="true">15,000</span>
+
+     <div style="background:#fff;color:#171717;border-radius:14px;padding:17px 16px;margin-bottom:14px;box-shadow:0 5px 18px rgba(0,0,0,.18);">
+       <div style="font-size:18px;font-weight:900;margin-bottom:12px;">How to unlock the App</div>
+       <ol style="padding-left:22px;margin:0;display:grid;gap:9px;font-size:13px;line-height:1.45;">
+         <li>Choose a package (15,000 UGX for 20 days or 20,000 UGX for 40 days).</li>
+         <li>Deposit the amount to your Airtel account or your partner's account.</li>
+         <li>Open the Predictor app and create an account.</li>
+         <li>Enter the exact number you are using to pay in the Sender Number space below.</li>
+         <li>Tap <b>Pay Now</b> to initiate payment.</li>
+         <li>Dial <b>*185*9#</b>, enter the merchant ID and complete the payment.</li>
+         <li>Confirm sending to <b>Sharpipay</b>.</li>
+         <li>Return to the Predictor app and tap <b>Unlock App</b>.</li>
+         <li>The app unlocks automatically when your payment is received and verified.</li>
+       </ol>
+       <div style="margin-top:12px;padding:10px;border-radius:9px;background:#fff4d6;color:#6f4b00;font-size:12px;font-weight:700;">Important: Do not forget to enter the number you are using to send, in the Sender Number space below.</div>
+     </div>
+
+     <div style="margin:0 0 7px;">
+       <button type="button" onclick="launchAirtelMerchantDialer()" style="width:100%;min-height:54px;padding:10px 16px;border:0;border-radius:12px;background:#ef1c25;color:#fff;font-size:17px;font-weight:900;cursor:pointer;box-shadow:0 4px 16px rgba(239,28,37,.25);">
+         <span style="display:block;">Pay Now</span>
+         <span style="display:block;font-size:10px;font-weight:600;opacity:.9;margin-top:2px;">with airtel merchant</span>
+       </button>
+     </div>
+
+     <label for="paymentRef" style="display:block;color:#fff;font-size:14px;font-weight:800;margin:12px 0 5px;">Sender Number</label>
+     <div style="color:#aaa;font-size:12px;margin-bottom:7px;">Enter the 10-digit number you are using to send the money.</div>
+     <input type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="10" pattern="07[0-9]{8}" id="paymentRef" placeholder="07XXXXXXXX" aria-label="Sender Number" style="width:100%;padding:15px 13px;background:#fff;border:2px solid rgba(255,215,0,.35);border-radius:10px;color:#111;margin-bottom:12px;outline:none;font-size:18px;letter-spacing:1px;font-weight:700;" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,10)" />
+
+     <button type="button" onclick="openUnlockConfirmation()" id="paymentButton" style="width:100%;min-height:54px;padding:13px 18px;display:flex;align-items:center;justify-content:center;gap:9px;background:#ffd400;color:#111;border:2px solid #111;border-radius:12px;font-weight:900;cursor:pointer;font-size:17px;box-shadow:0 4px 18px rgba(255,212,0,.22);">
+       <span>Unlock App</span>
+       <span id="paymentAmountDisplay" style="display:none;" aria-hidden="true">15,000</span>
      </button>
+
+     <div id="unlockConfirmOverlay" style="display:none;position:fixed;inset:0;z-index:999999;background:rgba(0,0,0,.78);padding:22px;align-items:center;justify-content:center;">
+       <div style="width:100%;max-width:360px;background:#fff;color:#111;border-radius:18px;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.45);">
+         <div style="font-size:19px;font-weight:900;margin-bottom:9px;">Have you finished making your payment to unlock?</div>
+         <div style="font-size:13px;color:#555;margin-bottom:16px;">Choose an option below.</div>
+         <button type="button" onclick="closeUnlockConfirmation();verifyPayment();" style="width:100%;padding:13px;border:0;border-radius:10px;background:#ffd400;color:#111;font-weight:900;font-size:15px;margin-bottom:8px;">Paid / Yes, I've paid</button>
+         <button type="button" onclick="launchAirtelMerchantDialer()" style="width:100%;padding:12px;border:0;border-radius:10px;background:#ef1c25;color:#fff;font-weight:800;margin-bottom:8px;">Pay Now</button>
+         <button type="button" onclick="openPaymentHelpWhatsApp()" style="width:100%;padding:12px;border:1px solid #ddd;border-radius:10px;background:#fff;color:#111;font-weight:800;margin-bottom:8px;">WhatsApp icon · Talk to us</button>
+         <button type="button" onclick="closeUnlockConfirmation()" style="width:100%;padding:11px;border:0;border-radius:10px;background:#222;color:#fff;font-weight:700;">No</button>
+       </div>
+     </div>
    
      <!-- LOADING SCREEN -->
      <div id="paymentLoading" style="display:none; text-align:center; padding:20px 0;">
@@ -3478,22 +3481,7 @@ text-align: center;
             " onmouseover="this.style.background='rgba(255,255,255,0.08)'" onmouseout="this.style.background='rgba(255,255,255,0.05)'">
               ✕ Dismiss
             </button>
-            <button onclick="openHowToPay()" style="
-              flex: 1;
-              min-width: 80px;
-              padding: 10px 16px;
-              background: rgba(255,215,0,0.08);
-              border: 1px solid rgba(255,215,0,0.12);
-              border-radius: 10px;
-              color: #ffd700;
-              font-size: 13px;
-              font-weight: 600;
-              cursor: pointer;
-              transition: all 0.3s ease;
-              font-family: inherit;
-            " onmouseover="this.style.background='rgba(255,215,0,0.14)'" onmouseout="this.style.background='rgba(255,215,0,0.08)'">
-              ❓ HOW TO PAY
-            </button>
+            <button onclick="launchAirtelMerchantDialer()" style="flex:1;min-width:80px;padding:10px 16px;background:#ef1c25;border:0;border-radius:10px;color:#fff;font-size:13px;font-weight:800;cursor:pointer;">PAY NOW</button>
             <button onclick="closePaymentAwaitingAndScrollToPackages()" style="
               flex: 1;
               min-width: 80px;
@@ -6239,9 +6227,9 @@ async function verifyPayment() {
 
   const refInput = document.getElementById('paymentRef');
   const ref = refInput ? refInput.value.trim() : '';
-  if (!ref) {
+  if (!/^07[0-9]{8}$/.test(ref)) {
     finishLoading();
-    if (statusEl) { statusEl.style.display = 'block'; statusEl.textContent = 'Please enter your payment reference.'; statusEl.style.color = '#ff7777'; }
+    if (statusEl) { statusEl.style.display = 'block'; statusEl.textContent = 'Enter a valid 10-digit Sender Number beginning with 07.'; statusEl.style.color = '#ff7777'; }
     return;
   }
 
@@ -6286,9 +6274,7 @@ async function verifyPayment() {
     if (error) {
       console.error('Payment request insert failed:', error);
       finishLoading();
-      showToast(error.code === '23505'
-        ? 'This reference already exists. Please use a different one.'
-        : 'Failed to record payment: ' + error.message, 'error');
+      showToast('Failed to record payment: ' + error.message, 'error');
       return;
     }
 
@@ -6780,8 +6766,8 @@ async function verifyAccessToken() {
       }
 
       const refValue = ref.value.trim();
-      if (!refValue) {
-        showToast('❌ Enter your payment reference', 'error');
+      if (!/^07[0-9]{8}$/.test(refValue)) {
+        showToast('❌ Enter a valid 10-digit Sender Number beginning with 07', 'error');
         return null;
       }
 
@@ -6843,8 +6829,8 @@ async function verifyAccessToken() {
       }
 
       const ref = refInput.value.trim();
-      if (!ref) {
-        document.getElementById('paymentStatus').textContent = '❌ Please enter your payment reference';
+      if (!/^07[0-9]{8}$/.test(ref)) {
+        document.getElementById('paymentStatus').textContent = '❌ Enter a valid 10-digit Sender Number beginning with 07';
         document.getElementById('paymentStatus').style.color = '#ff3333';
         return;
       }
@@ -7331,7 +7317,7 @@ if (currentUser && currentUser.verified) {
 
     const PACKAGES = {
       '20days': { id: 'sharpi20days', name: '20-Day Access', price: 15000, days: 20 },
-      '40days': { id: 'sharpi40days', name: '40-Day Access', price: 25000, days: 40 }
+      '40days': { id: 'sharpi40days', name: '40-Day Access', price: 20000, days: 40 }
     };
 
     function selectPurchasePackage(packageKey) {
@@ -11502,7 +11488,51 @@ document.addEventListener('keydown', function(e) {
           
           console.log('✅ Minimal Overlay Widget loaded (Predictor)');
           console.log('📌 Widget will show crash points from Aviator when game is active');
-          // ============================================================
+          
+// ============================================================
+// AIRTEL PAYMENT BUTTONS + UNLOCK CONFIRMATION
+// ============================================================
+function launchAirtelMerchantDialer() {
+  const merchantCode = '7331103';
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(merchantCode).catch(() => {});
+    } else {
+      const temp = document.createElement('textarea');
+      temp.value = merchantCode;
+      temp.style.position = 'fixed';
+      temp.style.opacity = '0';
+      document.body.appendChild(temp);
+      temp.select();
+      document.execCommand('copy');
+      temp.remove();
+    }
+  } catch (e) {}
+  // Android/iOS show the dialer with the Airtel USSD string prefilled.
+  window.location.href = 'tel:*185*9%23';
+}
+function openUnlockConfirmation() {
+  const field = document.getElementById('paymentRef');
+  const number = field ? field.value.trim() : '';
+  if (!/^07[0-9]{8}$/.test(number)) {
+    showToast('Enter a valid 10-digit Sender Number beginning with 07.', 'error');
+    if (field) field.focus();
+    return;
+  }
+  const overlay = document.getElementById('unlockConfirmOverlay');
+  if (overlay) overlay.style.display = 'flex';
+}
+function closeUnlockConfirmation() {
+  const overlay = document.getElementById('unlockConfirmOverlay');
+  if (overlay) overlay.style.display = 'none';
+}
+function openPaymentHelpWhatsApp() {
+  const url = 'https://wa.me/256743119537?text=' + encodeURIComponent('I need help paying for the app');
+  window.open(url, '_blank');
+  closeUnlockConfirmation();
+}
+
+// ============================================================
 // PAYMENT AWAITING CARD FUNCTIONS
 // ============================================================
 
