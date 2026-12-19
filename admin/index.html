@@ -1338,9 +1338,27 @@
         body.commission-modal-open { overflow:hidden; }
         @media (max-width:480px) { .commission-modal-card { padding:20px 17px; } .commission-modal-actions { flex-direction:column-reverse; } .commission-modal-actions .btn { width:100%; justify-content:center; } }
 
-    </style>
+    
+body:not(.admin-authenticated) .admin-container{display:none!important}
+#adminAuthGate{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(circle at top,#17243d,#070b14 65%)}
+#adminAuthGate .auth-card{width:min(100%,430px);padding:28px;border:1px solid rgba(255,255,255,.12);border-radius:22px;background:#101a32;box-shadow:0 24px 80px rgba(0,0,0,.5)}
+#adminAuthGate h2{margin:0 0 8px;font-size:23px;color:#fff}
+#adminAuthGate p{color:#9aabc4;font-size:13px;line-height:1.55;margin:0 0 18px}
+#adminAuthGate input,.wa-route-input{width:100%;padding:13px 14px;border-radius:10px;border:1px solid rgba(255,255,255,.15);background:#080f1e;color:#fff;font:inherit;outline:none}
+#adminAuthGate button{width:100%;justify-content:center;margin-top:12px;padding:12px}
+#adminAuthMessage{min-height:20px;margin-top:12px;color:#fbbf24;font-size:12px;overflow-wrap:anywhere}
+.wa-route-grid{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px;align-items:center}
+.wa-route-item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px;border:1px solid var(--border);border-radius:12px;margin-top:9px;background:var(--bg-input);flex-wrap:wrap}
+.wa-route-item .route-number{font-weight:700;letter-spacing:.4px}
+.wa-route-item .route-state{color:var(--text-secondary);font-size:11px}
+.wa-route-status{padding:12px 14px;border-radius:12px;margin-bottom:14px;background:rgba(248,113,113,.09);border:1px solid rgba(248,113,113,.2);color:#fca5a5;font-size:13px}
+.wa-route-status.active{background:rgba(52,211,153,.08);border-color:rgba(52,211,153,.2);color:#6ee7b7}
+@media(max-width:560px){#adminAuthGate .auth-card{padding:22px}.wa-route-grid{grid-template-columns:1fr}.wa-route-grid button{width:100%}}
+
+</style>
 </head>
 <body>
+<div id="adminAuthGate"><form class="auth-card" onsubmit="requestAdminLoginLink(event)"><div style="font-size:11px;letter-spacing:2px;color:#fbbf24;font-weight:800;margin-bottom:14px">SHARPI · PRIVATE ACCESS</div><h2>Admin sign in</h2><p>This dashboard is restricted to the authorized administrator. A secure one-time login link will be sent to your approved email.</p><input id="adminAuthEmail" type="email" autocomplete="email" placeholder="Authorized admin email" required><button class="btn btn-gold" id="adminAuthSubmit" type="submit">Email me a secure login link</button><div id="adminAuthMessage" role="status" aria-live="polite"></div></form></div>
 
     <div class="toast" id="toast"></div>
 
@@ -1377,10 +1395,11 @@
             <div class="header-actions">
                 <div class="live-badge"><span class="dot"></span> LIVE</div>
                 <button class="btn btn-gold btn-sm" onclick="loadAllData()">🔄 Refresh</button>
-                <button class="btn btn-outline btn-sm" onclick="exportData()">📤 Export</button>
+                <button class="btn btn-outline btn-sm" onclick="exportData()">📤 Export</button><button class="btn btn-outline btn-sm" onclick="adminSignOut()">Sign out</button>
             </div>
         </header>
 
+<section class="panel" id="whatsappRoutingPanel"><div class="panel-header"><div class="title">📲 WhatsApp standby numbers <span class="badge">MAX 5</span></div><span style="font-size:11px;color:var(--text-secondary)">Shared by Predictor + Affiliate</span></div><div id="waRouteStatus" class="wa-route-status">No active WhatsApp number. Redirections are paused.</div><div class="wa-route-grid"><input id="waRouteInput" class="wa-route-input" type="tel" inputmode="tel" maxlength="18" placeholder="Enter number, e.g. +2567XXXXXXXX"><button class="btn btn-gold" type="button" onclick="addWhatsAppStandbyNumber()">＋ Add number</button></div><div id="waRouteList" style="margin-top:10px"><div class="loading">Loading standby numbers...</div></div><p style="font-size:11px;color:var(--text-secondary);margin-top:12px;line-height:1.5">Only the number marked ACTIVE receives redirections. Adding a standby number does not activate it. Switch manually when the current number is unavailable.</p></section>
         <!-- ============================================================
         STATS OVERVIEW
         ============================================================ -->
@@ -1757,6 +1776,24 @@
             console.warn('⚠️ Supabase library not loaded');
             return false;
         }
+
+
+        const AUTHORIZED_ADMIN_EMAIL='hossamlykoboss@gmail.com';
+        let adminDashboardStarted=false;
+        let whatsappRoutingState={numbers:[],active_number:null};
+        function setAdminAuthMessage(message,isError=false){const el=document.getElementById('adminAuthMessage');if(el){el.textContent=message||'';el.style.color=isError?'#fca5a5':'#fbbf24';}}
+        async function requestAdminLoginLink(event){event.preventDefault();const email=(document.getElementById('adminAuthEmail')?.value||'').trim().toLowerCase();if(email!==AUTHORIZED_ADMIN_EMAIL){setAdminAuthMessage('Access denied. This email is not authorized.',true);return;}const button=document.getElementById('adminAuthSubmit');button.disabled=true;setAdminAuthMessage('Sending secure sign-in link...');try{const {error}=await supabaseClient.auth.signInWithOtp({email:AUTHORIZED_ADMIN_EMAIL,options:{emailRedirectTo:window.location.href,shouldCreateUser:true}});if(error)throw error;setAdminAuthMessage('Login link sent. Open the email on this device, then return to this dashboard.');}catch(error){setAdminAuthMessage(error.message||'Could not send login link. Try again.',true);}finally{button.disabled=false;}}
+        async function acceptAdminSession(session){if(!session?.access_token)return false;const {data,error}=await supabaseClient.auth.getUser();const email=(data?.user?.email||'').toLowerCase();if(error||email!==AUTHORIZED_ADMIN_EMAIL||!data?.user?.email_confirmed_at){await supabaseClient.auth.signOut();document.body.classList.remove('admin-authenticated');setAdminAuthMessage('This account is not authorized or its email is not verified.',true);return false;}document.body.classList.add('admin-authenticated');document.getElementById('adminAuthGate').style.display='none';if(!adminDashboardStarted){adminDashboardStarted=true;startAdminDashboard();}return true;}
+        async function bootstrapAdminAuth(){if(!supabaseClient){setAdminAuthMessage('Secure connection unavailable. Refresh and try again.',true);return;}const {data,error}=await supabaseClient.auth.getSession();if(error)setAdminAuthMessage('Could not verify session. Please sign in again.',true);if(data?.session)await acceptAdminSession(data.session);supabaseClient.auth.onAuthStateChange(async(event,session)=>{if(session)await acceptAdminSession(session);else{document.body.classList.remove('admin-authenticated');const gate=document.getElementById('adminAuthGate');if(gate)gate.style.display='flex';}});}
+        async function adminSignOut(){if(supabaseClient)await supabaseClient.auth.signOut();document.body.classList.remove('admin-authenticated');const gate=document.getElementById('adminAuthGate');if(gate)gate.style.display='flex';setAdminAuthMessage('You have signed out.');}
+        function normalizeWhatsAppNumber(value){let digits=String(value||'').replace(/\D/g,'');if(digits.startsWith('0'))digits='256'+digits.slice(1);else if(digits.length===9&&digits.startsWith('7'))digits='256'+digits;if(!/^[1-9][0-9]{8,14}$/.test(digits))return null;return digits;}
+        async function loadWhatsAppRouting(){const {data,error}=await supabaseClient.from('whatsapp_routing').select('numbers,active_number').eq('singleton',true).maybeSingle();if(error){showToast('Could not load WhatsApp routing: '+error.message,'error');return;}whatsappRoutingState=data||{numbers:[],active_number:null};renderWhatsAppRouting();}
+        function renderWhatsAppRouting(){const status=document.getElementById('waRouteStatus'),list=document.getElementById('waRouteList');if(!status||!list)return;if(whatsappRoutingState.active_number){status.className='wa-route-status active';status.textContent='ACTIVE · +'+whatsappRoutingState.active_number+' — Predictor and Affiliate use this number.';}else{status.className='wa-route-status';status.textContent='DISCONNECTED · No active number. WhatsApp redirections are paused.';}const numbers=whatsappRoutingState.numbers||[];if(!numbers.length){list.innerHTML='<div class="empty-state" style="padding:18px">No standby numbers added yet.</div>';return;}list.innerHTML=numbers.map(number=>{const active=number===whatsappRoutingState.active_number;const safe=number.replace(/[^0-9]/g,'');return '<div class="wa-route-item"><div><div class="route-number">+'+safe+'</div><div class="route-state">'+(active?'● ACTIVE — receiving redirections':'Standby — not receiving redirections')+'</div></div><div style="display:flex;gap:7px;flex-wrap:wrap">'+(active?'<button class="btn btn-red btn-sm" onclick="disconnectWhatsAppNumber()">Disconnect</button>':'<button class="btn btn-green btn-sm" onclick="activateWhatsAppNumber(\''+safe+'\')">Set active</button>')+'<button class="btn btn-outline btn-sm" onclick="removeWhatsAppNumber(\''+safe+'\')">Remove</button></div></div>';}).join('');}
+        async function saveWhatsAppRouting(numbers,activeNumber){const {error}=await supabaseClient.from('whatsapp_routing').update({numbers,active_number:activeNumber,updated_at:new Date().toISOString()}).eq('singleton',true);if(error){showToast('Could not save: '+error.message,'error');return false;}whatsappRoutingState={numbers,active_number:activeNumber};renderWhatsAppRouting();return true;}
+        async function addWhatsAppStandbyNumber(){const number=normalizeWhatsAppNumber(document.getElementById('waRouteInput')?.value||'');if(!number){showToast('Enter a valid international WhatsApp number.','error');return;}const numbers=[...(whatsappRoutingState.numbers||[])];if(numbers.includes(number)){showToast('That number is already in the standby list.','error');return;}if(numbers.length>=5){showToast('Maximum of five numbers reached. Remove one first.','error');return;}numbers.push(number);if(await saveWhatsAppRouting(numbers,whatsappRoutingState.active_number)){document.getElementById('waRouteInput').value='';showToast('Standby number added. Activate it manually when ready.','success');}}
+        async function activateWhatsAppNumber(number){if(!(whatsappRoutingState.numbers||[]).includes(number))return;if(await saveWhatsAppRouting(whatsappRoutingState.numbers,number))showToast('Active WhatsApp number switched.','success');}
+        async function disconnectWhatsAppNumber(){if(await saveWhatsAppRouting(whatsappRoutingState.numbers,null))showToast('WhatsApp redirections disconnected.','success');}
+        async function removeWhatsAppNumber(number){const numbers=(whatsappRoutingState.numbers||[]).filter(n=>n!==number);const active=whatsappRoutingState.active_number===number?null:whatsappRoutingState.active_number;if(await saveWhatsAppRouting(numbers,active))showToast('Number removed from standby list.','success');}
 
         function showToast(msg, type = '') {
             const el = document.getElementById('toast');
@@ -5210,40 +5247,27 @@ function normalizeWhatsAppDestination(value) {
         // ============================================================
         // ============================================================
 
-        document.addEventListener('DOMContentLoaded', function() {
-            initSupabase();
-
-            document.getElementById('quickActionsList').innerHTML = '<div class="loading">🔄 Loading payment requests...</div>';
-            document.getElementById('affiliatesList').innerHTML = '<div class="loading">🔄 Loading affiliates...</div>';
-            document.getElementById('appUsersList').innerHTML = '<div class="loading">🔄 Loading users...</div>';
-            document.getElementById('salesList').innerHTML = '<div class="loading">🔄 Loading sales...</div>';
-            document.getElementById('tokensList').innerHTML = '<div class="loading">🔄 Loading tokens...</div>';
-            document.getElementById('treeContainer').innerHTML = '<div class="loading">🌳 Building affiliate tree...</div>';
-            document.getElementById('paymentHistoryList').innerHTML =
-                '<div class="empty-state"><div class="icon">📜</div><p style="color:var(--text-secondary);">Loading payment history...</p></div>';
-            // NEW: Gate loading states
-            document.getElementById('gateUsersList').innerHTML = '<div class="loading">🛡️ Loading gate users...</div>';
-            document.getElementById('gateSessionsList').innerHTML = '<div class="loading">👥 Loading sessions...</div>';
-
-            setTimeout(() => {
-                loadAllData();
-                setupAdminRealtime();
-            }, 500);
-
-            setInterval(loadAllData, 30000);
-
-            console.log('🦈 SHARPI Admin v6.0 - COMPLETE GATE SYSTEM');
-            console.log('✅ NEW: Gate Control Tab - Separate user verification');
-            console.log('✅ NEW: Gate Sessions Tab - Accurate time tracking');
-            console.log('✅ NEW: One-device-at-a-time session management');
-            console.log('✅ NEW: Total minutes tracking (real, accurate)');
-            console.log('✅ COMPLETELY SEPARATE from all other systems');
-            console.log('✅ ALL original features preserved 100%');
-        });
+        function startAdminDashboard(){
+            document.getElementById('quickActionsList').innerHTML='<div class="loading">🔄 Loading payment requests...</div>';
+            document.getElementById('affiliatesList').innerHTML='<div class="loading">🔄 Loading affiliates...</div>';
+            document.getElementById('appUsersList').innerHTML='<div class="loading">🔄 Loading users...</div>';
+            document.getElementById('salesList').innerHTML='<div class="loading">🔄 Loading sales...</div>';
+            document.getElementById('tokensList').innerHTML='<div class="loading">🔄 Loading tokens...</div>';
+            document.getElementById('treeContainer').innerHTML='<div class="loading">🌳 Building affiliate tree...</div>';
+            document.getElementById('paymentHistoryList').innerHTML='<div class="empty-state"><div class="icon">📜</div><p style="color:var(--text-secondary);">Loading payment history...</p></div>';
+            document.getElementById('gateUsersList').innerHTML='<div class="loading">🛡️ Loading gate users...</div>';
+            document.getElementById('gateSessionsList').innerHTML='<div class="loading">👥 Loading sessions...</div>';
+            loadWhatsAppRouting();
+            setTimeout(()=>{loadAllData();setupAdminRealtime();},500);
+            setInterval(loadAllData,30000);setInterval(loadWhatsAppRouting,15000);
+            console.log('SHARPI Admin authenticated and initialized');
+        }
+        document.addEventListener('DOMContentLoaded',function(){initSupabase();bootstrapAdminAuth();});
 
         // ============================================================
         // GLOBAL EXPOSURE
         // ============================================================
+        window.requestAdminLoginLink=requestAdminLoginLink;window.adminSignOut=adminSignOut;window.addWhatsAppStandbyNumber=addWhatsAppStandbyNumber;window.activateWhatsAppNumber=activateWhatsAppNumber;window.disconnectWhatsAppNumber=disconnectWhatsAppNumber;window.removeWhatsAppNumber=removeWhatsAppNumber;
         window.loadAllData = loadAllData;
         window.loadQuickActions = loadQuickActions;
         window.loadReceivedPayments = loadReceivedPayments;
