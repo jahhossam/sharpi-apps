@@ -1698,7 +1698,7 @@ async function forwardSale(saleId, userId, userData, buttonElement) {
     }
 
     const saleIdStr = String(saleId);
-    console.log('📤 Forwarding sale:', saleIdStr, 'for user:', userData?.name);
+    console.log('Forwarding sale:', saleIdStr);
 
     if (!userData) {
         showToast('❌ Missing user data', 'error');
