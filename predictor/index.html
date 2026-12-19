@@ -8692,7 +8692,7 @@ async function displayAffiliateEarnings() {
     }
 }
 function openWhatsApp() {
-    window.open('https://wa.me/256743119537', '_blank');
+    openSharedWhatsApp(null);
 }
 // ============================================================
 // PAYMENT INSTRUCTIONS TOAST
@@ -9595,10 +9595,7 @@ function handleJoinGroup(platform) {
         const message = `📱 SHARPI GROUP REQUEST\n\nName: ${name}\nContact: ${contact}\nPlatform: ${platform}\n\nPlease add me to the new ${platform} group.`;
         
         // Redirect to WhatsApp admin
-        window.open(
-            `https://wa.me/${activeSupportWhatsAppNumber}?text=${encodeURIComponent(message)}`,
-            '_blank'
-        );
+        openSharedWhatsApp(null, message);
     } else {
         showToast('👋 No problem! Join later.', '');
     }
