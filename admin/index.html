@@ -2857,6 +2857,7 @@ ${isParentRecipient
 function normalizeWhatsAppDestination(value) {
     let digits = String(value || '').trim().replace(/\D/g, '');
     if (digits.startsWith('00')) digits = digits.slice(2);
+    if (/^2567\d{9}$/.test(digits)) return digits;
     if (/^256\d{9}$/.test(digits)) return digits;
     if (/^0\d{9}$/.test(digits)) return '256' + digits.slice(1);
     if (/^[37]\d{8}$/.test(digits)) return '256' + digits;
