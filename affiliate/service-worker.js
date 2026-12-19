@@ -1,5 +1,6 @@
 // Predictor - service-worker.js
 const cacheName = 'sharpi-affiliate';
+const cachePrefix = 'sharpi-affiliate';
 const assets = [
   '.', // The index.html file
   'manifest.json',
@@ -30,7 +31,7 @@ self.addEventListener('activate', event => {
       .then(cacheNames => {
         return Promise.all(
           cacheNames.map(cache => {
-            if (cache !== cacheName) {
+            if (cache.startsWith(cachePrefix) && cache !== cacheName) {
               console.log('[Service Worker] Removing old cache:', cache);
               return caches.delete(cache);
             }
