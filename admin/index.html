@@ -5094,21 +5094,25 @@ function normalizeWhatsAppDestination(value) {
         // ============================================================
         async function loadStats() {
             try {
-                const { data: affiliates } = await supabaseClient.from('affiliates').select('*');
+                const { data: affiliates, error: affiliatesError } = await supabaseClient.from('affiliates').select('id,active');
+                if (affiliatesError) throw affiliatesError;
                 const totalAffiliates = affiliates?.length || 0;
                 const activeAffiliates = affiliates?.filter(a => a.active !== false).length || 0;
 
-                const { data: users } = await supabaseClient.from('payment_requests').select('*');
+                const { data: users, error: usersError } = await supabaseClient.from('payment_requests').select('id');
+                if (usersError) throw usersError;
                 const totalUsers = users?.length || 0;
 
-                const { data: sales } = await supabaseClient.from('payment_requests').select('*');
+                const { data: sales, error: salesError } = await supabaseClient.from('payment_requests').select('amount,status,token');
+                if (salesError) throw salesError;
                 const totalSales = sales?.length || 0;
-                const totalRevenue = sales?.reduce((sum, s) => sum + (s.amount || 0), 0) || 0;
+                const totalRevenue = sales?.reduce((sum, s) => sum + (Number(s.amount) || 0), 0) || 0;
                 const totalCommission = totalSales * 20000;
-                const pendingPayouts = sales?.filter(s => s.status === 'forwarded').length * 20000 || 0;
+                const pendingPayouts = (sales?.filter(s => s.status === 'forwarded').length || 0) * 20000;
                 const verifiedTokens = sales?.filter(s => s.status === 'key_generated' && s.token).length || 0;
 
-                const { data: keys } = await supabaseClient.from('generated_keys').select('*');
+                const { data: keys, error: keysError } = await supabaseClient.from('generated_keys').select('id,forwarded,status');
+                if (keysError) throw keysError;
                 const totalKeys = keys?.length || 0;
                 const keysForwarded = keys?.filter(k => k.forwarded === true).length || 0;
                 const keysUsed = keys?.filter(k => k.status === 'used').length || 0;
@@ -5129,7 +5133,9 @@ function normalizeWhatsAppDestination(value) {
                 document.getElementById('totalRecords').textContent = totalAffiliates + ' affiliates';
 
             } catch (e) {
-                console.error('Stats error:', e);
+                // Keep the last successful overview visible instead of replacing
+                // it with zeros when one Supabase request temporarily fails.
+                console.error('Stats refresh failed; retaining last displayed values:', e);
             }
         }
 
