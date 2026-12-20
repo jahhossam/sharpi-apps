@@ -2741,6 +2741,13 @@
             .app-header { padding:12px 16px 6px; }
             #registerModal > div,#loginPinModal > div { padding:24px 17px 20px !important; }
         }
+
+        .affiliate-notification-card{display:flex;gap:11px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--border-glass-dark)}
+        .affiliate-notification-icon{width:36px;height:36px;min-width:36px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:17px;background:rgba(148,163,184,.13)}
+        .affiliate-notification-icon.withdrawal{background:rgba(245,158,11,.15);color:#fbbf24}.affiliate-notification-icon.payment{background:rgba(34,197,94,.15);color:#4ade80}.affiliate-notification-icon.dispatch{background:rgba(59,130,246,.15);color:#60a5fa}.affiliate-notification-icon.contacts{background:rgba(20,184,166,.15);color:#2dd4bf}.affiliate-notification-icon.status{background:rgba(168,85,247,.15);color:#c084fc}.affiliate-notification-icon.sale{background:rgba(236,72,153,.15);color:#f472b6}
+        .affiliate-notification-state{display:inline-block;width:8px;height:8px;border-radius:50%;background:#22c55e;margin-right:6px;box-shadow:0 0 0 3px rgba(34,197,94,.12)}.affiliate-notification-state.read{background:#f59e0b;box-shadow:0 0 0 3px rgba(245,158,11,.1)}
+        .affiliate-announcement-card{padding:13px 14px;margin:9px 0;border:1px solid rgba(245,158,66,.28);border-left:3px solid #f5b042;border-radius:13px;background:linear-gradient(120deg,rgba(245,158,66,.1),rgba(148,163,184,.04))}
+        .affiliate-announcement-label{font-size:9px;font-weight:800;letter-spacing:1.1px;color:#f5b042;text-transform:uppercase;margin-bottom:5px}
 </style>
 </head>
 <body>
@@ -2973,6 +2980,10 @@
                         <button type="button" onclick="loadAffiliateNotifications()" style="border:0;background:transparent;color:var(--text-primary);font-size:12px;">Refresh</button>
                     </div>
                     <div id="affiliateNotificationsList" style="font-size:12px;">Loading notifications...</div>
+                </section>
+                <section id="affiliateAnnouncementsPanel" class="balance-card" style="display:none;margin:12px 0;padding:16px;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;"><strong>📣 SHARPI Announcements</strong><button type="button" onclick="loadAffiliateAnnouncements()" style="border:0;background:transparent;color:var(--text-primary);font-size:12px;">Refresh</button></div>
+                    <div id="affiliateAnnouncementsList" style="font-size:12px;">Loading announcements...</div>
                 </section>
                 <input type="file" id="dashboardProfilePicInput" accept="image/*" style="display:none;" onchange="handleDashboardProfileUpload(event)" />
                 <section id="marketingContactCard" class="balance-card" style="display:none;margin:14px 0;padding:18px;">
@@ -4011,16 +4022,36 @@
                 renderAffiliateNotifications();
             }catch(error){console.warn('Affiliate notifications unavailable:',error);}
         }
+        function affiliateNotificationVisual(type){
+            const map={
+                withdrawal_paid:{icon:'✓',tone:'payment'},withdrawal_status:{icon:'💸',tone:'withdrawal'},
+                contact_batch_status:{icon:'📦',tone:'contacts'},certification_status:{icon:'🏅',tone:'status'},ban_status:{icon:'⛔',tone:'status'},
+                cash_update:{icon:'💰',tone:'payment'},dispatch_update:{icon:'🚚',tone:'dispatch'},verified_sale:{icon:'🛒',tone:'sale'}
+            };
+            return map[type]||{icon:'🔔',tone:'status'};
+        }
         function renderAffiliateNotifications(){
-            const panel=document.getElementById('affiliateNotificationsList');
-            if(!panel)return;
-            if(!affiliateNotifications.length){panel.innerHTML='<div style="opacity:.7;padding:10px 0;">No notifications yet.</div>';return;}
+            const panel=document.getElementById('affiliateNotificationsList');if(!panel)return;
+            if(!affiliateNotifications.length){panel.innerHTML='<div style="opacity:.7;padding:10px 0;">You are all caught up. New account activity will appear here.</div>';return;}
             panel.innerHTML=affiliateNotifications.map(n=>{
-                const unread=!n.read_at;
-                const p=n.payload||{};
-                const detail=[p.affiliate_code,p.amount?Number(p.amount).toLocaleString()+' UGX':null,p.requested_quantity?p.requested_quantity+' contacts':null].filter(Boolean).join(' · ');
-                return '<div style="padding:10px 0;border-bottom:1px solid var(--border-glass-dark);'+(unread?'font-weight:600;':'opacity:.78;')+'"><div style="display:flex;justify-content:space-between;gap:8px;"><strong>'+escapeHtml(n.title)+'</strong><span style="font-size:10px;opacity:.65;white-space:nowrap;">'+escapeHtml(new Date(n.created_at).toLocaleString())+'</span></div><div style="margin-top:4px;line-height:1.5;">'+escapeHtml(n.message)+'</div>'+(detail?'<div style="margin-top:4px;opacity:.7;font-size:10px;">'+escapeHtml(detail)+'</div>':'')+(unread?'<button type="button" onclick="markAffiliateNotificationRead(\''+escapeHtml(n.id)+'\')" style="margin-top:7px;border:0;background:transparent;color:var(--text-primary);text-decoration:underline;font-size:11px;padding:0;">Mark read</button>':'')+'</div>';
+                const unread=!n.read_at,p=n.payload||{},visual=affiliateNotificationVisual(n.event_type);
+                const detail=[p.amount?Number(p.amount).toLocaleString()+' UGX':null,p.requested_quantity?p.requested_quantity+' contacts':null].filter(Boolean).join(' · ');
+                return '<div class="affiliate-notification-card"><div class="affiliate-notification-icon '+visual.tone+'">'+visual.icon+'</div><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><strong><span class="affiliate-notification-state '+(unread?'':'read')+'"></span>'+escapeHtml(n.title)+'</strong><span style="font-size:9px;opacity:.62;white-space:nowrap">'+escapeHtml(new Date(n.created_at).toLocaleString())+'</span></div><div style="margin-top:5px;line-height:1.5">'+escapeHtml(n.message)+'</div>'+(detail?'<div style="margin-top:5px;opacity:.72;font-size:10px">'+escapeHtml(detail)+'</div>':'')+(unread?'<button type="button" onclick="markAffiliateNotificationRead(\''+escapeHtml(n.id)+'\')" style="margin-top:7px;border:0;background:transparent;color:var(--text-primary);text-decoration:underline;font-size:11px;padding:0;">Mark seen</button>':'')+'</div></div>';
             }).join('');
+        }
+        let affiliateAnnouncements=[];
+        async function loadAffiliateAnnouncements(){
+            const token=localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN)||'';
+            const panel=document.getElementById('affiliateAnnouncementsPanel'),list=document.getElementById('affiliateAnnouncementsList');
+            if(!token||!supabaseClient)return;
+            try{
+                const tokenHash=await hashAffiliateSessionToken(token);
+                const result=await supabaseClient.rpc('affiliate_list_announcements',{p_token_hash:tokenHash});
+                if(result.error)throw result.error;
+                affiliateAnnouncements=Array.isArray(result.data)?result.data:[];
+                if(panel)panel.style.display=affiliateAnnouncements.length?'block':'none';
+                if(list)list.innerHTML=affiliateAnnouncements.length?affiliateAnnouncements.map(a=>'<article class="affiliate-announcement-card"><div class="affiliate-announcement-label">SHARPI · ANNOUNCEMENT</div><strong style="display:block;font-size:14px;margin-bottom:6px">'+escapeHtml(a.title)+'</strong><div style="line-height:1.55">'+escapeHtml(a.message)+'</div><div style="font-size:9px;opacity:.6;margin-top:8px">'+escapeHtml(new Date(a.created_at).toLocaleString())+'</div></article>').join(''):'';
+            }catch(error){console.warn('Affiliate announcements unavailable:',error);if(list)list.innerHTML='<div style="opacity:.7">Announcements could not be loaded. Tap Refresh to try again.</div>';}
         }
         function toggleAffiliateNotifications(){
             const panel=document.getElementById('affiliateNotificationsPanel');
@@ -5228,7 +5259,8 @@
             loadMarketingContactAccess();
             await loadAffiliateWithdrawals();
             await loadAffiliateNotifications();
-            if(!affiliateNotificationRefreshHandle) affiliateNotificationRefreshHandle=setInterval(loadAffiliateNotifications,30000);
+            await loadAffiliateAnnouncements();
+            if(!affiliateNotificationRefreshHandle) affiliateNotificationRefreshHandle=setInterval(()=>{loadAffiliateNotifications();loadAffiliateAnnouncements();},30000);
 
             console.log('📊 Rendering dashboard for:', currentAffiliate.code);
 
