@@ -4982,6 +4982,7 @@ function normalizeWhatsAppDestination(value) {
                     predictorUserBlockMap = Object.create(null);
                     (Array.isArray(blockResult.data) ? blockResult.data : []).forEach(row => {
                         predictorUserBlockMap[String(row.user_id)] = row;
+                        if (row.user_whatsapp) predictorUserBlockMap['phone:' + String(row.user_whatsapp)] = row;
                     });
                 } catch (blockError) {
                     console.error('Could not load Predictor block list:', blockError);
@@ -5047,7 +5048,7 @@ function normalizeWhatsAppDestination(value) {
                     u.status === 'key_generated' ? 'key-generated' : u.status === 'rejected' ? 'rejected' :
                     'pending';
                 const userId = String(u.user_id || '');
-                const blocked = !!predictorUserBlockMap[userId];
+                const blocked = !!(predictorUserBlockMap[userId] || predictorUserBlockMap['phone:' + String(u.user_whatsapp || '')]);
                 const encodedUserId = encodeURIComponent(userId);
 
                 html += `
