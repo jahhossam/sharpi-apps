@@ -3695,11 +3695,9 @@
                     .from('avatars')
                     .getPublicUrl(filePath);
                 const avatarUrl = urlData.publicUrl;
-                const { error: updateError } = await supabaseClient
-                    .from('affiliates')
-                    .update({ avatar_url: avatarUrl })
-                    .eq('code', currentAffiliate.code);
-                if (updateError) throw updateError;
+                const authToken = localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN);
+                if (!authToken) throw new Error('Please log in again.');
+                await callAffiliateAuth('update_avatar', { avatar_url: avatarUrl }, authToken);
                 currentAffiliate.avatar_url = avatarUrl;
                 saveAffiliateData();
                 updateDashboardAvatar(avatarUrl);
@@ -3768,122 +3766,45 @@
         // LOAD SALES FROM SUPABASE (UPDATED: Admin-set Commission)
         // ============================================================
         async function loadSalesFromSupabase(code) {
-            if (!supabaseClient || !code) {
-                console.warn('⚠️ Cannot load sales: no supabase or code');
-                return false;
-            }
-
+            if (!currentAffiliate || !code) return false;
             try {
-                console.log('🔄 Loading sales for affiliate:', code);
-
-                const { data, error } = await supabaseClient
-                    .from('payment_requests')
-                    .select('*')
-                    .eq('promo_code', code)
-                    .in('status', ['forwarded', 'paid'])
-                    .order('created_at', { ascending: false });
-
-                if (error) {
-                    console.warn('⚠️ Sales fetch error, retrying with limit...');
-                    const { data: retryData, error: retryError } = await supabaseClient
-                        .from('payment_requests')
-                        .select('*')
-                        .eq('promo_code', code)
-                        .in('status', ['forwarded', 'paid'])
-                        .limit(50)
-                        .order('created_at', { ascending: false });
-
-                    if (retryError) throw retryError;
-                    const allData = retryData || [];
-                    
-                    affForwarded = [];
-                    affPaid = [];
-
-                    allData.forEach(s => {
-                        const salePrice = s.amount || 0;
-                        const commissionAmount = Number(s.child_amount ?? s.commission ?? s.seller_amount ?? 0);
-                        
-                        const mappedSale = {
-                            id: s.id,
-                            userName: s.user_name || 'Unknown',
-                            package: s.package || 'Package',
-                            amount: commissionAmount,
-                            saleAmount: salePrice,
-                            promoCode: s.promo_code,
-                            date: s.created_at || new Date().toISOString(),
-                            status: s.status || 'forwarded',
-                            paid_key: s.paid_key || null,
-                            key_used: s.key_used || false,
-                            key_status: s.key_status || 'valid',
-                            paid_at: s.paid_at || null,
-                            token: s.token || null,
-                            raw: s,
-                            isReferral: s.is_referral || false,
-                            is_referral: s.is_referral || false,
-                            parent_affiliate: s.parent_affiliate || null,
-                            parent_key: s.parent_key || null,
-                            child_amount: s.child_amount || commissionAmount,
-                            parent_amount: s.parent_amount || 0,
-                            splitType: s.is_referral ? 'child' : '1-party',
-                            recipient_type: s.recipient_type || null
-                        };
-
-                        if (s.status === 'forwarded') {
-                            affForwarded.push(mappedSale);
-                        } else if (s.status === 'paid') {
-                            affPaid.push(mappedSale);
-                        }
-                    });
-
-                    console.log(`✅ Loaded: ${affForwarded.length} forwarded, ${affPaid.length} paid`);
-                    return true;
-                }
-
-                const allData = data || [];
-                console.log(`📊 Found ${allData.length} sales for affiliate`);
-
+                const authToken = localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN);
+                if (!authToken) throw new Error('Please log in again.');
+                const result = await callAffiliateAuth('sales', {}, authToken);
+                const allData = result.sales || [];
                 affForwarded = [];
                 affPaid = [];
-
                 allData.forEach(s => {
-                    const salePrice = s.amount || 0;
                     const commissionAmount = Number(s.child_amount ?? s.commission ?? s.seller_amount ?? 0);
-                    
                     const mappedSale = {
                         id: s.id,
                         userName: s.user_name || 'Unknown',
-                        package: s.package || 'Package',
+                        package: s.package || s.package_name || 'Package',
                         amount: commissionAmount,
-                        saleAmount: salePrice,
+                        saleAmount: Number(s.amount || 0),
                         promoCode: s.promo_code,
                         date: s.created_at || new Date().toISOString(),
                         status: s.status || 'forwarded',
                         paid_key: s.paid_key || null,
-                        key_used: s.key_used || false,
+                        key_used: !!s.key_used,
                         key_status: s.key_status || 'valid',
                         paid_at: s.paid_at || null,
-                        token: s.token || null,
+                        token: null,
                         raw: s,
-                        isReferral: s.is_referral || false,
-                        is_referral: s.is_referral || false,
+                        isReferral: !!s.is_referral,
+                        is_referral: !!s.is_referral,
                         parent_affiliate: s.parent_affiliate || null,
                         parent_key: s.parent_key || null,
-                        child_amount: s.child_amount || commissionAmount,
-                        parent_amount: s.parent_amount || 0,
+                        child_amount: Number(s.child_amount || commissionAmount),
+                        parent_amount: Number(s.parent_amount || 0),
                         splitType: s.is_referral ? 'child' : '1-party',
-                        recipient_type: s.recipient_type || null
+                        recipient_type: null
                     };
-
-                    if (s.status === 'forwarded') {
-                        affForwarded.push(mappedSale);
-                    } else if (s.status === 'paid') {
-                        affPaid.push(mappedSale);
-                    }
+                    if (s.status === 'forwarded') affForwarded.push(mappedSale);
+                    else if (s.status === 'paid') affPaid.push(mappedSale);
                 });
-
                 console.log(`✅ Loaded: ${affForwarded.length} forwarded, ${affPaid.length} paid`);
                 return true;
-
             } catch (e) {
                 console.error('❌ Sales load error:', e);
                 return false;
@@ -3954,41 +3875,29 @@
         // GET VISIT STATS
         // ============================================================
         async function getAffiliateVisits(affiliateCode) {
-            if (!supabaseClient || !affiliateCode) return 0;
+            if (!currentAffiliate || !affiliateCode) return 0;
             try {
-                const { count, error } = await supabaseClient
-                    .from('affiliate_visits')
-                    .select('*', { count: 'exact', head: true })
-                    .eq('affiliate_code', affiliateCode);
-                if (error) {
-                    console.warn('⚠️ Visit count error, returning 0');
-                    return 0;
-                }
-                return count || 0;
+                const authToken = localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN);
+                if (!authToken) return 0;
+                const result = await callAffiliateAuth('visits', {}, authToken);
+                return Number(result.total_visits || 0);
             } catch (e) {
-                console.error('❌ Failed to get visit count:', e);
+                console.error('Visit stats service error:', e);
                 return 0;
             }
         }
 
         async function getConversionRate(affiliateCode) {
-            if (!supabaseClient || !affiliateCode) return 0;
+            if (!currentAffiliate || !affiliateCode) return 0;
             try {
-                const { count: totalVisits } = await supabaseClient
-                    .from('affiliate_visits')
-                    .select('*', { count: 'exact', head: true })
-                    .eq('affiliate_code', affiliateCode);
-
-                const { count: convertedVisits } = await supabaseClient
-                    .from('affiliate_visits')
-                    .select('*', { count: 'exact', head: true })
-                    .eq('affiliate_code', affiliateCode)
-                    .eq('converted', true);
-
-                if (totalVisits === 0) return 0;
-                return Math.round((convertedVisits / totalVisits) * 100);
+                const authToken = localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN);
+                if (!authToken) return 0;
+                const result = await callAffiliateAuth('visits', {}, authToken);
+                const total = Number(result.total_visits || 0);
+                const converted = Number(result.converted_visits || 0);
+                return total > 0 ? Math.round((converted / total) * 100) : 0;
             } catch (e) {
-                console.error('❌ Failed to get conversion rate:', e);
+                console.error('Conversion stats service error:', e);
                 return 0;
             }
         }
