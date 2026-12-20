@@ -1636,6 +1636,26 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
             TAB 3: USERS
             ============================================================ -->
             <div class="tab-content" id="tab-users">
+                <div class="panel" style="margin-bottom:16px;padding:16px;border:1px solid var(--border-color);border-radius:12px;">
+                    <div class="panel-header"><div class="title">⛔ Predictor Access Control</div></div>
+                    <p style="font-size:12px;color:var(--text-secondary);margin:0 0 12px;">Block by User ID, WhatsApp number, or both. A phone-only block also works for accounts that have never submitted a payment request.</p>
+                    <div class="filters" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;">
+                        <input type="text" id="predictorBlockUserId" placeholder="Predictor User ID (optional)" />
+                        <input type="tel" id="predictorBlockPhone" placeholder="WhatsApp number (optional)" />
+                        <input type="text" id="predictorBlockName" placeholder="User name (optional)" />
+                        <input type="text" id="predictorBlockReason" placeholder="Reason (optional)" />
+                        <button class="btn btn-red" type="button" onclick="addPredictorUserBlock()">Block account</button>
+                    </div>
+                    <div style="font-size:11px;color:var(--text-secondary);margin-top:7px;">Enter at least a User ID or WhatsApp number. Predictor will silently prevent payment and unlock requests.</div>
+                </div>
+                <div class="panel" style="margin-bottom:16px;padding:16px;border:1px solid var(--border-color);border-radius:12px;">
+                    <div class="panel-header">
+                        <div class="title">🚫 Currently Blocked Accounts</div>
+                        <div class="actions"><button class="btn btn-outline btn-sm" type="button" onclick="loadAppUsers()">↻ Refresh</button></div>
+                    </div>
+                    <input type="search" id="predictorBlockSearch" placeholder="Search blocked name, phone or User ID..." oninput="filterPredictorUserBlocks()" style="width:100%;margin-bottom:10px;" />
+                    <div id="predictorUserBlocksList"><div class="loading">Loading blocked accounts...</div></div>
+                </div>
                 <div class="filters">
                     <input type="text" id="appUserSearch" placeholder="🔍 Search users..." oninput="filterAppUsers()" />
                     <select id="appUserStatusFilter" onchange="filterAppUsers()">
@@ -4984,8 +5004,11 @@ function normalizeWhatsAppDestination(value) {
                         predictorUserBlockMap[String(row.user_id)] = row;
                         if (row.user_whatsapp) predictorUserBlockMap['phone:' + String(row.user_whatsapp)] = row;
                     });
+                    renderPredictorUserBlocks();
                 } catch (blockError) {
                     console.error('Could not load Predictor block list:', blockError);
+                    document.getElementById('predictorUserBlocksList').innerHTML =
+                        '<div class="empty-state">Could not load blocked accounts. Refresh and try again.</div>';
                     showToast('User list loaded, but block status could not be refreshed.', 'error');
                 }
                 renderAppUsers(allAppUsers);
@@ -4996,11 +5019,86 @@ function normalizeWhatsAppDestination(value) {
             }
         }
 
+        function getUniquePredictorBlockRows() {
+            const rows = Object.values(predictorUserBlockMap || {}).filter(row => row && row.user_id);
+            return Array.from(new Map(rows.map(row => [String(row.user_id), row])).values());
+        }
+
+        function renderPredictorUserBlocks() {
+            const container = document.getElementById('predictorUserBlocksList');
+            if (!container) return;
+            const search = String(document.getElementById('predictorBlockSearch')?.value || '').trim().toLowerCase();
+            const rows = getUniquePredictorBlockRows().filter(row =>
+                [row.user_name, row.user_whatsapp, row.user_id, row.reason]
+                    .some(value => String(value || '').toLowerCase().includes(search))
+            );
+            if (!rows.length) {
+                container.innerHTML = '<div class="empty-state">No blocked accounts match this search.</div>';
+                return;
+            }
+            container.innerHTML = '<div class="table-responsive"><table class="table"><thead><tr><th>User</th><th>WhatsApp</th><th>User ID</th><th>Reason</th><th>Blocked</th><th>Action</th></tr></thead><tbody>' +
+                rows.map(row => {
+                    const id = String(row.user_id);
+                    const encoded = encodeURIComponent(id);
+                    return `<tr>
+                        <td>${gatewayEscapeHtml(row.user_name || '—')}</td>
+                        <td>${gatewayEscapeHtml(row.user_whatsapp || '—')}</td>
+                        <td style="font-family:monospace;font-size:10px;">${gatewayEscapeHtml(id)}</td>
+                        <td>${gatewayEscapeHtml(row.reason || '—')}</td>
+                        <td>${row.blocked_at ? new Date(row.blocked_at).toLocaleString() : '—'}</td>
+                        <td><button class="btn btn-green btn-xs" type="button" onclick="togglePredictorUserBlock(decodeURIComponent('${encoded}'))">Unblock</button></td>
+                    </tr>`;
+                }).join('') + '</tbody></table></div>';
+        }
+
+        function filterPredictorUserBlocks() {
+            renderPredictorUserBlocks();
+        }
+
+        async function addPredictorUserBlock() {
+            const rawUserId = String(document.getElementById('predictorBlockUserId')?.value || '').trim();
+            const rawPhone = String(document.getElementById('predictorBlockPhone')?.value || '').trim();
+            const phoneDigits = rawPhone.replace(/[^0-9]/g, '');
+            const userName = String(document.getElementById('predictorBlockName')?.value || '').trim();
+            const reason = String(document.getElementById('predictorBlockReason')?.value || '').trim();
+            if (!rawUserId && !phoneDigits) {
+                showToast('Enter a Predictor User ID or WhatsApp number.', 'error');
+                return;
+            }
+            if (rawPhone && phoneDigits.length < 9) {
+                showToast('Enter a valid WhatsApp number.', 'error');
+                return;
+            }
+            const userId = rawUserId || ('phone:' + phoneDigits);
+            if (!confirm('Block this Predictor account from payment and unlock requests?')) return;
+            try {
+                const result = await supabaseClient.rpc('admin_set_predictor_user_block', {
+                    p_user_id: userId,
+                    p_blocked: true,
+                    p_reason: reason || null,
+                    p_user_name: userName || null,
+                    p_user_whatsapp: phoneDigits || null
+                });
+                if (result.error) throw result.error;
+                ['predictorBlockUserId','predictorBlockPhone','predictorBlockName','predictorBlockReason'].forEach(id => {
+                    const input = document.getElementById(id);
+                    if (input) input.value = '';
+                });
+                showToast('Predictor account blocked.', 'success');
+                await loadAppUsers();
+            } catch (error) {
+                console.error('Could not block Predictor account:', error);
+                showToast(error.message || 'Could not block Predictor account.', 'error');
+            }
+        }
+
         async function togglePredictorUserBlock(userId) {
             userId = String(userId || '');
             if (!userId) return;
-            const user = allAppUsers.find(row => String(row.user_id || '') === userId) || {};
-            const currentlyBlocked = !!predictorUserBlockMap[userId];
+            const user = allAppUsers.find(row => String(row.user_id || '') === userId) ||
+                predictorUserBlockMap[userId] || {};
+            const phoneKey = user.user_whatsapp ? 'phone:' + String(user.user_whatsapp) : '';
+            const currentlyBlocked = !!(predictorUserBlockMap[userId] || (phoneKey && predictorUserBlockMap[phoneKey]));
             let reason = null;
             if (!currentlyBlocked) {
                 reason = prompt('Optional reason for blocking this Predictor user:') || null;
