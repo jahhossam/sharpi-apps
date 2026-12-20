@@ -1558,6 +1558,7 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
                                 <option value="other">Other SHARPI link</option>
                             </select>
                             <select id="trackedLinkAffiliate"><option value="">No affiliate owner</option></select>
+                            <select id="trackedLinkCampaign"><option value="">No campaign</option></select>
                             <input id="trackedLinkDestination" type="url" placeholder="https://jahhossam.github.io/sharpi-apps/predictor/" required />
                         </div>
                         <button class="btn btn-gold" type="submit">Create tracked link</button>
@@ -4353,6 +4354,14 @@ function normalizeWhatsAppDestination(value) {
                         marketingEscapeHtml(a.name || a.code) + ' (' + marketingEscapeHtml(a.code) + ')</option>').join('');
                     if (current) affiliateSelect.value = current;
                 }
+                const campaignSelect = document.getElementById('trackedLinkCampaign');
+                if (campaignSelect) {
+                    const currentCampaign = campaignSelect.value;
+                    campaignSelect.innerHTML = '<option value="">No campaign</option>' +
+                        marketingCampaigns.map(c => '<option value="' + marketingEscapeHtml(c.campaign_id) + '">' +
+                        marketingEscapeHtml(c.campaign_name) + ' · ' + marketingEscapeHtml(c.affiliate_code) + '</option>').join('');
+                    if (currentCampaign) campaignSelect.value = currentCampaign;
+                }
                 renderMarketingLinkAnalytics();
             } catch (error) {
                 console.error('Link analytics load failed:', error);
@@ -4365,6 +4374,7 @@ function normalizeWhatsAppDestination(value) {
             const type = document.getElementById('trackedLinkType').value;
             const destination = document.getElementById('trackedLinkDestination').value.trim();
             const affiliate = document.getElementById('trackedLinkAffiliate').value || null;
+            const campaign = document.getElementById('trackedLinkCampaign').value || null;
             const submit = event.submitter;
             if (submit) { submit.disabled = true; submit.textContent = 'Creating…'; }
             try {
@@ -4372,7 +4382,7 @@ function normalizeWhatsAppDestination(value) {
                     p_link_type: type,
                     p_destination_url: destination,
                     p_affiliate_code: affiliate,
-                    p_campaign_id: null,
+                    p_campaign_id: campaign,
                     p_batch_request_id: null
                 });
                 if (error) throw error;
