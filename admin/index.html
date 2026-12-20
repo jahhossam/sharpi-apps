@@ -1864,6 +1864,7 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
         let supabaseClient = null;
         let allAffiliates = [];
         let allAppUsers = [];
+        let predictorUserBlockMap = Object.create(null);
         let allSales = [];
         let allTokens = [];
         let allGeneratedKeys = [];
@@ -2092,9 +2093,14 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
         function copyWithdrawalKeys(encoded){try{copyText(decodeURIComponent(encoded||''));}catch(e){showToast('Could not copy these payment keys.','error');}}
         async function markWithdrawalPaid(id){
             const row=withdrawalQueueRows.find(r=>r.id===id);if(!row||row.status!=='pending')return;
-            if(!confirm('Confirm that you transferred '+Number(row.amount||0).toLocaleString()+' UGX to '+row.recipient_phone+'?'))return;
+            const suggested=Number(row.amount||0);
+            const entered=prompt('Enter the exact amount you transferred to '+row.recipient_phone+' (UGX):',String(suggested));
+            if(entered===null)return;
+            const actualAmount=Number(String(entered).replace(/,/g,'').trim());
+            if(!Number.isFinite(actualAmount)||actualAmount<=0){showToast('Enter a valid transferred amount.','error');return;}
+            if(!confirm('Confirm that '+actualAmount.toLocaleString()+' UGX was transferred to '+row.recipient_phone+'?'))return;
             const note=prompt('Optional payment reference or note:')||null;
-            try{const result=await supabaseClient.rpc('admin_mark_withdrawal_paid',{p_request_id:id,p_admin_note:note});if(result.error)throw result.error;showToast('Withdrawal marked as paid.','success');await loadWithdrawalQueue();}
+            try{const result=await supabaseClient.rpc('admin_mark_withdrawal_paid',{p_request_id:id,p_actual_paid_amount:actualAmount,p_admin_note:note});if(result.error)throw result.error;showToast('Withdrawal marked as transferred.','success');await loadWithdrawalQueue();}
             catch(error){showToast(error.message||'Could not mark withdrawal paid.','error');}
         }
         let adminMarketingNotifications=[];
@@ -2116,6 +2122,23 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
             const map={withdrawal_requested:{icon:'💸',tone:'withdrawal'},withdrawal_paid:{icon:'✓',tone:'payment'},withdrawal_status:{icon:'💸',tone:'withdrawal'},contact_batch_requested:{icon:'📇',tone:'contacts'},contact_batch_status:{icon:'📦',tone:'contacts'},certification_status:{icon:'🏅',tone:'affiliate'},ban_status:{icon:'⛔',tone:'affiliate'},unlock_request:{icon:'🔓',tone:'payment'},cash_update:{icon:'💰',tone:'payment'},dispatch_update:{icon:'🚚',tone:'dispatch'},verified_sale:{icon:'🛒',tone:'payment'},campaign_report_submitted:{icon:'📊',tone:'campaign'},affiliate_registered:{icon:'👤',tone:'affiliate'}};
             return map[type]||{icon:'🔔',tone:'affiliate'};
         }
+        function adminNotificationTargetTab(type){
+            const map={
+                withdrawal_requested:'withdrawals',withdrawal_status:'withdrawals',
+                contact_batch_requested:'marketingrequests',contact_batch_status:'marketingrequests',
+                unlock_request:'quickactions',dispatch_update:'quickactions',
+                cash_update:'receivedpayments',verified_sale:'sales',sale_verified:'sales',
+                campaign_report_submitted:'campaigns',affiliate_registered:'affiliates',
+                certification_status:'affiliates',ban_status:'affiliates'
+            };
+            return map[type]||'quickactions';
+        }
+        function handleAdminNotificationClick(id,eventType){
+            const tabName=adminNotificationTargetTab(eventType);
+            const tab=document.querySelector('.tab[data-tab="'+tabName+'"]');
+            if(tab)tab.click();
+            if(id)markAdminMarketingNotificationRead(id);
+        }
         function renderAdminMarketingNotifications(){
             const target=document.getElementById('adminMarketingNotificationsList');
             if(!target)return;
@@ -2123,7 +2146,8 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
             target.innerHTML=adminMarketingNotifications.map(n=>{
                 const unread=!n.read_at,p=n.payload||{},visual=adminNotificationVisual(n.event_type);
                 const details=[p.affiliate_code,p.amount?Number(p.amount).toLocaleString()+' UGX':null,p.requested_quantity?p.requested_quantity+' contacts':null,p.withdrawal_id?'Withdrawal '+p.withdrawal_id:null].filter(Boolean).join(' · ');
-                return '<div class="quick-action-card" style="display:flex;align-items:flex-start;margin-bottom:10px;'+(unread?'border-left:3px solid #22c55e;':'opacity:.82;')+'"><div class="admin-notification-icon '+visual.tone+'">'+visual.icon+'</div><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;"><strong><span class="admin-attention-dot '+(unread?'':'attended')+'"></span>'+marketingEscapeHtml(n.title)+'</strong><span style="font-size:10px;color:var(--text-secondary)">'+marketingEscapeHtml(new Date(n.created_at).toLocaleString())+'</span></div><div style="font-size:12px;margin-top:6px;line-height:1.5">'+marketingEscapeHtml(n.message)+'</div>'+(details?'<div style="font-size:10px;color:var(--text-secondary);margin-top:5px">'+marketingEscapeHtml(details)+'</div>':'')+(unread?'<button class="btn btn-outline btn-xs" style="margin-top:8px" onclick="markAdminMarketingNotificationRead(\''+marketingEscapeHtml(n.id)+'\')">Mark attended</button>':'')+'</div></div>';
+                const idArg=encodeURIComponent(String(n.id||'')),eventArg=encodeURIComponent(String(n.event_type||''));
+                return '<div class="quick-action-card" role="button" tabindex="0" onclick="handleAdminNotificationClick(decodeURIComponent(\''+idArg+'\'),decodeURIComponent(\''+eventArg+'\'))" style="cursor:pointer;display:flex;align-items:flex-start;margin-bottom:10px;'+(unread?'border-left:3px solid #22c55e;':'opacity:.82;')+'"><div class="admin-notification-icon '+visual.tone+'">'+visual.icon+'</div><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;"><strong><span class="admin-attention-dot '+(unread?'':'attended')+'"></span>'+marketingEscapeHtml(n.title)+'</strong><span style="font-size:10px;color:var(--text-secondary)">'+marketingEscapeHtml(new Date(n.created_at).toLocaleString())+'</span></div><div style="font-size:12px;margin-top:6px;line-height:1.5">'+marketingEscapeHtml(n.message)+'</div>'+(details?'<div style="font-size:10px;color:var(--text-secondary);margin-top:5px">'+marketingEscapeHtml(details)+'</div>':'')+(unread?'<button class="btn btn-outline btn-xs" style="margin-top:8px" onclick="event.stopPropagation();markAdminMarketingNotificationRead(\''+marketingEscapeHtml(n.id)+'\')">Mark attended</button>':'')+'</div></div>';
             }).join('');
             updateAdminAttentionIndicators();
         }
@@ -4952,11 +4976,50 @@ function normalizeWhatsAppDestination(value) {
                     .order('created_at', { ascending: false });
                 if (error) throw error;
                 allAppUsers = data || [];
+                try {
+                    const blockResult = await supabaseClient.rpc('admin_list_predictor_user_blocks');
+                    if (blockResult.error) throw blockResult.error;
+                    predictorUserBlockMap = Object.create(null);
+                    (Array.isArray(blockResult.data) ? blockResult.data : []).forEach(row => {
+                        predictorUserBlockMap[String(row.user_id)] = row;
+                    });
+                } catch (blockError) {
+                    console.error('Could not load Predictor block list:', blockError);
+                    showToast('User list loaded, but block status could not be refreshed.', 'error');
+                }
                 renderAppUsers(allAppUsers);
             } catch (e) {
                 console.error('❌ App users error:', e);
                 document.getElementById('appUsersList').innerHTML =
                     `<div class="empty-state"><div class="icon">❌</div>Error loading users</div>`;
+            }
+        }
+
+        async function togglePredictorUserBlock(userId) {
+            userId = String(userId || '');
+            if (!userId) return;
+            const user = allAppUsers.find(row => String(row.user_id || '') === userId) || {};
+            const currentlyBlocked = !!predictorUserBlockMap[userId];
+            let reason = null;
+            if (!currentlyBlocked) {
+                reason = prompt('Optional reason for blocking this Predictor user:') || null;
+                if (!confirm('Block this Predictor user from sending new payment and unlock requests?')) return;
+            } else if (!confirm('Unblock this Predictor user and allow payment/unlock requests again?')) {
+                return;
+            }
+            try {
+                const result = await supabaseClient.rpc('admin_set_predictor_user_block', {
+                    p_user_id: userId,
+                    p_blocked: !currentlyBlocked,
+                    p_reason: reason,
+                    p_user_name: user.user_name || null,
+                    p_user_whatsapp: user.user_whatsapp || null
+                });
+                if (result.error) throw result.error;
+                showToast(currentlyBlocked ? 'Predictor user unblocked.' : 'Predictor user blocked.', 'success');
+                await loadAppUsers();
+            } catch (error) {
+                showToast(error.message || 'Could not update Predictor user block.', 'error');
             }
         }
 
@@ -4968,9 +5031,9 @@ function normalizeWhatsAppDestination(value) {
             }
 
             let html =
-                `<div class="table-responsive"><table class="table"><thead><tr><th>User</th><th>Contact</th><th>Package</th><th>Ref</th><th>Status</th><th>Token</th><th>Date</th></tr></thead><tbody>`;
+                `<div class="table-responsive"><table class="table"><thead><tr><th>User</th><th>Contact</th><th>User ID</th><th>Package</th><th>Ref</th><th>Status</th><th>Token</th><th>Date</th><th>Access</th></tr></thead><tbody>`;
 
-            data.slice(0, 50).forEach(u => {
+            data.slice(0, 80).forEach(u => {
                 const statusMap = {
                     'pending': '⏳ Pending',
                     'verified': '✅ Verified',
@@ -4983,16 +5046,21 @@ function normalizeWhatsAppDestination(value) {
                 const statusClass = u.status === 'paid' ? 'paid' : u.status === 'forwarded' ? 'forwarded' :
                     u.status === 'key_generated' ? 'key-generated' : u.status === 'rejected' ? 'rejected' :
                     'pending';
+                const userId = String(u.user_id || '');
+                const blocked = !!predictorUserBlockMap[userId];
+                const encodedUserId = encodeURIComponent(userId);
 
                 html += `
                     <tr>
-                        <td><span class="highlight">${u.user_name || 'Unknown'}</span></td>
-                        <td>${u.user_whatsapp || 'N/A'}</td>
-                        <td><span class="status-badge ${u.package === 'sharpi40days' ? 'success' : u.package === 'sharpi20days' ? 'pending' : ''}">${u.package_name || (u.package === 'sharpi20days' ? '20-Day Access' : u.package === 'sharpi40days' ? '40-Day Access' : (u.package || 'N/A'))}</span></td>
-                        <td style="font-family:monospace;font-size:11px;color:var(--text-gold);">${u.ref || '—'}</td>
+                        <td><span class="highlight">${gatewayEscapeHtml(u.user_name || 'Unknown')}</span></td>
+                        <td>${gatewayEscapeHtml(u.user_whatsapp || 'N/A')}</td>
+                        <td style="font-family:monospace;font-size:10px;">${gatewayEscapeHtml(userId || '—')}</td>
+                        <td><span class="status-badge ${u.package === 'sharpi40days' ? 'success' : u.package === 'sharpi20days' ? 'pending' : ''}">${gatewayEscapeHtml(u.package_name || (u.package === 'sharpi20days' ? '20-Day Access' : u.package === 'sharpi40days' ? '40-Day Access' : (u.package || 'N/A')))}</span></td>
+                        <td style="font-family:monospace;font-size:11px;color:var(--text-gold);">${gatewayEscapeHtml(u.ref || '—')}</td>
                         <td><span class="status-badge ${statusClass}">${statusText}</span></td>
-                        <td class="token-display" style="font-family:monospace;color:var(--text-cyan);font-size:11px;">${u.token || '—'}</td>
+                        <td class="token-display" style="font-family:monospace;color:var(--text-cyan);font-size:11px;">${gatewayEscapeHtml(u.token || '—')}</td>
                         <td>${u.created_at ? new Date(u.created_at).toLocaleDateString() : 'N/A'}</td>
+                        <td><button class="btn ${blocked ? 'btn-green' : 'btn-red'} btn-xs" onclick="togglePredictorUserBlock(decodeURIComponent('${encodedUserId}'))">${blocked ? 'Unblock' : 'Block'}</button>${blocked ? '<div style="font-size:9px;color:var(--text-red);margin-top:4px;">BLOCKED</div>' : ''}</td>
                     </tr>
                 `;
             });
@@ -5005,7 +5073,7 @@ function normalizeWhatsAppDestination(value) {
             const search = document.getElementById('appUserSearch').value.toLowerCase();
             const status = document.getElementById('appUserStatusFilter').value;
             let filtered = allAppUsers.filter(u => {
-                const matchesSearch = (u.user_name || '').toLowerCase().includes(search);
+                const matchesSearch = [u.user_name,u.user_whatsapp,u.user_id,u.user_email,u.ref].some(value => String(value || '').toLowerCase().includes(search));
                 const isVerified = u.status === 'verified' || u.verified === true;
                 const matchesStatus = status === 'all' ||
                     (status === 'verified' && isVerified) ||
