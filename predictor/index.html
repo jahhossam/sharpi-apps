@@ -11786,5 +11786,75 @@ function closePaymentAwaitingAndScrollToPackages() {
   35%, 75% { transform: scale(1.045); box-shadow: 0 0 0 6px rgba(17,24,39,.12), 0 8px 26px rgba(0,0,0,.25); }
 }
 </style>
+
+<!-- SHARPI Predictor Announcements -->
+<div id="sharpiAnnouncementOverlay" role="dialog" aria-modal="true" aria-labelledby="sharpiAnnouncementTitle" style="display:none">
+  <div class="sharpi-announcement-card">
+    <button type="button" id="sharpiAnnouncementClose" class="sharpi-announcement-close" aria-label="Dismiss announcement">×</button>
+    <div class="sharpi-announcement-kicker">SHARPI UPDATE</div>
+    <h2 id="sharpiAnnouncementTitle"></h2>
+    <div id="sharpiAnnouncementMessage" class="sharpi-announcement-message"></div>
+    <a id="sharpiAnnouncementAction" href="#" target="_blank" rel="noopener noreferrer" style="display:none"></a>
+    <button type="button" id="sharpiAnnouncementDismiss" class="sharpi-announcement-dismiss">Dismiss</button>
+  </div>
+</div>
+<style>
+#sharpiAnnouncementOverlay{position:fixed;inset:0;z-index:2147483646;background:rgba(0,0,0,.82);backdrop-filter:blur(7px);display:none;align-items:center;justify-content:center;padding:20px}
+.sharpi-announcement-card{position:relative;width:min(100%,440px);max-height:85vh;overflow:auto;background:linear-gradient(145deg,#191919,#080808);border:1px solid rgba(245,200,66,.55);border-radius:22px;padding:30px 24px 22px;box-shadow:0 24px 90px rgba(0,0,0,.65);color:#fff}
+.sharpi-announcement-kicker{font-size:10px;letter-spacing:2px;font-weight:800;color:#f5c842;margin-bottom:12px}
+#sharpiAnnouncementTitle{font-size:23px;line-height:1.25;margin:0 28px 14px 0;color:#fff}
+.sharpi-announcement-message{font-size:14px;line-height:1.65;color:#dedede;white-space:pre-wrap;overflow-wrap:anywhere}
+.sharpi-announcement-close{position:absolute;right:14px;top:10px;border:0;background:transparent;color:#aaa;font-size:30px;line-height:1;cursor:pointer;padding:4px 8px}
+#sharpiAnnouncementAction{margin-top:20px;background:#f5c842;color:#111;text-decoration:none;text-align:center;font-weight:800;padding:12px 16px;border-radius:12px}
+.sharpi-announcement-dismiss{display:block;width:100%;margin-top:12px;padding:11px 14px;border:1px solid #555;border-radius:12px;background:transparent;color:#ddd;font-weight:700;cursor:pointer}
+@media(max-width:480px){.sharpi-announcement-card{padding:27px 19px 18px;border-radius:18px}#sharpiAnnouncementTitle{font-size:21px}}
+</style>
+<script>
+(function(){
+  const overlay=document.getElementById('sharpiAnnouncementOverlay');
+  if(!overlay) return;
+  let activeAnnouncement=null;
+  function dismissAnnouncement(){
+    if(activeAnnouncement){
+      try{
+        const version=activeAnnouncement.updated_at || '';
+        localStorage.setItem('sharpi_announcement_dismissed_'+activeAnnouncement.id+'_'+version,'1');
+      }catch(e){}
+    }
+    overlay.style.display='none';
+  }
+  document.getElementById('sharpiAnnouncementClose').addEventListener('click',dismissAnnouncement);
+  document.getElementById('sharpiAnnouncementDismiss').addEventListener('click',dismissAnnouncement);
+  async function loadAnnouncement(){
+    try{
+      if(!supabaseClient || !supabaseClient.rpc) return;
+      const {data,error}=await supabaseClient.rpc('get_active_predictor_announcement');
+      if(error) throw error;
+      if(!data || !data.id) return;
+      activeAnnouncement=data;
+      const version=data.updated_at || '';
+      if(localStorage.getItem('sharpi_announcement_dismissed_'+data.id+'_'+version)==='1') return;
+      document.getElementById('sharpiAnnouncementTitle').textContent=data.title || '';
+      document.getElementById('sharpiAnnouncementMessage').textContent=data.message || '';
+      const action=document.getElementById('sharpiAnnouncementAction');
+      if(data.button_label && data.button_url && /^https:\/\//i.test(data.button_url)){
+        action.textContent=data.button_label;
+        action.href=data.button_url;
+        action.style.display='block';
+        action.onclick=dismissAnnouncement;
+      }else{
+        action.style.display='none';
+        action.removeAttribute('href');
+        action.onclick=null;
+      }
+      setTimeout(function(){overlay.style.display='flex';},650);
+    }catch(error){
+      console.warn('Predictor announcement could not be loaded:',error);
+    }
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',loadAnnouncement,{once:true});
+  else loadAnnouncement();
+})();
+</script>
 </body>
 </html>
