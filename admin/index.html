@@ -4011,7 +4011,7 @@ function normalizeWhatsAppDestination(value) {
                 const statusClass = r.request_status === 'approved' ? 'success' : (r.request_status === 'rejected' ? 'rejected' : 'pending');
                 let actions = '';
                 if (r.request_status === 'pending') {
-                    actions = `<button class="btn btn-xs btn-green" onclick="reviewMarketingRequest('${safeId}','approved')">Approve</button><button class="btn btn-xs btn-red" onclick="reviewMarketingRequest('${safeId}','rejected')">Reject</button>`;
+                    actions = `<button class="btn btn-xs btn-green" onclick="reviewMarketingRequest('${safeId}','approved')">Approve</button><button class="btn btn-xs btn-red" onclick="reviewMarketingRequest('${safeId}','rejected')">Reject</button><button class="btn btn-xs btn-outline" onclick="revokeMarketingRequest('${safeId}')">Revoke</button>`;
                 } else if (r.request_status === 'approved') {
                     actions = `<button class="btn btn-xs btn-green" onclick="releaseMarketingContacts('${safeId}')">Release Contacts</button><button class="btn btn-xs btn-outline" onclick="reviewMarketingRequest('${safeId}','approved')">Override</button><button class="btn btn-xs btn-red" onclick="revokeMarketingRequest('${safeId}')">Revoke</button>`;
                 } else if (r.request_status === 'pending') {
