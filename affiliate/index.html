@@ -2972,7 +2972,7 @@
                     <div id="marketingContactMessage" style="font-size:12px;opacity:.8;margin-bottom:12px;">Certified affiliate access</div>
                     <div id="marketingContactControls" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
                         <input id="marketingContactQuantity" type="number" min="1" max="100" value="40" inputmode="numeric" style="width:110px;padding:10px;border-radius:10px;border:1px solid var(--border-glass-dark);background:var(--bg-input);color:var(--text-primary);" />
-                        <button type="button" onclick="submitMarketingContactRequest()" style="padding:10px 16px;border:0;border-radius:10px;background:#f5b042;color:#101827;font-weight:700;">Request Contacts</button>
+                        <button id="requestMarketingContactsButton" type="button" onclick="submitMarketingContactRequest()" style="padding:10px 16px;border:0;border-radius:10px;background:#f5b042;color:#101827;font-weight:700;">Request Contacts</button>
                     </div>
                     <div id="marketingContactHistory" style="margin-top:12px;font-size:12px;"></div>
                 </section>
@@ -5128,27 +5128,49 @@ Thank you! 🦈`;
                 if (!status.is_certified) return;
                 const message = document.getElementById('marketingContactMessage');
                 const controls = document.getElementById('marketingContactControls');
+                const history = document.getElementById('marketingContactHistory');
                 if (status.is_banned) {
                     message.textContent = 'Marketing access is currently suspended. Contact Admin for assistance.';
                     controls.style.display = 'none';
-                } else {
-                    message.textContent = 'Request 1–100 marketing contacts. New requests are independent of previous batches.';
-                    controls.style.display = 'flex';
+                    history.innerHTML = '';
+                    return;
                 }
-                const history = document.getElementById('marketingContactHistory');
+                controls.style.display = 'flex';
                 const requests = status.requests || [];
                 marketingContactRequests = requests;
-                history.innerHTML = requests.length
-                    ? '<strong>Recent requests</strong><div style="display:grid;gap:6px;margin-top:6px;">' + requests.map(r =>
-                        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 9px;border-radius:8px;background:var(--bg-input);"><span>' +
-                        Number(r.requested_quantity) + ' requested' +
-                        (r.approved_quantity ? ' · ' + Number(r.approved_quantity) + ' approved' : '') +
-                        '</span><span>' + escapeHtml(r.status) +
-                        (r.status === 'released' && r.contacts?.length
-                            ? ' · <button type="button" data-copy-marketing-request="' + escapeHtml(r.id) + '" style="border:0;border-radius:7px;padding:5px 8px;background:#25D366;color:#fff;font-weight:700;">Copy contacts</button>'
-                            : '') + '</span></div>'
-                    ).join('') + '</div>'
-                    : 'No contact requests yet.';
+                const outstanding = requests.find(r => ['pending','approved'].includes(r.status));
+                const requestButton = document.getElementById('requestMarketingContactsButton');
+                if (outstanding) {
+                    message.textContent = outstanding.status === 'pending'
+                        ? 'Your request is awaiting Admin review. Another batch can be requested after this one is released, rejected or revoked.'
+                        : 'Your request has been approved and is awaiting contact release. You can request another batch after release.';
+                    if (requestButton) { requestButton.disabled = true; requestButton.textContent = 'Request Pending'; }
+                } else {
+                    message.textContent = 'Request 1–100 marketing contacts. Only one unreleased request can be active at a time.';
+                    if (requestButton) { requestButton.disabled = false; requestButton.textContent = 'Request Contacts'; }
+                }
+                const active = requests.filter(r => ['pending','approved'].includes(r.status) || (r.status === 'released' && !r.copied_at));
+                const historyItems = requests.filter(r => ['rejected','revoked','failed','cancelled'].includes(r.status) || !!r.copied_at);
+                const activeHtml = active.length
+                    ? '<strong>Current batch</strong><div style="display:grid;gap:6px;margin-top:6px;">' + active.map(r => {
+                        const label = r.status === 'released' ? 'Ready to copy' : (r.status === 'approved' ? 'Approved · awaiting release' : 'Awaiting Admin');
+                        const copyButton = r.status === 'released' && r.contacts?.length
+                            ? '<button type="button" data-copy-marketing-request="' + escapeHtml(r.id) + '" style="border:0;border-radius:7px;padding:5px 8px;background:#25D366;color:#fff;font-weight:700;">Copy contacts</button>'
+                            : '';
+                        return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;background:var(--bg-input);"><span>' + Number(r.requested_quantity) + ' requested' + (r.approved_quantity ? ' · ' + Number(r.approved_quantity) + ' approved' : '') + '<small style="display:block;opacity:.7;">' + label + '</small></span>' + copyButton + '</div>';
+                    }).join('') + '</div>'
+                    : '<div style="margin-top:8px;opacity:.7;">No active batch.</div>';
+                const historyHtml = historyItems.length
+                    ? '<strong style="display:block;margin-top:12px;">Batch history</strong><div style="display:grid;gap:6px;margin-top:6px;">' + historyItems.map(r => {
+                        const done = !!r.copied_at;
+                        const label = done ? 'Done' : (r.status === 'rejected' ? 'Rejected' : (r.status === 'revoked' ? 'Revoked' : r.status));
+                        const style = done || ['rejected','revoked','failed','cancelled'].includes(r.status)
+                            ? 'background:#fee2e2;color:#b91c1c;'
+                            : 'background:var(--bg-input);';
+                        return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;' + style + '"><span>' + Number(r.requested_quantity) + ' contacts · ' + escapeHtml(label) + '</span><small>' + (r.created_at ? new Date(r.created_at).toLocaleDateString() : '') + '</small></div>';
+                    }).join('') + '</div>'
+                    : '';
+                history.innerHTML = activeHtml + historyHtml;
                 history.querySelectorAll('[data-copy-marketing-request]').forEach(button => {
                     button.addEventListener('click', () => copyMarketingContactBatch(button.dataset.copyMarketingRequest));
                 });
@@ -5161,12 +5183,16 @@ Thank you! 🦈`;
         async function copyMarketingContactBatch(requestId) {
             const request = marketingContactRequests.find(r => r.id === requestId);
             const numbers = (request?.contacts || []).map(c => String(c.number || '').trim()).filter(Boolean);
-            if (!numbers.length) { showToast('No released contacts found.', 'error'); return; }
+            if (!numbers.length || request?.copied_at) { showToast('This batch is no longer available to copy.', 'error'); return; }
             try {
                 await navigator.clipboard.writeText(numbers.join('\\n'));
-                showToast(numbers.length + ' contacts copied.', 'success');
+                const result = await callMarketingContacts('mark_copied', { request_id: requestId });
+                request.copied_at = result.copied_at || new Date().toISOString();
+                request.contacts = [];
+                showToast(numbers.length + ' contacts copied. Batch marked Done.', 'success');
+                await loadMarketingContactAccess();
             } catch (error) {
-                showToast('Clipboard access unavailable. Open the app over HTTPS and try again.', 'error');
+                showToast(error.message || 'Clipboard access or batch update failed.', 'error');
             }
         }
 
@@ -5179,12 +5205,15 @@ Thank you! 🦈`;
                 return;
             }
             marketingContactRequestBusy = true;
+            const button = document.getElementById('requestMarketingContactsButton');
+            if (button) { button.disabled = true; button.textContent = 'Submitting…'; }
             try {
                 const result = await callMarketingContacts('request', { quantity });
                 showToast(result.request?.status === 'approved' ? 'Request automatically approved.' : 'Contact request sent to Admin.', 'success');
                 await loadMarketingContactAccess();
             } catch (error) {
                 showToast(error.message || 'Could not submit contact request.', 'error');
+                if (button) { button.disabled = false; button.textContent = 'Request Contacts'; }
             } finally {
                 marketingContactRequestBusy = false;
             }
