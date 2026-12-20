@@ -3593,8 +3593,8 @@
 
         function buildAffiliateContact(value) {
             const digits = String(value || '').replace(/\D/g, '');
-            if (/^\d{9}$/.test(digits)) return '2567' + digits;
-            if (/^2567\d{9}$/.test(digits)) return digits;
+            if (/^\d{9}$/.test(digits)) return '256' + digits;
+            if (/^256\d{9}$/.test(digits)) return digits;
             return null;
         }
 
@@ -3630,7 +3630,7 @@
         // ============================================================
         async function loginAffiliate(contact, pin) {
             const cleanContact = buildAffiliateContact(contact);
-            if (!cleanContact) return { success: false, message: 'Enter exactly 9 digits after +2567.' };
+            if (!cleanContact) return { success: false, message: 'Enter exactly 9 digits after +256.' };
             if (!/^\d{4}$/.test(String(pin || ''))) return { success: false, message: 'Please enter a 4-digit PIN.' };
             const lockStatus = isLoginLocked();
             if (lockStatus.locked) {
@@ -4505,7 +4505,7 @@ Thank you! 🦈`;
                    <form id="registerFormModal" class="reg-form" style="margin-top:16px;">
                         <input type="text" id="regNameModal" placeholder="Full name" required />
                         <input type="text" id="regUsernameModal" placeholder="Your username" required autocomplete="off" />
-                        <div class="affiliate-phone-input"><span class="affiliate-phone-prefix">+2567</span><input type="tel" id="regContactModal" placeholder="XXXXXXXXX" maxlength="9" minlength="9" pattern="[0-9]{9}" inputmode="numeric" autocomplete="tel-national" required /></div>
+                        <div class="affiliate-phone-input"><span class="affiliate-phone-prefix">+256</span><input type="tel" id="regContactModal" placeholder="XXXXXXXXX" maxlength="9" minlength="9" pattern="[0-9]{9}" inputmode="numeric" autocomplete="tel-national" required /></div>
                         <input type="password" id="regPinModal" placeholder="Set 4-digit PIN" maxlength="4" required pattern="[0-9]{4}" inputmode="numeric" autocomplete="off" />
                         <div class="profile-upload" style="display:flex;align-items:center;gap:16px;padding:8px 0;">
                             <div class="avatar-preview" id="avatarPreviewModal" style="width:70px;height:70px;border-radius:50%;background:var(--bg-card);border:3px solid var(--border-glass);display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;cursor:pointer;position:relative;" onclick="document.getElementById('profilePicInputModal').click()">
@@ -4545,33 +4545,44 @@ Thank you! 🦈`;
 
             document.getElementById('registerFormModal').addEventListener('submit', async function(e) {
                 e.preventDefault();
-                const name = document.getElementById('regNameModal').value.trim();
-                const username = document.getElementById('regUsernameModal').value.trim();
-                const contact = buildAffiliateContact(document.getElementById('regContactModal').value);
-                const platform = document.getElementById('regPlatformModal').value;
-                const pin = document.getElementById('regPinModal').value.trim();
-                const referredBy = document.getElementById('regReferredBy')?.value || null;
+                const form = e.currentTarget;
+                const submitButton = form.querySelector('button[type="submit"]');
+                if (submitButton?.disabled) return;
+                const originalLabel = submitButton ? submitButton.textContent : 'Register →';
+                if (submitButton) { submitButton.disabled = true; submitButton.textContent = 'Registering…'; }
+                try {
+                    const name = document.getElementById('regNameModal').value.trim();
+                    const username = document.getElementById('regUsernameModal').value.trim();
+                    const contact = buildAffiliateContact(document.getElementById('regContactModal').value);
+                    const platform = document.getElementById('regPlatformModal').value;
+                    const pin = document.getElementById('regPinModal').value.trim();
+                    const referredBy = document.getElementById('regReferredBy')?.value || null;
 
-                if (!contact) {
-                    showToast('⚠️ Enter exactly 9 digits after +2567.', 'error');
-                    document.getElementById('regContactModal').focus();
-                    return;
+                    if (!contact) {
+                        showToast('⚠️ Enter exactly 9 digits after +256.', 'error');
+                        document.getElementById('regContactModal').focus();
+                        return;
+                    }
+                    const result = await registerAffiliate(name, username, contact, platform, pin, referredBy);
+                    if (!result.success) {
+                        showToast('⚠️ ' + result.message, 'error');
+                        return;
+                    }
+                    closeRegisterModal();
+                    goToPage(1);
+                    await loadSalesFromSupabase(currentAffiliate.code);
+                    await loadReferralData();
+                    await renderDashboard();
+                    showToast(`Welcome, ${name}!`);
+                    setTimeout(() => showPullToRefreshTutorial(), 1500);
+                } catch (error) {
+                    showToast('⚠️ Registration could not be completed: ' + (error?.message || 'Please try again.'), 'error');
+                } finally {
+                    if (submitButton && document.getElementById('registerFormModal')) {
+                        submitButton.disabled = false;
+                        submitButton.textContent = originalLabel;
+                    }
                 }
-                const result = await registerAffiliate(name, username, contact, platform, pin, referredBy);
-                if (!result.success) {
-                    showToast('⚠️ ' + result.message);
-                    return;
-                }
-                closeRegisterModal();
-                goToPage(1);
-                await loadSalesFromSupabase(currentAffiliate.code);
-                await loadReferralData();
-                await renderDashboard();
-                showToast(`Welcome, ${name}!`);
-
-                setTimeout(() => {
-                    showPullToRefreshTutorial();
-                }, 1500);
             });
 
             document.getElementById('switchToLoginModal').addEventListener('click', function() {
@@ -4632,7 +4643,7 @@ Thank you! 🦈`;
                     <h3 style="font-weight:600;margin-bottom:6px;color:var(--text-primary);">Login</h3>
                     <p style="opacity:.5;font-size:14px;color:var(--text-secondary);">Enter your WhatsApp number and 4-digit PIN</p>
                     <form id="loginFormModal" class="reg-form" style="margin-top:16px;">
-                        <div class="affiliate-phone-input"><span class="affiliate-phone-prefix">+2567</span><input type="tel" id="loginContactModal" placeholder="XXXXXXXXX" maxlength="9" minlength="9" pattern="[0-9]{9}" inputmode="numeric" autocomplete="tel-national" required /></div>
+                        <div class="affiliate-phone-input"><span class="affiliate-phone-prefix">+256</span><input type="tel" id="loginContactModal" placeholder="XXXXXXXXX" maxlength="9" minlength="9" pattern="[0-9]{9}" inputmode="numeric" autocomplete="tel-national" required /></div>
                         <input type="password" id="loginPinModalInput" placeholder="4-digit PIN" maxlength="4" required pattern="[0-9]{4}" inputmode="numeric" autocomplete="off" />
                         <button type="submit" class="cta-button" style="background:var(--text-primary);">Login →</button>
                     </form>
@@ -4655,39 +4666,47 @@ Thank you! 🦈`;
             if (loginForm) {
                 loginForm.addEventListener('submit', async function(e) {
                     e.preventDefault();
-
-                    const contactEl = document.getElementById('loginContactModal');
-                    const pinEl = document.getElementById('loginPinModalInput');
-
-                    if (!contactEl || !pinEl) {
-                        showToast('⚠️ Form error. Please try again.', 'error');
-                        return;
+                    const submitButton = loginForm.querySelector('button[type="submit"]');
+                    if (submitButton?.disabled) return;
+                    const originalLabel = submitButton ? submitButton.textContent : 'Login →';
+                    if (submitButton) { submitButton.disabled = true; submitButton.textContent = 'Signing in…'; }
+                    try {
+                        const contactEl = document.getElementById('loginContactModal');
+                        const pinEl = document.getElementById('loginPinModalInput');
+                        if (!contactEl || !pinEl) {
+                            showToast('⚠️ Form error. Please try again.', 'error');
+                            return;
+                        }
+                        const contact = buildAffiliateContact(contactEl.value);
+                        const pin = pinEl.value.trim();
+                        if (!contact) {
+                            showToast('⚠️ Enter exactly 9 digits after +256.', 'error');
+                            contactEl.focus();
+                            return;
+                        }
+                        if (!pin || pin.length !== 4) {
+                            showToast('⚠️ Please enter a 4-digit PIN.', 'error');
+                            return;
+                        }
+                        const result = await loginAffiliate(contact, pin);
+                        if (!result.success) {
+                            showToast('⚠️ ' + result.message, 'error');
+                            return;
+                        }
+                        closeLoginPinModal();
+                        goToPage(1);
+                        await loadSalesFromSupabase(currentAffiliate.code);
+                        await loadReferralData();
+                        await renderDashboard();
+                        showToast(`Welcome back, ${currentAffiliate.name}!`);
+                    } catch (error) {
+                        showToast('⚠️ Login could not be completed: ' + (error?.message || 'Please try again.'), 'error');
+                    } finally {
+                        if (submitButton && document.getElementById('loginFormModal')) {
+                            submitButton.disabled = false;
+                            submitButton.textContent = originalLabel;
+                        }
                     }
-
-                    const contact = buildAffiliateContact(contactEl.value);
-                    const pin = pinEl.value.trim();
-
-                    if (!contact) {
-                        showToast('⚠️ Enter exactly 9 digits after +2567.', 'error');
-                        contactEl.focus();
-                        return;
-                    }
-                    if (!pin || pin.length !== 4) {
-                        showToast('⚠️ Please enter a 4-digit PIN.', 'error');
-                        return;
-                    }
-
-                    const result = await loginAffiliate(contact, pin);
-                    if (!result.success) {
-                        showToast('⚠️ ' + result.message);
-                        return;
-                    }
-                    closeLoginPinModal();
-                    goToPage(1);
-                    await loadSalesFromSupabase(currentAffiliate.code);
-                    await loadReferralData();
-                    await renderDashboard();
-                    showToast(`Welcome back, ${currentAffiliate.name}!`);
                 });
             }
 
