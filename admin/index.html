@@ -5002,7 +5002,10 @@ function normalizeWhatsAppDestination(value) {
                     predictorUserBlockMap = Object.create(null);
                     (Array.isArray(blockResult.data) ? blockResult.data : []).forEach(row => {
                         predictorUserBlockMap[String(row.user_id)] = row;
-                        if (row.user_whatsapp) predictorUserBlockMap['phone:' + String(row.user_whatsapp)] = row;
+                        if (row.user_whatsapp) {
+                            predictorUserBlockMap['phone:' + String(row.user_whatsapp)] = row;
+                            predictorUserBlockMap[predictorBlockPhoneKey(row.user_whatsapp)] = row;
+                        }
                     });
                     renderPredictorUserBlocks();
                 } catch (blockError) {
@@ -5017,6 +5020,11 @@ function normalizeWhatsAppDestination(value) {
                 document.getElementById('appUsersList').innerHTML =
                     `<div class="empty-state"><div class="icon">❌</div>Error loading users</div>`;
             }
+        }
+
+        function predictorBlockPhoneKey(value) {
+            const digits = String(value || '').replace(/[^0-9]/g, '');
+            return digits.length >= 9 ? 'phone-normalized:' + digits.slice(-9) : 'phone:' + digits;
         }
 
         function getUniquePredictorBlockRows() {
@@ -5097,7 +5105,7 @@ function normalizeWhatsAppDestination(value) {
             if (!userId) return;
             const user = allAppUsers.find(row => String(row.user_id || '') === userId) ||
                 predictorUserBlockMap[userId] || {};
-            const phoneKey = user.user_whatsapp ? 'phone:' + String(user.user_whatsapp) : '';
+            const phoneKey = user.user_whatsapp ? predictorBlockPhoneKey(user.user_whatsapp) : '';
             const currentlyBlocked = !!(predictorUserBlockMap[userId] || (phoneKey && predictorUserBlockMap[phoneKey]));
             let reason = null;
             if (!currentlyBlocked) {
@@ -5146,7 +5154,7 @@ function normalizeWhatsAppDestination(value) {
                     u.status === 'key_generated' ? 'key-generated' : u.status === 'rejected' ? 'rejected' :
                     'pending';
                 const userId = String(u.user_id || '');
-                const blocked = !!(predictorUserBlockMap[userId] || predictorUserBlockMap['phone:' + String(u.user_whatsapp || '')]);
+                const blocked = !!(predictorUserBlockMap[userId] || predictorUserBlockMap[predictorBlockPhoneKey(u.user_whatsapp)]);
                 const encodedUserId = encodeURIComponent(userId);
 
                 html += `
