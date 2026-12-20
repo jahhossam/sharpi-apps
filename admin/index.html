@@ -5111,7 +5111,7 @@ function normalizeWhatsAppDestination(value) {
                 const pendingPayouts = (sales?.filter(s => s.status === 'forwarded').length || 0) * 20000;
                 const verifiedTokens = sales?.filter(s => s.status === 'key_generated' && s.token).length || 0;
 
-                const { data: keys, error: keysError } = await supabaseClient.from('generated_keys').select('id,forwarded,status');
+                const { data: keys, error: keysError } = await supabaseClient.from('generated_keys').select('forwarded,status');
                 if (keysError) throw keysError;
                 const totalKeys = keys?.length || 0;
                 const keysForwarded = keys?.filter(k => k.forwarded === true).length || 0;
