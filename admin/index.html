@@ -3993,7 +3993,7 @@ function normalizeWhatsAppDestination(value) {
                 const phone = row.payer_phone_last9 ? '0' + row.payer_phone_last9 : 'N/A';
                 const when = row.received_at ? new Date(row.received_at).toLocaleString() : 'N/A';
                 return '<tr>' +
-                    '<td>'+(status!==\'matched\'?\'<span class="admin-attention-dot" title="Needs review"></span>\':\'\')+'<strong>' + gatewayEscapeHtml(customer) + '</strong><br><small>' + gatewayEscapeHtml(phone) + '</small></td>' +
+                    '<td><span class="admin-attention-dot '+(status===\'matched\'?\'attended\':\'\')+'" title="'+(status===\'matched\'?\'Matched / attended\':\'Needs attention\')+'"></span><strong>' + gatewayEscapeHtml(customer) + '</strong><br><small>' + gatewayEscapeHtml(phone) + '</small></td>' +
                     '<td>UGX ' + Number(row.amount_ugx || 0).toLocaleString() + '</td>' +
                     '<td><code>' + gatewayEscapeHtml(row.airtel_tid || '') + '</code></td>' +
                     '<td>' + gatewayEscapeHtml(row.airtel_reference || '—') + '</td>' +
@@ -4082,6 +4082,7 @@ function normalizeWhatsAppDestination(value) {
 
                 const canDispatch = s.status === 'pending' || s.status === 'verified';
                 const canForward = s.status === 'key_generated';
+                const attentionState = (canDispatch||canForward) ? '' : (s.status==='forwarded' ? 'attended' : 'quiet');
                 const isSplit = s.is_referral === true;
                 const commissionBase = Number(s.commission ?? s.seller_amount ?? (Number(s.child_amount || 0) + Number(s.parent_amount || 0)));
                 const hasCommissionBase = s.status === 'forwarded' || s.status === 'paid' || s.commission != null || s.seller_amount != null;
@@ -4104,7 +4105,7 @@ function normalizeWhatsAppDestination(value) {
                 html += `
                     <div class="quick-action-card" data-status="${s.status}" data-search="${(s.user_name || '')} ${(s.promo_code || '')} ${(s.ref || '')}">
                         <div class="qa-info">
-                            <span class="qa-name">${(canDispatch||canForward)?'<span class="admin-attention-dot" title="Needs Admin action"></span>':''}${s.user_name || 'Anonymous'}</span>
+                            <span class="qa-name"><span class="admin-attention-dot ${attentionState}" title="${attentionState===''?'Needs Admin action':(attentionState==='attended'?'Handled':'Closed')}"></span>${s.user_name || 'Anonymous'}</span>
                             <div class="qa-detail">
                                 ${renderAffiliateAttribution(s)}
                                 <span class="tag ref">📋 ${s.ref || 'N/A'}</span>
@@ -4718,6 +4719,7 @@ function normalizeWhatsAppDestination(value) {
                     if (currentCampaign) campaignSelect.value = currentCampaign;
                 }
                 renderMarketingLinkAnalytics();
+                loadAdminGlobalUniqueClicks();
             } catch (error) {
                 console.error('Link analytics load failed:', error);
                 el.innerHTML = '<div class="empty-state">Unable to load link analytics. ' + marketingEscapeHtml(error.message || '') + '</div>';
@@ -4829,7 +4831,7 @@ function normalizeWhatsAppDestination(value) {
 
         function affiliateTierName(code){
             const row=affiliatePerformanceScoresByCode[String(code||'')]||{};
-            return String(row.official_tier||row.suggested_tier||'unrated').toLowerCase();
+            return String(row.official_tier||'unrated').toLowerCase();
         }
         function affiliateTierDotHtml(code){
             const tier=affiliateTierName(code),allowed=['unrated','bronze','silver','gold','elite'];
