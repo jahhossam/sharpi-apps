@@ -3554,6 +3554,8 @@
         function saveAffiliateData() {
             if (!currentAffiliate) return;
             const safeProfile = { ...currentAffiliate };
+            if (!safeProfile.createdAt && safeProfile.created_at) safeProfile.createdAt = safeProfile.created_at;
+            if (!currentAffiliate.createdAt && currentAffiliate.created_at) currentAffiliate.createdAt = currentAffiliate.created_at;
             delete safeProfile.pin;
             delete safeProfile.token;
             localStorage.setItem(STORAGE_KEYS.AFFILIATE, JSON.stringify(safeProfile));
