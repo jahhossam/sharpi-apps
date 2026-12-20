@@ -4279,8 +4279,12 @@ function normalizeWhatsAppDestination(value) {
             const quickNeeds=(allQuickActions||[]).some(x=>['pending','verified','key_generated'].includes(x.status));
             const contactNeeds=(marketingContactRequests||[]).some(x=>['pending','approved'].includes(x.request_status));
             const withdrawalNeeds=(withdrawalQueueRows||[]).some(x=>x.status==='pending');
-            const unread=(adminMarketingNotifications||[]).filter(x=>!x.read_at);\n            const receivedNeeds=(allReceivedPayments||[]).some(x=>(x.match_status||'unmatched')!=='matched');\n            const campaignNeeds=unread.some(x=>x.event_type==='campaign_report_submitted');
-            setAdminAttentionDot(document.querySelector('.tab[data-tab="quickactions"]'),quickNeeds);\n            setAdminAttentionDot(document.querySelector('.tab[data-tab="receivedpayments"]'),receivedNeeds);\n            setAdminAttentionDot(document.querySelector('.tab[data-tab="campaigns"]'),campaignNeeds);
+            const unread=(adminMarketingNotifications||[]).filter(x=>!x.read_at);
+            const receivedNeeds=(allReceivedPayments||[]).some(x=>(x.match_status||'unmatched')!=='matched');
+            const campaignNeeds=unread.some(x=>x.event_type==='campaign_report_submitted');
+            setAdminAttentionDot(document.querySelector('.tab[data-tab="quickactions"]'),quickNeeds);
+            setAdminAttentionDot(document.querySelector('.tab[data-tab="receivedpayments"]'),receivedNeeds);
+            setAdminAttentionDot(document.querySelector('.tab[data-tab="campaigns"]'),campaignNeeds);
             setAdminAttentionDot(document.querySelector('.tab[data-tab="marketingrequests"]'),contactNeeds);
             setAdminAttentionDot(document.querySelector('.tab[data-tab="withdrawals"]'),withdrawalNeeds);
             setAdminAttentionDot(document.querySelector('.tab[data-tab="notifications"]'),unread.length>0);
