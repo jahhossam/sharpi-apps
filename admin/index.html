@@ -1438,6 +1438,7 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
                 <button class="tab" data-tab="receivedpayments">📥 Received Payments <span class="tab-badge" id="receivedPaymentsTabBadge">0</span></button>
                 <button class="tab" data-tab="affiliates">👥 Affiliates <span class="tab-badge" id="affiliateTabBadge">0</span></button>
                 <button class="tab" data-tab="marketingrequests">📇 Contact Requests <span class="tab-badge" id="marketingRequestBadge">0</span></button>
+                <button class="tab" data-tab="campaigns">📣 Campaigns <span class="tab-badge" id="campaignTabBadge">0</span></button>
                 <button class="tab" data-tab="tree">🌳 Tree <span class="tab-badge" id="treeTabBadge">0</span></button>
                 <button class="tab" data-tab="users">📱 Users <span class="tab-badge" id="userTabBadge">0</span></button>
                 <button class="tab" data-tab="sales">💰 Sales <span class="tab-badge" id="salesTabBadge">0</span></button>
@@ -1513,6 +1514,27 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
                 </div>
                 <p style="font-size:12px;color:var(--text-secondary);margin-bottom:14px">Review requests here. Free Contact Access is configured separately for each affiliate in the Affiliates tab.</p>
                 <div id="marketingRequestsList"><div class="loading">Loading contact requests...</div></div>
+            </div>
+
+            <div class="tab-content" id="tab-campaigns">
+                <div class="panel-header">
+                    <div class="title">📣 Campaign Management & Bizpromo Reports</div>
+                    <div class="actions"><button class="btn btn-outline btn-sm" onclick="loadMarketingCampaigns()">↻ Refresh</button></div>
+                </div>
+                <div class="panel" style="margin-bottom:16px">
+                    <div class="panel-header"><div class="title">＋ Create campaign</div></div>
+                    <form id="marketingCampaignForm" onsubmit="createMarketingCampaign(event)">
+                        <div class="filters">
+                            <select id="campaignAffiliate" required><option value="">Choose affiliate</option></select>
+                            <select id="campaignBatch"><option value="">No linked contact batch</option></select>
+                            <input id="campaignName" type="text" maxlength="120" placeholder="Campaign name" required />
+                        </div>
+                        <textarea id="campaignTemplate" rows="3" placeholder="Message template (optional)" style="width:100%;background:var(--bg-input);border:1px solid var(--border);border-radius:8px;padding:10px;color:var(--text-primary);margin-bottom:10px;font-family:inherit"></textarea>
+                        <button class="btn btn-gold" type="submit">Create campaign</button>
+                    </form>
+                </div>
+                <div id="marketingCampaignsList"><div class="loading">Loading campaigns...</div></div>
+                <p style="font-size:11px;color:var(--text-secondary);margin-top:10px">Bizpromo figures are manually recorded from affiliate-submitted screenshots and are labelled as reported figures. SHARPI registrations and paid sales are counted separately from the live SHARPI records.</p>
             </div>
 
             <!-- ============================================================
@@ -3909,6 +3931,7 @@ function normalizeWhatsAppDestination(value) {
             await Promise.all([
                 loadAffiliates(),
                 loadMarketingRequests(),
+                loadMarketingCampaigns(),
                 loadAppUsers(),
                 loadSales(),
                 loadTokens(),
@@ -4114,6 +4137,142 @@ function normalizeWhatsAppDestination(value) {
             (data || []).forEach(profile => {
                 marketingProfilesByCode[profile.affiliate_code] = profile;
             });
+        }
+
+
+        // ============================================================
+        // CAMPAIGN MANAGEMENT + BIZPROMO REPORTING
+        // ============================================================
+        let marketingCampaigns = [];
+        async function loadMarketingCampaigns() {
+            try {
+                const { data, error } = await supabaseClient.rpc('admin_marketing_list_campaigns');
+                if (error) throw error;
+                marketingCampaigns = data || [];
+                const badge = document.getElementById('campaignTabBadge');
+                if (badge) badge.textContent = marketingCampaigns.length;
+                const affiliateSelect = document.getElementById('campaignAffiliate');
+                const selectedAffiliate = affiliateSelect?.value || '';
+                if (affiliateSelect) {
+                    affiliateSelect.innerHTML = '<option value="">Choose affiliate</option>' +
+                        allAffiliates.map(a => '<option value="' + marketingEscapeHtml(a.code) + '">' +
+                            marketingEscapeHtml(a.name || a.code) + ' (' + marketingEscapeHtml(a.code) + ')</option>').join('');
+                    if (selectedAffiliate) affiliateSelect.value = selectedAffiliate;
+                }
+                const batchSelect = document.getElementById('campaignBatch');
+                if (batchSelect) refreshCampaignBatchOptions();
+                renderMarketingCampaigns();
+            } catch (error) {
+                console.error('Campaigns load failed:', error);
+                const el = document.getElementById('marketingCampaignsList');
+                if (el) el.innerHTML = '<div class="empty-state">Unable to load campaigns. ' + marketingEscapeHtml(error.message || '') + '</div>';
+            }
+        }
+
+        function refreshCampaignBatchOptions() {
+            const affiliateCode = document.getElementById('campaignAffiliate')?.value || '';
+            const batchSelect = document.getElementById('campaignBatch');
+            if (!batchSelect) return;
+            const current = batchSelect.value;
+            const batches = marketingContactRequests.filter(r => r.affiliate_code === affiliateCode && r.request_status === 'released');
+            batchSelect.innerHTML = '<option value="">No linked contact batch</option>' +
+                batches.map(r => '<option value="' + marketingEscapeHtml(r.request_id) + '">' +
+                    marketingEscapeHtml(r.request_id.slice(0,8)) + ' · ' + Number(r.approved_quantity || 0) + ' contacts · ' +
+                    marketingEscapeHtml(r.released_at ? new Date(r.released_at).toLocaleDateString() : '') + '</option>').join('');
+            if (current && batches.some(r => r.request_id === current)) batchSelect.value = current;
+        }
+
+        document.getElementById('campaignAffiliate')?.addEventListener('change', refreshCampaignBatchOptions);
+
+        async function createMarketingCampaign(event) {
+            event.preventDefault();
+            const affiliateCode = document.getElementById('campaignAffiliate')?.value || '';
+            const campaignName = document.getElementById('campaignName')?.value.trim() || '';
+            const batchValue = document.getElementById('campaignBatch')?.value || '';
+            const template = document.getElementById('campaignTemplate')?.value || '';
+            if (!affiliateCode || !campaignName) {
+                showToast('Choose an affiliate and enter a campaign name.', 'error');
+                return;
+            }
+            const submit = event.submitter;
+            if (submit) { submit.disabled = true; submit.textContent = 'Creating…'; }
+            try {
+                const { error } = await supabaseClient.rpc('admin_marketing_create_campaign', {
+                    p_affiliate_code: affiliateCode,
+                    p_campaign_name: campaignName,
+                    p_batch_request_id: batchValue || null,
+                    p_message_template: template
+                });
+                if (error) throw error;
+                document.getElementById('marketingCampaignForm').reset();
+                showToast('Campaign created.', 'success');
+                await loadMarketingCampaigns();
+            } catch (error) {
+                showToast(error.message || 'Could not create campaign.', 'error');
+            } finally {
+                if (submit) { submit.disabled = false; submit.textContent = 'Create campaign'; }
+            }
+        }
+
+        function renderMarketingCampaigns() {
+            const el = document.getElementById('marketingCampaignsList');
+            if (!el) return;
+            if (!marketingCampaigns.length) {
+                el.innerHTML = '<div class="empty-state"><div class="icon">📣</div>No campaigns created yet.</div>';
+                return;
+            }
+            const rows = marketingCampaigns.map(c => {
+                const statusClass = c.campaign_status === 'reported' || c.campaign_status === 'reviewed' ? 'success' :
+                    (c.campaign_status === 'cancelled' ? 'rejected' : 'pending');
+                const started = c.started_at ? new Date(c.started_at).toLocaleString() : '—';
+                return '<tr><td><span class="highlight">' + marketingEscapeHtml(c.campaign_name) + '</span><br><small>' +
+                    marketingEscapeHtml(c.affiliate_name || c.affiliate_code) + ' · ' + marketingEscapeHtml(c.affiliate_code) +
+                    '</small></td><td><span class="status-badge ' + statusClass + '">' + marketingEscapeHtml(c.campaign_status) +
+                    '</span></td><td>' + Number(c.report_count || 0) + '</td><td>' + Number(c.verified_registrations || 0) +
+                    '</td><td>' + Number(c.verified_sales || 0) + '</td><td>' + marketingEscapeHtml(started) +
+                    '</td><td><button class="btn btn-xs btn-gold" onclick="recordMarketingCampaignReport(\'' +
+                    marketingEscapeHtml(c.campaign_id) + '\')">＋ Add Bizpromo report</button></td></tr>';
+            }).join('');
+            el.innerHTML = '<div class="table-responsive"><table class="table"><thead><tr><th>Campaign / Affiliate</th><th>Status</th><th>Reports</th><th>SHARPI verified registrations</th><th>SHARPI paid sales</th><th>Started</th><th>Actions</th></tr></thead><tbody>' +
+                rows + '</tbody></table></div>';
+        }
+
+        async function recordMarketingCampaignReport(campaignId) {
+            const sentText = prompt('Bizpromo screenshot — messages SENT:','0');
+            if (sentText === null) return;
+            const readText = prompt('Bizpromo screenshot — messages READ:','0');
+            if (readText === null) return;
+            const failedText = prompt('Bizpromo screenshot — messages FAILED:','0');
+            if (failedText === null) return;
+            const repliesText = prompt('Bizpromo screenshot — REPLIES:','0');
+            if (repliesText === null) return;
+            const interestedText = prompt('Bizpromo screenshot — INTERESTED prospects:','0');
+            if (interestedText === null) return;
+            const values = [sentText,readText,failedText,repliesText,interestedText].map(v => Number(v));
+            if (values.some(v => !Number.isInteger(v) || v < 0)) {
+                showToast('Every Bizpromo metric must be a whole number of zero or more.', 'error');
+                return;
+            }
+            const evidence = prompt('Screenshot evidence reference or description (required):','Bizpromo screenshot reviewed by Admin');
+            if (evidence === null || !evidence.trim()) return;
+            const note = prompt('Admin review note (optional):','') || '';
+            try {
+                const { error } = await supabaseClient.rpc('admin_marketing_add_campaign_report', {
+                    p_campaign_id: campaignId,
+                    p_reported_sent: values[0],
+                    p_reported_read: values[1],
+                    p_reported_failed: values[2],
+                    p_reported_replies: values[3],
+                    p_reported_interested: values[4],
+                    p_evidence_reference: evidence.trim(),
+                    p_review_note: note
+                });
+                if (error) throw error;
+                showToast('Bizpromo report saved. SHARPI figures remain separately calculated.', 'success');
+                await loadMarketingCampaigns();
+            } catch (error) {
+                showToast(error.message || 'Could not save campaign report.', 'error');
+            }
         }
 
         async function setAffiliateCertification(code, certified) {
