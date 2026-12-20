@@ -3994,7 +3994,7 @@ function normalizeWhatsAppDestination(value) {
                 const phone = row.payer_phone_last9 ? '0' + row.payer_phone_last9 : 'N/A';
                 const when = row.received_at ? new Date(row.received_at).toLocaleString() : 'N/A';
                 return '<tr>' +
-                    '<td><span class="admin-attention-dot '+(status===\'matched\'?\'attended\':\'\')+'" title="'+(status===\'matched\'?\'Matched / attended\':\'Needs attention\')+'"></span><strong>' + gatewayEscapeHtml(customer) + '</strong><br><small>' + gatewayEscapeHtml(phone) + '</small></td>' +
+                    '<td><span class="admin-attention-dot '+(status==="matched"?"attended":"")+'" title="'+(status==="matched"?"Matched / attended":"Needs attention")+'"></span><strong>' + gatewayEscapeHtml(customer) + '</strong><br><small>' + gatewayEscapeHtml(phone) + '</small></td>' +
                     '<td>UGX ' + Number(row.amount_ugx || 0).toLocaleString() + '</td>' +
                     '<td><code>' + gatewayEscapeHtml(row.airtel_tid || '') + '</code></td>' +
                     '<td>' + gatewayEscapeHtml(row.airtel_reference || '—') + '</td>' +
