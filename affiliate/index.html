@@ -3355,6 +3355,8 @@
         const SUPABASE_URL = 'https://wkdewqwqhopbwygsfdav.supabase.co';
         const SUPABASE_KEY = 'sb_publishable_5QGobPerm0Bw973REoEvXg_Cs6n70lZ';
         const AFFILIATE_AUTH_URL = SUPABASE_URL + '/functions/v1/affiliate-auth';
+        const MARKETING_LINKS_URL = SUPABASE_URL + '/functions/v1/marketing-links';
+        const trackedAffiliateLinks = {};
         const STORAGE_KEYS = {
             AFFILIATE: 'sharpiAffiliate',
             AUTH_TOKEN: 'sharpiAffiliateAuthToken',
@@ -3861,9 +3863,20 @@
         // ============================================================
         // REFERRAL LINK FUNCTIONS
         // ============================================================
-        function getAffiliateInviteLink() {
-            if (!currentAffiliate) return null;
-            return `https://jahhossam.github.io/sharpi-apps/affiliate/?ref=${encodeURIComponent(currentAffiliate.code)}&mode=invite`;
+        function getAffiliateInviteLink() { return trackedAffiliateLinks.affiliate_group || null; }
+
+        async function ensureAffiliateTrackedLink(linkType) {
+            if (!currentAffiliate) throw new Error('Please log in first.');
+            if (trackedAffiliateLinks[linkType]) return trackedAffiliateLinks[linkType];
+            const token = localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN) || '';
+            const response = await fetch(MARKETING_LINKS_URL, {
+                method: 'POST', headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_KEY },
+                body: JSON.stringify({ session_token: token, link_type: linkType })
+            });
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok || !result.success || !result.url) throw new Error(result.message || 'Could not prepare your tracked link.');
+            trackedAffiliateLinks[linkType] = result.url;
+            return result.url;
         }
 
         function canInviteAffiliates() {
@@ -3872,28 +3885,19 @@
             return hasSale;
         }
 
-        function copyInviteLink() {
-            const link = getAffiliateInviteLink();
-            if (!link) {
-                showToast('⚠️ Please login first', 'error');
-                return;
-            }
-
-            if (!canInviteAffiliates()) {
-                showToast('🔓 Complete your first sale to unlock affiliate invites!', 'warning');
-                return;
-            }
-
-            if (navigator.clipboard) {
-                navigator.clipboard.writeText(link).then(() => {
-                    showToast('✅ Affiliate invite link copied!', 'success');
-                }).catch(() => { fallbackCopy(link); });
-            } else {
-                fallbackCopy(link);
-            }
+        async function copyInviteLink() {
+            if (!currentAffiliate) { showToast('⚠️ Please login first', 'error'); return; }
+            if (!canInviteAffiliates()) { showToast('🔓 Complete your first sale to unlock affiliate invites!', 'warning'); return; }
+            const btn = document.getElementById('copyInviteLinkBtn');
+            if (btn) { btn.disabled = true; btn.textContent = 'Loading…'; }
+            try {
+                const link = await ensureAffiliateTrackedLink('affiliate_group');
+                if (navigator.clipboard) await navigator.clipboard.writeText(link); else fallbackCopy(link);
+                showToast('✅ Tracked affiliate invite link copied!', 'success');
+            } catch (error) { showToast(error.message || 'Could not prepare link.', 'error'); }
+            finally { if (btn) { btn.disabled = !canInviteAffiliates(); btn.textContent = 'Copy'; } }
         }
 
-        // ============================================================
         // GET VISIT STATS
         // ============================================================
         async function getAffiliateVisits(affiliateCode) {
@@ -4256,34 +4260,25 @@ Thank you! 🦈`;
         // ============================================================
         // SHARE FUNCTIONS
         // ============================================================
-        function getShareLink() {
-            if (!currentAffiliate) return null;
-            return `https://jahhossam.github.io/sharpi-apps/predictor/?ref=${currentAffiliate.code}`;
+        function getShareLink() { return trackedAffiliateLinks.affiliate_referral || null; }
+
+        async function shareOnWhatsApp() {
+            if (!currentAffiliate) { showToast('⚠️ Please login first', 'error'); return; }
+            const popup = window.open('about:blank', '_blank');
+            try {
+                const link = await ensureAffiliateTrackedLink('affiliate_referral');
+                const message = `🎯 Join SHARPI using my affiliate link and start earning!\\n\\n🔗 ${link}\\n\\n💰 Use my code: ${currentAffiliate.code}\\n💵 Earn your allocated commission per verified sale!`;
+                if (popup) popup.location.href = `https://wa.me/?text=${encodeURIComponent(message)}`; else window.location.href = `https://wa.me/?text=${encodeURIComponent(message)}`;
+            } catch (error) { if (popup) popup.close(); showToast(error.message || 'Could not prepare link.', 'error'); }
         }
 
-        function getShareMessage() {
-            if (!currentAffiliate) return null;
-            const link = getShareLink();
-            return `🎯 Join SHARPI using my affiliate link and start earning!\n\n🔗 ${link}\n\n💰 Use my code: ${currentAffiliate.code}\n💵 Earn your allocated commission per verified sale!`;
-        }
-
-        function shareOnWhatsApp() {
-            const link = getShareLink();
-            if (!link) { showToast('⚠️ Please login first', 'error'); return; }
-            const message = getShareMessage();
-            window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, '_blank');
-        }
-
-        function shareCopyLink() {
-            const link = getShareLink();
-            if (!link) { showToast('⚠️ Please login first', 'error'); return; }
-            if (navigator.clipboard) {
-                navigator.clipboard.writeText(link).then(() => {
-                    showToast('✅ Link copied!', 'success');
-                }).catch(() => { fallbackCopyLink(link); });
-            } else {
-                fallbackCopyLink(link);
-            }
+        async function shareCopyLink() {
+            if (!currentAffiliate) { showToast('⚠️ Please login first', 'error'); return; }
+            try {
+                const link = await ensureAffiliateTrackedLink('affiliate_referral');
+                if (navigator.clipboard) await navigator.clipboard.writeText(link); else fallbackCopyLink(link);
+                showToast('✅ Tracked link copied!', 'success');
+            } catch (error) { showToast(error.message || 'Could not prepare link.', 'error'); }
         }
 
         function fallbackCopyLink(text) {
@@ -4303,22 +4298,25 @@ Thank you! 🦈`;
             document.body.removeChild(ta);
         }
 
-        function shareOnTwitter() {
-            const link = getShareLink();
-            if (!link) { showToast('⚠️ Please login first', 'error'); return; }
-            const text = '🎯 Join SHARPI using my affiliate link and earn Admin-set commission per sale!';
-            window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(link)}`, '_blank');
+        async function shareOnTwitter() {
+            if (!currentAffiliate) { showToast('⚠️ Please login first', 'error'); return; }
+            const popup = window.open('about:blank', '_blank');
+            try {
+                const link = await ensureAffiliateTrackedLink('affiliate_referral');
+                const message = '🎯 Join SHARPI using my affiliate link and earn Admin-set commission per sale!';
+                if (popup) popup.location.href = `https://twitter.com/intent/tweet?text=${encodeURIComponent(message)}&url=${encodeURIComponent(link)}`;
+            } catch (error) { if (popup) popup.close(); showToast(error.message || 'Could not prepare link.', 'error'); }
         }
 
-        function shareOnFacebook() {
-            const link = getShareLink();
-            if (!link) { showToast('⚠️ Please login first', 'error'); return; }
-            window.open(
-                `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(link)}&quote=${encodeURIComponent('🎯 Join SHARPI using my affiliate link!')}`,
-                '_blank');
+        async function shareOnFacebook() {
+            if (!currentAffiliate) { showToast('⚠️ Please login first', 'error'); return; }
+            const popup = window.open('about:blank', '_blank');
+            try {
+                const link = await ensureAffiliateTrackedLink('affiliate_referral');
+                if (popup) popup.location.href = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(link)}&quote=${encodeURIComponent('🎯 Join SHARPI using my affiliate link!')}`;
+            } catch (error) { if (popup) popup.close(); showToast(error.message || 'Could not prepare link.', 'error'); }
         }
 
-        // ============================================================
         // PAGE NAVIGATION
         // ============================================================
         const pagesContainer = document.getElementById('pagesContainer');
@@ -5297,9 +5295,13 @@ Thank you! 🦈`;
             if (shareTotalSales) shareTotalSales.textContent = stats.totalSales;
 
             // Affiliate Link
-            const link = `https://jahhossam.github.io/sharpi-apps/predictor/?ref=${currentAffiliate.code}`;
             const affiliateLinkDisplay = document.getElementById('affiliateLinkDisplay');
-            if (affiliateLinkDisplay) affiliateLinkDisplay.textContent = link;
+            if (affiliateLinkDisplay) affiliateLinkDisplay.textContent = 'Preparing tracked link…';
+            ensureAffiliateTrackedLink('affiliate_referral').then(link => {
+                if (affiliateLinkDisplay) affiliateLinkDisplay.textContent = link;
+            }).catch(() => {
+                if (affiliateLinkDisplay) affiliateLinkDisplay.textContent = 'Unable to load tracked link';
+            });
 
             // Achievements
             const achInvites = document.getElementById('achInvites');
@@ -5380,9 +5382,13 @@ Thank you! 🦈`;
 
             if (inviteLinkDisplay) {
                 if (canInvite) {
-                    const inviteLink = getAffiliateInviteLink();
-                    inviteLinkDisplay.textContent = inviteLink || 'Loading...';
+                    inviteLinkDisplay.textContent = 'Preparing tracked invite link…';
                     inviteLinkDisplay.style.color = 'var(--text-primary)';
+                    ensureAffiliateTrackedLink('affiliate_group').then(link => {
+                        if (inviteLinkDisplay) inviteLinkDisplay.textContent = link;
+                    }).catch(() => {
+                        if (inviteLinkDisplay) inviteLinkDisplay.textContent = 'Unable to load invite link';
+                    });
                 } else {
                     inviteLinkDisplay.textContent = 'Complete your first sale to unlock';
                     inviteLinkDisplay.style.color = 'var(--text-muted)';
