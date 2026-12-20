@@ -4007,6 +4007,7 @@ function normalizeWhatsAppDestination(value) {
                 '</tr></thead><tbody>' + body + '</tbody></table></div>';
             const badge = document.getElementById('receivedPaymentsTabBadge');
             if (badge) badge.textContent = rows.length;
+            updateAdminAttentionIndicators();
         }
 
         // ============================================================
@@ -4147,6 +4148,7 @@ function normalizeWhatsAppDestination(value) {
 
             const visibleCards = container.querySelectorAll('.quick-action-card:not([style*="display: none"])');
             document.getElementById('quickActionsTabBadge').textContent = visibleCards.length || 0;
+            updateAdminAttentionIndicators();
         }
 
         function getTimeAgo(date) {
@@ -4230,7 +4232,9 @@ function normalizeWhatsAppDestination(value) {
                     ['Affiliate tree', loadAffiliateTree],
                     ['Payment history', loadPaymentHistory],
                     ['Gate users', loadGateUsers],
-                    ['Gate sessions', loadGateSessions]
+                    ['Gate sessions', loadGateSessions],
+                    ['Pending withdrawals', loadWithdrawalQueue],
+                    ['Admin notifications', loadAdminMarketingNotifications]
                 ];
 
                 // One failing section must not prevent the remaining sections
@@ -4405,6 +4409,7 @@ function normalizeWhatsAppDestination(value) {
                 return `<tr><td><span class="highlight">${r.request_status==='pending'||r.request_status==='approved'?'<span class="admin-attention-dot" title="Needs Admin action"></span>':'<span class="admin-attention-dot attended" title="Handled"></span>'}${affiliateTierDotHtml(r.affiliate_code)}${marketingEscapeHtml(r.affiliate_name || 'Affiliate')}</span><br><small>${marketingEscapeHtml(r.affiliate_contact || '')}</small></td><td>${marketingEscapeHtml(r.affiliate_code || '')}</td><td>${Number(r.requested_quantity) || 0}</td><td>${r.approved_quantity ?? '—'}</td><td><span class="status-badge ${statusClass}">${marketingEscapeHtml(r.request_status || '')}</span></td><td>${marketingEscapeHtml(when)}</td><td>${whatsapp} ${actions}</td></tr>`;
             }).join('');
             el.innerHTML = '<div class="table-responsive"><table class="table"><thead><tr><th>Affiliate</th><th>Code</th><th>Requested</th><th>Approved</th><th>Status</th><th>Requested At</th><th>Actions</th></tr></thead><tbody>' + rows + '</tbody></table></div><p style="font-size:11px;color:var(--text-secondary);margin-top:10px">Approved requests can be released from this screen. Released contacts are reserved to the affiliate.</p>';
+            updateAdminAttentionIndicators();
         }
 
         async function releaseMarketingContacts(requestId) {
