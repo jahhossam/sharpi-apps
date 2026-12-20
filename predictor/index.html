@@ -6020,7 +6020,8 @@ function getFirstTouchMarketingLinkCode() {
         const params = new URLSearchParams(window.location.search);
         const incomingCode = (params.get('ml') || '').trim().toLowerCase();
         const savedCode = localStorage.getItem('sharpi_first_touch_link');
-        if (!savedCode && /^[a-f0-9]{16}$/.test(incomingCode)) {
+        const savedRef = localStorage.getItem('sharpi_referrer');
+        if (!savedCode && !savedRef && /^[a-f0-9]{16}$/.test(incomingCode)) {
             localStorage.setItem('sharpi_first_touch_link', incomingCode);
             return incomingCode;
         }
@@ -6032,6 +6033,7 @@ function getFirstTouchMarketingLinkCode() {
 }
 
 function detectAffiliatePromoCode() {
+    getFirstTouchMarketingLinkCode();
     console.log('🔍 Checking first-touch affiliate referral...');
     const params = new URLSearchParams(window.location.search);
     const incomingRef = (params.get('ref') || '').trim().toUpperCase();
