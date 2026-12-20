@@ -2965,7 +2965,15 @@
                         <div class="username" id="dashboardUsername">@username</div>
                         <div class="email" id="dashboardName">Affiliate Name</div>
                     </div>
+                    <button type="button" onclick="toggleAffiliateNotifications()" style="margin-left:auto;align-self:center;border:1px solid var(--border-glass-dark);background:var(--bg-input);color:var(--text-primary);border-radius:12px;padding:9px 12px;font-weight:700;position:relative;">🔔 <span id="affiliateNotificationBadge" style="display:none;background:#ef4444;color:#fff;border-radius:20px;padding:2px 6px;font-size:10px;margin-left:3px;">0</span></button>
                 </div>
+                <section id="affiliateNotificationsPanel" class="balance-card" style="display:none;margin:12px 0;padding:16px;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+                        <strong>🔔 Notifications</strong>
+                        <button type="button" onclick="loadAffiliateNotifications()" style="border:0;background:transparent;color:var(--text-primary);font-size:12px;">Refresh</button>
+                    </div>
+                    <div id="affiliateNotificationsList" style="font-size:12px;">Loading notifications...</div>
+                </section>
                 <input type="file" id="dashboardProfilePicInput" accept="image/*" style="display:none;" onchange="handleDashboardProfileUpload(event)" />
                 <section id="marketingContactCard" class="balance-card" style="display:none;margin:14px 0;padding:18px;">
                     <div style="font-weight:700;font-size:16px;margin-bottom:6px;">📇 Marketing Contacts</div>
@@ -3786,6 +3794,10 @@
                 clearInterval(refreshInterval);
                 refreshInterval = null;
             }
+            if (affiliateNotificationRefreshHandle) {
+                clearInterval(affiliateNotificationRefreshHandle);
+                affiliateNotificationRefreshHandle = null;
+            }
 
             localStorage.removeItem(STORAGE_KEYS.AFFILIATE);
             goToPage(0);
@@ -3978,6 +3990,50 @@
         }
 
         let affiliateWithdrawalRows=[]; let affiliateWithdrawalTimerHandle=null;
+        let affiliateNotifications=[];
+        let affiliateNotificationRefreshHandle=null;
+        async function loadAffiliateNotifications(){
+            const token=localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN)||'';
+            if(!token||!supabaseClient)return;
+            try{
+                const tokenHash=await hashAffiliateSessionToken(token);
+                const result=await supabaseClient.rpc('affiliate_list_marketing_notifications',{p_token_hash:tokenHash,p_limit:40});
+                if(result.error)throw result.error;
+                const data=result.data||{};
+                affiliateNotifications=Array.isArray(data.notifications)?data.notifications:[];
+                const badge=document.getElementById('affiliateNotificationBadge');
+                if(badge){const count=Number(data.unread_count||0);badge.textContent=count>99?'99+':String(count);badge.style.display=count?'inline-block':'none';}
+                renderAffiliateNotifications();
+            }catch(error){console.warn('Affiliate notifications unavailable:',error);}
+        }
+        function renderAffiliateNotifications(){
+            const panel=document.getElementById('affiliateNotificationsList');
+            if(!panel)return;
+            if(!affiliateNotifications.length){panel.innerHTML='<div style="opacity:.7;padding:10px 0;">No notifications yet.</div>';return;}
+            panel.innerHTML=affiliateNotifications.map(n=>{
+                const unread=!n.read_at;
+                const p=n.payload||{};
+                const detail=[p.affiliate_code,p.amount?Number(p.amount).toLocaleString()+' UGX':null,p.requested_quantity?p.requested_quantity+' contacts':null].filter(Boolean).join(' · ');
+                return '<div style="padding:10px 0;border-bottom:1px solid var(--border-glass-dark);'+(unread?'font-weight:600;':'opacity:.78;')+'"><div style="display:flex;justify-content:space-between;gap:8px;"><strong>'+escapeHtml(n.title)+'</strong><span style="font-size:10px;opacity:.65;white-space:nowrap;">'+escapeHtml(new Date(n.created_at).toLocaleString())+'</span></div><div style="margin-top:4px;line-height:1.5;">'+escapeHtml(n.message)+'</div>'+(detail?'<div style="margin-top:4px;opacity:.7;font-size:10px;">'+escapeHtml(detail)+'</div>':'')+(unread?'<button type="button" onclick="markAffiliateNotificationRead(\''+escapeHtml(n.id)+'\')" style="margin-top:7px;border:0;background:transparent;color:var(--text-primary);text-decoration:underline;font-size:11px;padding:0;">Mark read</button>':'')+'</div>';
+            }).join('');
+        }
+        function toggleAffiliateNotifications(){
+            const panel=document.getElementById('affiliateNotificationsPanel');
+            if(!panel)return;
+            const opening=panel.style.display==='none';
+            panel.style.display=opening?'block':'none';
+            if(opening)loadAffiliateNotifications();
+        }
+        async function markAffiliateNotificationRead(id){
+            const token=localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN)||'';
+            if(!token)return;
+            try{
+                const tokenHash=await hashAffiliateSessionToken(token);
+                const result=await supabaseClient.rpc('affiliate_mark_marketing_notification_read',{p_token_hash:tokenHash,p_notification_id:id});
+                if(result.error)throw result.error;
+                await loadAffiliateNotifications();
+            }catch(error){showToast(error.message||'Could not update notification.','error');}
+        }
         async function hashAffiliateSessionToken(token){const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token));return Array.from(new Uint8Array(d)).map(b=>b.toString(16).padStart(2,'0')).join('');}
         async function loadAffiliateWithdrawals(){const token=localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN)||'';if(!token||!supabaseClient)return;try{const h=await hashAffiliateSessionToken(token);const r=await supabaseClient.rpc('affiliate_list_withdrawals',{p_token_hash:h});if(r.error)throw r.error;affiliateWithdrawalRows=Array.isArray(r.data)?r.data:[];pendingWithdrawKeys.clear();affiliateWithdrawalRows.filter(x=>x.status==='pending').forEach(x=>(x.payment_keys||[]).forEach(k=>pendingWithdrawKeys.add(k)));renderAffiliateWithdrawalStatus();}catch(e){console.warn('Withdrawal status load failed',e);}}
         function renderAffiliateWithdrawalStatus(){const active=affiliateWithdrawalRows.find(x=>x.status==='pending');const panel=document.getElementById('affiliateWithdrawalStatus');const history=document.getElementById('affiliateWithdrawalHistory');if(panel)panel.style.display=active?'block':'none';if(active){const t=document.getElementById('affiliateWithdrawalStatusText');if(t)t.textContent=(active.withdrawal_type==='sales'?'Sales':'Referral')+' withdrawal · '+Number(active.amount||0).toLocaleString()+' UGX · '+active.network+' · '+active.recipient_phone;const tick=()=>{const n=Math.max(0,Math.floor((Date.now()-new Date(active.requested_at).getTime())/1000));const d=Math.floor(n/86400),h=Math.floor(n%86400/3600),m=Math.floor(n%3600/60),s=n%60;const el=document.getElementById('affiliateWithdrawalTimer');if(el)el.textContent=(d?d+'d ':'')+[h,m,s].map(v=>String(v).padStart(2,'0')).join(':');};tick();if(affiliateWithdrawalTimerHandle)clearInterval(affiliateWithdrawalTimerHandle);affiliateWithdrawalTimerHandle=setInterval(tick,1000);}else if(affiliateWithdrawalTimerHandle){clearInterval(affiliateWithdrawalTimerHandle);affiliateWithdrawalTimerHandle=null;}if(history){const rows=affiliateWithdrawalRows.filter(x=>x.status!=='pending').slice(0,5);history.innerHTML=rows.length?'<div style="font-size:12px;font-weight:700;margin-bottom:7px">Withdrawal history</div>'+rows.map(x=>'<div style="padding:9px 0;border-bottom:1px solid var(--border-glass);font-size:11px">'+(x.withdrawal_type==='sales'?'Sales':'Referral')+' · '+Number(x.amount||0).toLocaleString()+' UGX · '+(x.status==='paid'?'Paid':'Cancelled')+' · '+new Date(x.requested_at).toLocaleString()+'</div>').join(''):'';}}
@@ -5166,6 +5222,8 @@
             }
             loadMarketingContactAccess();
             await loadAffiliateWithdrawals();
+            await loadAffiliateNotifications();
+            if(!affiliateNotificationRefreshHandle) affiliateNotificationRefreshHandle=setInterval(loadAffiliateNotifications,30000);
 
             console.log('📊 Rendering dashboard for:', currentAffiliate.code);
 
