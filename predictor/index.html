@@ -6337,7 +6337,8 @@ async function checkPredictorUserAccess() {
   }
   try {
     const { data, error } = await supabaseClient.rpc('predictor_user_access_check', {
-      p_user_id: String(currentUser.id)
+      p_user_id: String(currentUser.id),
+      p_user_whatsapp: String(currentUser.whatsapp || '')
     });
     if (error) throw error;
     // Block silently in Predictor. Admin can see and reverse the restriction.
