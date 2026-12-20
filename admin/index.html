@@ -1355,6 +1355,16 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
 .wa-route-status.active{background:rgba(52,211,153,.08);border-color:rgba(52,211,153,.2);color:#6ee7b7}
 @media(max-width:560px){#adminAuthGate .auth-card{padding:22px}.wa-route-grid{grid-template-columns:1fr}.wa-route-grid button{width:100%}}
 
+
+        .affiliate-tier-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:middle;box-shadow:0 0 0 2px rgba(255,255,255,.08)}
+        .affiliate-tier-dot.tier-unrated{background:#87909c}.affiliate-tier-dot.tier-bronze{background:#22c55e}.affiliate-tier-dot.tier-silver{background:#3b82f6}.affiliate-tier-dot.tier-gold{background:#a855f7}.affiliate-tier-dot.tier-elite{background:#eab308}
+        .admin-attention-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.13);vertical-align:middle;margin-right:7px;flex-shrink:0}.admin-attention-dot.attended{background:#f59e0b;box-shadow:0 0 0 3px rgba(245,158,11,.12)}
+        .admin-notification-icon{width:34px;height:34px;min-width:34px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:17px;background:rgba(148,163,184,.13)}
+        .admin-notification-icon.withdrawal{background:rgba(245,158,11,.14);color:#fbbf24}.admin-notification-icon.payment{background:rgba(34,197,94,.14);color:#4ade80}.admin-notification-icon.dispatch{background:rgba(59,130,246,.14);color:#60a5fa}.admin-notification-icon.affiliate{background:rgba(168,85,247,.14);color:#c084fc}.admin-notification-icon.campaign{background:rgba(236,72,153,.14);color:#f472b6}.admin-notification-icon.contacts{background:rgba(20,184,166,.14);color:#2dd4bf}
+        #adminFloatingShortcuts{position:fixed;z-index:9998;left:9px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px;padding:7px;border:1px solid var(--border);border-radius:15px;background:rgba(12,18,30,.86);backdrop-filter:blur(12px);box-shadow:0 8px 28px rgba(0,0,0,.22)}
+        #adminFloatingShortcuts button{width:38px;height:38px;border:1px solid rgba(148,163,184,.18);border-radius:11px;background:var(--bg-card);color:var(--text-primary);font-size:17px;cursor:pointer;position:relative}#adminFloatingShortcuts button:hover{border-color:var(--text-gold);transform:translateX(2px)}#adminFloatingShortcuts .shortcut-dot{position:absolute;right:-3px;top:-3px;width:9px;height:9px;border-radius:50%;background:#22c55e;border:2px solid #0c121e}
+        #adminGlobalClicks{position:fixed;z-index:9997;top:12px;right:14px;color:#ef4444;font-size:22px;font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums;text-shadow:0 1px 5px rgba(0,0,0,.35);pointer-events:none}
+        @media(max-width:600px){#adminFloatingShortcuts{left:5px;gap:6px;padding:5px}#adminFloatingShortcuts button{width:34px;height:34px;font-size:15px}#adminGlobalClicks{top:8px;right:9px;font-size:19px}}
 </style>
 </head>
 <body>
@@ -1589,6 +1599,18 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
                     </form>
                 </div>
                 <div id="predictorAnnouncementsList"><div class="loading">Loading announcements...</div></div>
+                <div class="panel" style="margin-top:18px">
+                    <div class="panel-header"><div class="title" id="affiliateAnnouncementFormTitle">📣 Affiliate broadcast</div><div class="actions"><button class="btn btn-outline btn-sm" onclick="loadAffiliateAnnouncementsAdmin()">↻ Refresh</button></div></div>
+                    <p style="font-size:12px;color:var(--text-secondary);margin-bottom:12px">Publish an announcement to all active affiliate accounts. This is separate from Predictor announcements.</p>
+                    <form id="affiliateAnnouncementForm" onsubmit="saveAffiliateAnnouncementAdmin(event)">
+                        <input type="hidden" id="affiliateAnnouncementId">
+                        <div class="filters"><input id="affiliateAnnouncementTitle" type="text" maxlength="120" placeholder="Announcement title" required style="flex:1;min-width:220px"></div>
+                        <textarea id="affiliateAnnouncementMessage" rows="4" maxlength="3000" placeholder="Write the message for all affiliates..." required style="width:100%;background:var(--bg-input);border:1px solid var(--border);border-radius:8px;padding:10px;color:var(--text-primary);margin-bottom:10px;font-family:inherit"></textarea>
+                        <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-secondary);margin:8px 0 14px"><input id="affiliateAnnouncementActive" type="checkbox" checked> Publish to affiliates immediately</label>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-gold" type="submit">Save affiliate broadcast</button><button class="btn btn-outline" type="button" onclick="resetAffiliateAnnouncementForm()">Clear</button></div>
+                    </form>
+                    <div id="affiliateAnnouncementsAdminList" style="margin-top:16px"><div class="loading">Loading affiliate broadcasts...</div></div>
+                </div>
             </div>
             <!-- ============================================================
             TAB 2: TREE (AFFILIATE HIERARCHY)
@@ -2009,24 +2031,64 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
         }
 
 
+        let affiliateAnnouncementsAdmin=[];
+        async function loadAffiliateAnnouncementsAdmin(){
+            const el=document.getElementById('affiliateAnnouncementsAdminList');
+            try{const {data,error}=await supabaseClient.rpc('admin_list_affiliate_announcements');if(error)throw error;affiliateAnnouncementsAdmin=Array.isArray(data)?data:[];renderAffiliateAnnouncementsAdmin();}
+            catch(error){if(el)el.innerHTML='<div class="empty-state">Could not load affiliate broadcasts: '+marketingEscapeHtml(error.message||'Unknown error')+'</div>';}
+        }
+        function resetAffiliateAnnouncementForm(){
+            document.getElementById('affiliateAnnouncementId').value='';document.getElementById('affiliateAnnouncementTitle').value='';document.getElementById('affiliateAnnouncementMessage').value='';document.getElementById('affiliateAnnouncementActive').checked=true;document.getElementById('affiliateAnnouncementFormTitle').textContent='📣 Affiliate broadcast';
+        }
+        async function saveAffiliateAnnouncementAdmin(event){
+            event.preventDefault();const button=event.submitter;if(button)button.disabled=true;
+            try{const {data,error}=await supabaseClient.rpc('admin_save_affiliate_announcement',{p_id:document.getElementById('affiliateAnnouncementId').value||null,p_title:document.getElementById('affiliateAnnouncementTitle').value.trim(),p_message:document.getElementById('affiliateAnnouncementMessage').value.trim(),p_is_active:document.getElementById('affiliateAnnouncementActive').checked});if(error)throw error;showToast(data?.is_active?'Affiliate announcement published.':'Affiliate announcement saved as draft.','success');resetAffiliateAnnouncementForm();await loadAffiliateAnnouncementsAdmin();}
+            catch(error){showToast(error.message||'Could not save affiliate announcement.','error');}finally{if(button)button.disabled=false;}
+        }
+        function editAffiliateAnnouncementAdmin(id){
+            const row=affiliateAnnouncementsAdmin.find(x=>x.id===id);if(!row)return;
+            document.getElementById('affiliateAnnouncementId').value=row.id;document.getElementById('affiliateAnnouncementTitle').value=row.title||'';document.getElementById('affiliateAnnouncementMessage').value=row.message||'';document.getElementById('affiliateAnnouncementActive').checked=!!row.is_active;document.getElementById('affiliateAnnouncementFormTitle').textContent='Edit affiliate broadcast';document.getElementById('affiliateAnnouncementForm').scrollIntoView({behavior:'smooth',block:'center'});
+        }
+        async function toggleAffiliateAnnouncementAdmin(id,active){
+            const row=affiliateAnnouncementsAdmin.find(x=>x.id===id);if(!row)return;
+            try{const {error}=await supabaseClient.rpc('admin_save_affiliate_announcement',{p_id:row.id,p_title:row.title,p_message:row.message,p_is_active:active});if(error)throw error;showToast(active?'Announcement published to affiliates.':'Announcement unpublished.','success');await loadAffiliateAnnouncementsAdmin();}
+            catch(error){showToast(error.message||'Could not update announcement.','error');}
+        }
+        function renderAffiliateAnnouncementsAdmin(){
+            const el=document.getElementById('affiliateAnnouncementsAdminList');if(!el)return;
+            if(!affiliateAnnouncementsAdmin.length){el.innerHTML='<div class="empty-state">No affiliate broadcasts created yet.</div>';return;}
+            el.innerHTML=affiliateAnnouncementsAdmin.map(a=>'<div class="quick-action-card" style="display:block;margin-bottom:9px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><strong>'+marketingEscapeHtml(a.title)+'</strong><span class="status-badge '+(a.is_active?'success':'pending')+'">'+(a.is_active?'PUBLISHED':'DRAFT / OFF')+'</span></div><div style="font-size:12px;line-height:1.5;margin-top:6px">'+marketingEscapeHtml(a.message)+'</div><div style="display:flex;gap:7px;margin-top:9px;flex-wrap:wrap"><button class="btn btn-outline btn-xs" onclick="editAffiliateAnnouncementAdmin(\''+marketingEscapeHtml(a.id)+'\')">Edit</button><button class="btn btn-xs '+(a.is_active?'btn-red':'btn-green')+'" onclick="toggleAffiliateAnnouncementAdmin(\''+marketingEscapeHtml(a.id)+'\','+(!a.is_active)+')">'+(a.is_active?'Unpublish':'Publish')+'</button></div></div>').join('');
+        }
+
         let withdrawalQueueRows=[];
         async function loadWithdrawalQueue(){
             const target=document.getElementById('withdrawalQueueList');
-            if(target)target.innerHTML='<div class="loading">Loading withdrawal requests...</div>';
-            try{const result=await supabaseClient.rpc('admin_list_withdrawal_requests');if(result.error)throw result.error;withdrawalQueueRows=Array.isArray(result.data)?result.data:[];renderWithdrawalQueue();}
-            catch(error){if(target)target.innerHTML='<div class="empty-state">Could not load withdrawals: '+marketingEscapeHtml(error.message||'Unknown error')+'</div>';}
+            if(target && !withdrawalQueueRows.length) target.innerHTML='<div class="loading">Loading pending withdrawals...</div>';
+            try{
+                const result=await supabaseClient.rpc('admin_list_withdrawal_requests');
+                if(result.error)throw result.error;
+                withdrawalQueueRows=Array.isArray(result.data)?result.data:[];
+                renderWithdrawalQueue();updateAdminAttentionIndicators();
+            }catch(error){
+                if(target && !withdrawalQueueRows.length)target.innerHTML='<div class="empty-state">Could not load withdrawals: '+marketingEscapeHtml(error.message||'Unknown error')+'</div>';
+                else showToast('Withdrawal refresh failed. Showing the last loaded queue.','error');
+            }
         }
         function renderWithdrawalQueue(){
             const target=document.getElementById('withdrawalQueueList'),badge=document.getElementById('withdrawalQueueBadge');
-            const pending=withdrawalQueueRows.filter(r=>r.status==='pending');if(badge)badge.textContent=String(pending.length);if(!target)return;
-            if(!withdrawalQueueRows.length){target.innerHTML='<div class="empty-state">No withdrawal requests yet.</div>';return;}
-            target.innerHTML=withdrawalQueueRows.map(function(r){
-                const keys=Array.isArray(r.payment_keys)?r.payment_keys:[],keyHtml=keys.map(k=>'<div style="font-family:monospace;font-size:11px;padding:4px 0;overflow-wrap:anywhere">'+marketingEscapeHtml(k)+'</div>').join('');
-                const isPending=r.status==='pending';
-                const action=isPending?'<div style="margin-top:12px"><button class="btn btn-gold btn-sm" onclick="markWithdrawalPaid(\''+marketingEscapeHtml(r.id)+'\')">Mark as paid</button></div>':'<div style="font-size:11px;color:var(--text-secondary);margin-top:8px">Paid '+marketingEscapeHtml(r.paid_at?new Date(r.paid_at).toLocaleString():'')+'</div>';
-                return '<div class="quick-action-card" style="display:block;margin-bottom:12px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><div class="qa-name">'+marketingEscapeHtml(r.affiliate_name||'Affiliate')+' · '+marketingEscapeHtml(r.affiliate_code||'')+'</div><div class="qa-detail">'+(r.withdrawal_type==='sales'?'Sales withdrawal':'Referral withdrawal')+' · '+keys.length+' payment key(s)</div></div><div style="font-size:18px;font-weight:800">'+Number(r.amount||0).toLocaleString()+' UGX</div></div><div style="margin-top:10px;font-size:12px;line-height:1.8"><strong>Network:</strong> '+marketingEscapeHtml(r.network)+'<br><strong>Recipient phone:</strong> '+marketingEscapeHtml(r.recipient_phone)+'<br><strong>Registered name:</strong> '+marketingEscapeHtml(r.recipient_name)+'<br><strong>Affiliate contact:</strong> '+marketingEscapeHtml(r.affiliate_contact||'')+'<br><strong>Submitted:</strong> '+marketingEscapeHtml(new Date(r.requested_at).toLocaleString())+'<br><strong>Status:</strong> '+(isPending?'<span style="color:var(--text-gold)">PENDING</span>':'<span style="color:var(--text-green)">PAID</span>')+'</div><details style="margin-top:9px"><summary style="cursor:pointer;font-size:12px">Show payment keys ('+keys.length+')</summary>'+keyHtml+'</details>'+action+'</div>';
+            const pending=withdrawalQueueRows.filter(r=>r.status==='pending');
+            if(badge)badge.textContent=String(pending.length);
+            if(!target)return;
+            if(!pending.length){target.innerHTML='<div class="empty-state">No pending withdrawal requests.</div>';return;}
+            target.innerHTML=pending.map(function(r){
+                const keys=Array.isArray(r.payment_keys)?r.payment_keys:[];
+                const keyHtml=keys.map(k=>'<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid var(--border-light)"><code style="font-family:monospace;font-size:11px;overflow-wrap:anywhere">'+marketingEscapeHtml(k)+'</code><button class="btn btn-outline btn-xs" type="button" onclick="copyWithdrawalKey(this)" data-key="'+marketingEscapeHtml(k)+'">Copy</button></div>').join('');
+                const allKeysEncoded=encodeURIComponent(keys.join('\n'));
+                return '<div class="quick-action-card" style="display:block;margin-bottom:12px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><div class="qa-name"><span class="admin-attention-dot"></span>'+affiliateTierDotHtml(r.affiliate_code)+marketingEscapeHtml(r.affiliate_name||'Affiliate')+' · '+marketingEscapeHtml(r.affiliate_code||'')+'</div><div class="qa-detail">'+(r.withdrawal_type==='sales'?'Sales withdrawal':'Referral withdrawal')+' · '+keys.length+' payment key(s)</div></div><div style="font-size:18px;font-weight:800">'+Number(r.amount||0).toLocaleString()+' UGX</div></div><div style="margin-top:10px;font-size:12px;line-height:1.8"><strong>Network:</strong> '+marketingEscapeHtml(r.network)+'<br><strong>Recipient phone:</strong> '+marketingEscapeHtml(r.recipient_phone)+'<br><strong>Registered name:</strong> '+marketingEscapeHtml(r.recipient_name)+'<br><strong>Affiliate contact:</strong> '+marketingEscapeHtml(r.affiliate_contact||'')+'<br><strong>Submitted:</strong> '+marketingEscapeHtml(new Date(r.requested_at).toLocaleString())+'</div><details style="margin-top:9px"><summary style="cursor:pointer;font-size:12px">Payment keys ('+keys.length+') · copyable</summary><div style="margin-top:7px"><button class="btn btn-outline btn-xs" onclick="copyWithdrawalKeys(\''+allKeysEncoded+'\')">Copy all keys</button></div>'+keyHtml+'</details><div style="margin-top:12px"><button class="btn btn-gold btn-sm" onclick="markWithdrawalPaid(\''+marketingEscapeHtml(r.id)+'\')">Mark as paid</button></div></div>';
             }).join('');
         }
+        function copyWithdrawalKey(button){copyText(button?.dataset?.key||'');}
+        function copyWithdrawalKeys(encoded){try{copyText(decodeURIComponent(encoded||''));}catch(e){showToast('Could not copy these payment keys.','error');}}
         async function markWithdrawalPaid(id){
             const row=withdrawalQueueRows.find(r=>r.id===id);if(!row||row.status!=='pending')return;
             if(!confirm('Confirm that you transferred '+Number(row.amount||0).toLocaleString()+' UGX to '+row.recipient_phone+'?'))return;
@@ -2044,20 +2106,25 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
                 adminMarketingNotifications=Array.isArray(data.notifications)?data.notifications:[];
                 const badge=document.getElementById('adminMarketingNotificationBadge');
                 if(badge)badge.textContent=String(Number(data.unread_count||0));
-                renderAdminMarketingNotifications();
+                renderAdminMarketingNotifications();updateAdminAttentionIndicators();
             }catch(error){
                 if(target)target.innerHTML='<div class="empty-state">Could not load notifications: '+marketingEscapeHtml(error.message||'Unknown error')+'</div>';
             }
+        }
+        function adminNotificationVisual(type){
+            const map={withdrawal_requested:{icon:'💸',tone:'withdrawal'},withdrawal_paid:{icon:'✓',tone:'payment'},withdrawal_status:{icon:'💸',tone:'withdrawal'},contact_batch_requested:{icon:'📇',tone:'contacts'},contact_batch_status:{icon:'📦',tone:'contacts'},certification_status:{icon:'🏅',tone:'affiliate'},ban_status:{icon:'⛔',tone:'affiliate'},unlock_request:{icon:'🔓',tone:'payment'},cash_update:{icon:'💰',tone:'payment'},dispatch_update:{icon:'🚚',tone:'dispatch'},verified_sale:{icon:'🛒',tone:'payment'},campaign_report_submitted:{icon:'📊',tone:'campaign'},affiliate_registered:{icon:'👤',tone:'affiliate'}};
+            return map[type]||{icon:'🔔',tone:'affiliate'};
         }
         function renderAdminMarketingNotifications(){
             const target=document.getElementById('adminMarketingNotificationsList');
             if(!target)return;
             if(!adminMarketingNotifications.length){target.innerHTML='<div class="empty-state">No notifications yet.</div>';return;}
             target.innerHTML=adminMarketingNotifications.map(n=>{
-                const unread=!n.read_at,p=n.payload||{};
+                const unread=!n.read_at,p=n.payload||{},visual=adminNotificationVisual(n.event_type);
                 const details=[p.affiliate_code,p.amount?Number(p.amount).toLocaleString()+' UGX':null,p.requested_quantity?p.requested_quantity+' contacts':null,p.withdrawal_id?'Withdrawal '+p.withdrawal_id:null].filter(Boolean).join(' · ');
-                return '<div class="quick-action-card" style="display:block;margin-bottom:10px;'+(unread?'border-left:3px solid var(--text-gold);':'opacity:.78;')+'"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;"><strong>'+marketingEscapeHtml(n.title)+'</strong><span style="font-size:10px;color:var(--text-secondary)">'+marketingEscapeHtml(new Date(n.created_at).toLocaleString())+'</span></div><div style="font-size:12px;margin-top:6px;line-height:1.5">'+marketingEscapeHtml(n.message)+'</div>'+(details?'<div style="font-size:10px;color:var(--text-secondary);margin-top:5px">'+marketingEscapeHtml(details)+'</div>':'')+(unread?'<button class="btn btn-outline btn-xs" style="margin-top:8px" onclick="markAdminMarketingNotificationRead(\''+marketingEscapeHtml(n.id)+'\')">Mark read</button>':'')+'</div>';
+                return '<div class="quick-action-card" style="display:flex;align-items:flex-start;margin-bottom:10px;'+(unread?'border-left:3px solid #22c55e;':'opacity:.82;')+'"><div class="admin-notification-icon '+visual.tone+'">'+visual.icon+'</div><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;"><strong><span class="admin-attention-dot '+(unread?'':'attended')+'"></span>'+marketingEscapeHtml(n.title)+'</strong><span style="font-size:10px;color:var(--text-secondary)">'+marketingEscapeHtml(new Date(n.created_at).toLocaleString())+'</span></div><div style="font-size:12px;margin-top:6px;line-height:1.5">'+marketingEscapeHtml(n.message)+'</div>'+(details?'<div style="font-size:10px;color:var(--text-secondary);margin-top:5px">'+marketingEscapeHtml(details)+'</div>':'')+(unread?'<button class="btn btn-outline btn-xs" style="margin-top:8px" onclick="markAdminMarketingNotificationRead(\''+marketingEscapeHtml(n.id)+'\')">Mark attended</button>':'')+'</div></div>';
             }).join('');
+            updateAdminAttentionIndicators();
         }
         async function markAdminMarketingNotificationRead(id){
             try{
@@ -3953,7 +4020,7 @@ function normalizeWhatsAppDestination(value) {
             const codeArg = JSON.stringify(code).replaceAll('"', '&quot;');
             const contactArg = JSON.stringify(contact).replaceAll('"', '&quot;');
             const nameArg = JSON.stringify(name).replaceAll('"', '&quot;');
-            return '<details class="affiliate-attribution"><summary>👤 ' + gatewayEscapeHtml(code) + '</summary>' + '<div class="affiliate-attribution-panel"><strong>' + gatewayEscapeHtml(name) + '</strong>' + '<div>Promo: ' + gatewayEscapeHtml(code) + '</div>' + '<div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:7px;">' + '<button class="btn btn-outline btn-xs" onclick="copyText(' + codeArg + ')">📋 Copy promo</button>' + (contact ? '<button class="btn btn-whatsapp btn-xs" onclick="openWhatsApp(' + contactArg + ',' + nameArg + ')">💬 WhatsApp</button>' : '') + '</div></div></details>';
+            return '<details class="affiliate-attribution"><summary>'+affiliateTierDotHtml(code)+'👤 ' + gatewayEscapeHtml(code) + '</summary>' + '<div class="affiliate-attribution-panel"><strong>' + affiliateTierDotHtml(code)+gatewayEscapeHtml(name) + '</strong>' + '<div>Promo: ' + gatewayEscapeHtml(code) + '</div>' + '<div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:7px;">' + '<button class="btn btn-outline btn-xs" onclick="copyText(' + codeArg + ')">📋 Copy promo</button>' + (contact ? '<button class="btn btn-whatsapp btn-xs" onclick="openWhatsApp(' + contactArg + ',' + nameArg + ')">💬 WhatsApp</button>' : '') + '</div></div></details>';
         }
 
         async function loadQuickActions() {
@@ -4037,7 +4104,7 @@ function normalizeWhatsAppDestination(value) {
                 html += `
                     <div class="quick-action-card" data-status="${s.status}" data-search="${(s.user_name || '')} ${(s.promo_code || '')} ${(s.ref || '')}">
                         <div class="qa-info">
-                            <span class="qa-name">${s.user_name || 'Anonymous'}</span>
+                            <span class="qa-name">${(canDispatch||canForward)?'<span class="admin-attention-dot" title="Needs Admin action"></span>':''}${s.user_name || 'Anonymous'}</span>
                             <div class="qa-detail">
                                 ${renderAffiliateAttribution(s)}
                                 <span class="tag ref">📋 ${s.ref || 'N/A'}</span>
@@ -4184,6 +4251,8 @@ function normalizeWhatsAppDestination(value) {
                 } catch (error) {
                     console.warn('Marketing link analytics refresh skipped:', error);
                 }
+                try { await loadAffiliateAnnouncementsAdmin(); } catch(error) { console.warn('Affiliate announcements refresh skipped:',error); }
+                loadAdminGlobalUniqueClicks();
 
                 updateTabBadges();
                 const updated = document.getElementById('lastUpdated');
@@ -4196,6 +4265,28 @@ function normalizeWhatsAppDestination(value) {
             }
         }
 
+        async function loadAdminGlobalUniqueClicks(){
+            const badge=document.getElementById('adminGlobalClicks');if(!badge)return;
+            try{const {data,error}=await supabaseClient.rpc('admin_marketing_total_unique_clicks');if(error)throw error;badge.textContent=Number(data||0).toLocaleString('en-US');badge.title='Unique visitors across all tracked SHARPI links, all time';}
+            catch(error){console.warn('Global unique click counter unavailable:',error);}
+        }
+        function setAdminAttentionDot(element,active){
+            if(!element)return;let dot=element.querySelector('.tab-attention-dot');
+            if(active&&!dot){dot=document.createElement('span');dot.className='admin-attention-dot tab-attention-dot';dot.setAttribute('aria-label','Needs attention');element.insertBefore(dot,element.firstChild);}
+            if(!active&&dot)dot.remove();
+        }
+        function updateAdminAttentionIndicators(){
+            const quickNeeds=(allQuickActions||[]).some(x=>['pending','verified','key_generated'].includes(x.status));
+            const contactNeeds=(marketingContactRequests||[]).some(x=>['pending','approved'].includes(x.request_status));
+            const withdrawalNeeds=(withdrawalQueueRows||[]).some(x=>x.status==='pending');
+            const unread=(adminMarketingNotifications||[]).filter(x=>!x.read_at);
+            setAdminAttentionDot(document.querySelector('.tab[data-tab="quickactions"]'),quickNeeds);
+            setAdminAttentionDot(document.querySelector('.tab[data-tab="marketingrequests"]'),contactNeeds);
+            setAdminAttentionDot(document.querySelector('.tab[data-tab="withdrawals"]'),withdrawalNeeds);
+            setAdminAttentionDot(document.querySelector('.tab[data-tab="notifications"]'),unread.length>0);
+            const shortcuts=document.querySelectorAll('#adminFloatingShortcuts button');
+            if(shortcuts.length===3){[quickNeeds,unread.length>0,withdrawalNeeds].forEach((active,i)=>{let dot=shortcuts[i].querySelector('.shortcut-dot');if(active&&!dot){dot=document.createElement('span');dot.className='shortcut-dot';shortcuts[i].appendChild(dot);}if(!active&&dot)dot.remove();});}
+        }
         function updateTabBadges() {
             document.getElementById('affiliateTabBadge').textContent = allAffiliates.length || 0;
             document.getElementById('userTabBadge').textContent = allAppUsers.length || 0;
@@ -4206,6 +4297,7 @@ function normalizeWhatsAppDestination(value) {
             document.getElementById('gateTabBadge').textContent = allGateUsers.length || 0;
             document.getElementById('sessionTabBadge').textContent = allGateSessions.filter(s => s.is_active === true)
             .length || 0;
+            updateAdminAttentionIndicators();
         }
 
         // ============================================================
@@ -4304,7 +4396,7 @@ function normalizeWhatsAppDestination(value) {
                 }
                 const safePhone = encodeURIComponent(String(r.affiliate_contact || ''));
                 const whatsapp = r.affiliate_contact ? `<button class="btn btn-xs btn-whatsapp" onclick="openWhatsApp(decodeURIComponent('${safePhone}'),'')">WhatsApp</button>` : '';
-                return `<tr><td><span class="highlight">${marketingEscapeHtml(r.affiliate_name || 'Affiliate')}</span><br><small>${marketingEscapeHtml(r.affiliate_contact || '')}</small></td><td>${marketingEscapeHtml(r.affiliate_code || '')}</td><td>${Number(r.requested_quantity) || 0}</td><td>${r.approved_quantity ?? '—'}</td><td><span class="status-badge ${statusClass}">${marketingEscapeHtml(r.request_status || '')}</span></td><td>${marketingEscapeHtml(when)}</td><td>${whatsapp} ${actions}</td></tr>`;
+                return `<tr><td><span class="highlight">${affiliateTierDotHtml(r.affiliate_code)}${marketingEscapeHtml(r.affiliate_name || 'Affiliate')}</span><br><small>${marketingEscapeHtml(r.affiliate_contact || '')}</small></td><td>${marketingEscapeHtml(r.affiliate_code || '')}</td><td>${Number(r.requested_quantity) || 0}</td><td>${r.approved_quantity ?? '—'}</td><td><span class="status-badge ${statusClass}">${marketingEscapeHtml(r.request_status || '')}</span></td><td>${marketingEscapeHtml(when)}</td><td>${whatsapp} ${actions}</td></tr>`;
             }).join('');
             el.innerHTML = '<div class="table-responsive"><table class="table"><thead><tr><th>Affiliate</th><th>Code</th><th>Requested</th><th>Approved</th><th>Status</th><th>Requested At</th><th>Actions</th></tr></thead><tbody>' + rows + '</tbody></table></div><p style="font-size:11px;color:var(--text-secondary);margin-top:10px">Approved requests can be released from this screen. Released contacts are reserved to the affiliate.</p>';
         }
@@ -4731,6 +4823,15 @@ function normalizeWhatsAppDestination(value) {
             }
         }
 
+        function affiliateTierName(code){
+            const row=affiliatePerformanceScoresByCode[String(code||'')]||{};
+            return String(row.official_tier||row.suggested_tier||'unrated').toLowerCase();
+        }
+        function affiliateTierDotHtml(code){
+            const tier=affiliateTierName(code),allowed=['unrated','bronze','silver','gold','elite'];
+            const safe=allowed.includes(tier)?tier:'unrated';
+            return '<span class="affiliate-tier-dot tier-'+safe+'" title="'+safe.toUpperCase()+' tier"></span>';
+        }
         function renderAffiliates(data) {
             const container = document.getElementById('affiliatesList');
             if (!data || data.length === 0) {
@@ -4760,7 +4861,7 @@ function normalizeWhatsAppDestination(value) {
 
                 html += `
                     <tr>
-                        <td><span class="highlight">${a.name || 'Unknown'}</span></td>
+                        <td><span class="highlight">${affiliateTierDotHtml(a.code)}${marketingEscapeHtml(a.name || 'Unknown')}</span></td>
                         <td style="font-family:monospace;font-size:11px;color:var(--text-cyan);">${a.code || 'N/A'}</td>
                         <td>${a.contact || 'N/A'}</td>
                         <td>${a.platform || 'N/A'}</td>
@@ -6180,5 +6281,11 @@ function normalizeWhatsAppDestination(value) {
         window.allGateUsers = allGateUsers;
         window.allGateSessions = allGateSessions;
     </script>
+<div id="adminGlobalClicks" aria-label="All-time unique tracked-link visitors">0</div>
+    <nav id="adminFloatingShortcuts" aria-label="Admin quick navigation">
+        <button type="button" title="Quick Actions" aria-label="Quick Actions" onclick="document.querySelector('.tab[data-tab=quickactions]')?.click()">⚡</button>
+        <button type="button" title="Notifications" aria-label="Notifications" onclick="document.querySelector('.tab[data-tab=notifications]')?.click()">🔔</button>
+        <button type="button" title="Withdrawals" aria-label="Withdrawals" onclick="document.querySelector('.tab[data-tab=withdrawals]')?.click();loadWithdrawalQueue()">💸</button>
+    </nav>
 </body>
 </html>
