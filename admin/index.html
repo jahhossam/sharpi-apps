@@ -1562,7 +1562,7 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
                             <select id="trackedLinkCampaign"><option value="">No campaign</option></select>
                             <input id="trackedLinkDestination" type="url" placeholder="https://jahhossam.github.io/sharpi-apps/predictor/" required />
                         </div>
-                        <button class="btn btn-gold" type="submit">Create tracked link</button>
+                        <button class="btn btn-gold" type="submit">Create marketing link</button>
                     </form>
                     <div id="trackedLinkCreated" style="margin-top:10px;word-break:break-all"></div>
                 </div>
@@ -4435,7 +4435,7 @@ function normalizeWhatsAppDestination(value) {
             } catch (error) {
                 showToast(error.message || 'Could not create tracked link.', 'error');
             } finally {
-                if (submit) { submit.disabled = false; submit.textContent = 'Create tracked link'; }
+                if (submit) { submit.disabled = false; submit.textContent = 'Create marketing link'; }
             }
         }
 
