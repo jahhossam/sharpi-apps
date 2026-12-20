@@ -3878,7 +3878,7 @@ function normalizeWhatsAppDestination(value) {
             let html = `
                 <div class="tree-node" style="padding-left:${indent + 20}px; margin-left:${isRoot ? 0 : 20}px;">
                     <div class="node-content" style="${!matchSearch && searchTerm ? 'display:none;' : ''}">
-                        <span class="node-name">${node.name || 'Unknown'}</span>
+                        <span class="node-name">${affiliateTierDotHtml(node.code)}${node.name || 'Unknown'}</span>
                         <span class="node-code">${node.code || 'N/A'}</span>
                         <span class="node-badge ${isRoot ? 'root' : 'child'}">${isRoot ? '🌱 Root' : '👤 Child'}</span>
                         <span class="node-stats">
@@ -3993,7 +3993,7 @@ function normalizeWhatsAppDestination(value) {
                 const phone = row.payer_phone_last9 ? '0' + row.payer_phone_last9 : 'N/A';
                 const when = row.received_at ? new Date(row.received_at).toLocaleString() : 'N/A';
                 return '<tr>' +
-                    '<td><strong>' + gatewayEscapeHtml(customer) + '</strong><br><small>' + gatewayEscapeHtml(phone) + '</small></td>' +
+                    '<td>'+(status!==\'matched\'?\'<span class="admin-attention-dot" title="Needs review"></span>\':\'\')+'<strong>' + gatewayEscapeHtml(customer) + '</strong><br><small>' + gatewayEscapeHtml(phone) + '</small></td>' +
                     '<td>UGX ' + Number(row.amount_ugx || 0).toLocaleString() + '</td>' +
                     '<td><code>' + gatewayEscapeHtml(row.airtel_tid || '') + '</code></td>' +
                     '<td>' + gatewayEscapeHtml(row.airtel_reference || '—') + '</td>' +
@@ -4279,8 +4279,8 @@ function normalizeWhatsAppDestination(value) {
             const quickNeeds=(allQuickActions||[]).some(x=>['pending','verified','key_generated'].includes(x.status));
             const contactNeeds=(marketingContactRequests||[]).some(x=>['pending','approved'].includes(x.request_status));
             const withdrawalNeeds=(withdrawalQueueRows||[]).some(x=>x.status==='pending');
-            const unread=(adminMarketingNotifications||[]).filter(x=>!x.read_at);
-            setAdminAttentionDot(document.querySelector('.tab[data-tab="quickactions"]'),quickNeeds);
+            const unread=(adminMarketingNotifications||[]).filter(x=>!x.read_at);\n            const receivedNeeds=(allReceivedPayments||[]).some(x=>(x.match_status||'unmatched')!=='matched');\n            const campaignNeeds=unread.some(x=>x.event_type==='campaign_report_submitted');
+            setAdminAttentionDot(document.querySelector('.tab[data-tab="quickactions"]'),quickNeeds);\n            setAdminAttentionDot(document.querySelector('.tab[data-tab="receivedpayments"]'),receivedNeeds);\n            setAdminAttentionDot(document.querySelector('.tab[data-tab="campaigns"]'),campaignNeeds);
             setAdminAttentionDot(document.querySelector('.tab[data-tab="marketingrequests"]'),contactNeeds);
             setAdminAttentionDot(document.querySelector('.tab[data-tab="withdrawals"]'),withdrawalNeeds);
             setAdminAttentionDot(document.querySelector('.tab[data-tab="notifications"]'),unread.length>0);
@@ -4613,7 +4613,7 @@ function normalizeWhatsAppDestination(value) {
                 return;
             }
             const rows = reports.map(r => '<tr><td>' + marketingEscapeHtml(r.campaign_name) +
-                '<br><small>' + marketingEscapeHtml(r.affiliate_name || r.affiliate_code) + '</small></td><td>' +
+                '<br><small>' + affiliateTierDotHtml(r.affiliate_code)+marketingEscapeHtml(r.affiliate_name || r.affiliate_code) + '</small></td><td>' +
                 Number(r.reported_sent || 0) + '</td><td>' + Number(r.reported_read || 0) + '</td><td>' +
                 Number(r.reported_failed || 0) + '</td><td>' + Number(r.reported_replies || 0) + '</td><td>' +
                 Number(r.reported_interested || 0) + '</td><td>' + marketingEscapeHtml(r.evidence_reference || 'Not supplied') +
@@ -4634,7 +4634,7 @@ function normalizeWhatsAppDestination(value) {
                     (c.campaign_status === 'cancelled' ? 'rejected' : 'pending');
                 const started = c.started_at ? new Date(c.started_at).toLocaleString() : '—';
                 return '<tr><td><span class="highlight">' + marketingEscapeHtml(c.campaign_name) + '</span><br><small>' +
-                    marketingEscapeHtml(c.affiliate_name || c.affiliate_code) + ' · ' + marketingEscapeHtml(c.affiliate_code) +
+                    affiliateTierDotHtml(c.affiliate_code)+marketingEscapeHtml(c.affiliate_name || c.affiliate_code) + ' · ' + marketingEscapeHtml(c.affiliate_code) +
                     '</small></td><td><span class="status-badge ' + statusClass + '">' + marketingEscapeHtml(c.campaign_status) +
                     '</span></td><td>' + Number(c.report_count || 0) + '</td><td>' + Number(c.verified_registrations || 0) +
                     '</td><td>' + Number(c.verified_sales || 0) + '</td><td>' + marketingEscapeHtml(started) +
