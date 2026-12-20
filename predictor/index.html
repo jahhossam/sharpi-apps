@@ -6015,38 +6015,34 @@ setTimeout(hidePackagesForVerified, 300);
 // DETECT PROMO CODE + RECORD VISIT (FIXED)
 // ============================================================
 
-function detectAffiliatePromoCode() {
-    console.log('🔍 Checking for affiliate promo code...');
-    
-    // Check URL for ?ref=CODE
-    const params = new URLSearchParams(window.location.search);
-    const refCode = params.get('ref');
-    
-    if (refCode) {
-        const promo = refCode.toUpperCase();
-        console.log('✅ Promo code detected:', promo);
-        
-        // ✅ SAVE TO LOCALSTORAGE
-        localStorage.setItem('sharpi_referrer', promo);
-        
-        // ✅ RECORD THE VISIT (THIS WAS MISSING)
-        if (typeof recordAffiliateVisit === 'function') {
-            recordAffiliateVisit(promo);
-        } else {
-            console.warn('⚠️ recordAffiliateVisit() function not found!');
+function getFirstTouchMarketingLinkCode() {
+    try {
+        const params = new URLSearchParams(window.location.search);
+        const incomingCode = (params.get('ml') || '').trim().toLowerCase();
+        const savedCode = localStorage.getItem('sharpi_first_touch_link');
+        if (!savedCode && /^[a-f0-9]{16}$/.test(incomingCode)) {
+            localStorage.setItem('sharpi_first_touch_link', incomingCode);
+            return incomingCode;
         }
-        
-        return promo;
+        return savedCode || null;
+    } catch (error) {
+        console.warn('Could not read first-touch link:', error);
+        return null;
     }
-    
-    // Check localStorage as fallback
-    const storedRef = localStorage.getItem('sharpi_referrer');
-    if (storedRef) {
-        console.log('✅ Restored from storage:', storedRef);
-        return storedRef;
+}
+
+function detectAffiliatePromoCode() {
+    console.log('🔍 Checking first-touch affiliate referral...');
+    const params = new URLSearchParams(window.location.search);
+    const incomingRef = (params.get('ref') || '').trim().toUpperCase();
+    const savedRef = (localStorage.getItem('sharpi_referrer') || '').trim().toUpperCase();
+
+    if (!savedRef && incomingRef) {
+        localStorage.setItem('sharpi_referrer', incomingRef);
+        if (typeof recordAffiliateVisit === 'function') recordAffiliateVisit(incomingRef);
+        return incomingRef;
     }
-    
-    console.log('ℹ️ No promo code found');
+    if (savedRef) return savedRef;
     return null;
 }
 // ✅ Check for promo code on page load (shows toast)
@@ -6413,6 +6409,7 @@ async function verifyPayment() {
     amount: currentPrice,
     ref: ref,
     promo_code: promoCode || null,
+    marketing_link_code: getFirstTouchMarketingLinkCode(),
     user_string: generateUserString(),
     status: 'pending',
     created_at: new Date().toISOString()
@@ -6491,6 +6488,7 @@ async function verifyPayment() {
           amount: currentPrice,
           promo_code: promoCode,
           affiliate_code: promoCode,
+          marketing_link_code: getFirstTouchMarketingLinkCode(),
           commission: currentPrice * 0.5,
           status: 'pending',
           sale_date: new Date().toISOString()
@@ -10159,6 +10157,7 @@ async function recordSaleAfterVerification(user, token, promoCode) {
                 amount: amount,
                 promo_code: promoCodeFromPayment,
                 affiliate_code: promoCodeFromPayment,
+                marketing_link_code: payment.marketing_link_code || getFirstTouchMarketingLinkCode(),
                 commission: amount * 0.5,
                 status: 'verified',
                 sale_date: new Date().toISOString(),
