@@ -5,6 +5,7 @@ on:
     paths:
       - 'admin/index.html'
       - 'affiliate/index.html'
+      - 'predictor/index.html'
       - '.github/workflows/check-inline-js.yml'
   workflow_dispatch:
 jobs:
@@ -15,7 +16,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Check inline scripts in Admin and Affiliate
+      - name: Check inline scripts in Admin, Affiliate and Predictor
         run: |
           python3 - <<'PY'
           from html.parser import HTMLParser
@@ -40,7 +41,7 @@ jobs:
                       if not self.external:
                           self.scripts.append("".join(self.parts))
                       self.active = False
-          for filename in ("admin/index.html", "affiliate/index.html"):
+          for filename in ("admin/index.html", "affiliate/index.html", "predictor/index.html"):
               parser = Scripts()
               parser.feed(Path(filename).read_text(encoding="utf-8"))
               for index, source in enumerate(parser.scripts, 1):
