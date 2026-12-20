@@ -3206,6 +3206,13 @@
                     <div class="footer-divider"></div>
                     <div class="footer-mission">Building the future of affiliate marketing in East Africa. Join us and grow together.</div>
                 </div>
+                <div id="affiliateWithdrawalStatus" style="display:none;margin:14px 0;padding:16px;border:1px solid var(--border-gold);border-radius:16px;background:var(--bg-input)">
+                    <div style="font-weight:800;font-size:14px;margin-bottom:6px">⏳ Withdrawal processing</div>
+                    <div id="affiliateWithdrawalStatusText" style="font-size:12px;color:var(--text-secondary)">Your request is being processed.</div>
+                    <div id="affiliateWithdrawalTimer" style="font-size:22px;font-weight:800;color:var(--text-gold);margin-top:8px;font-variant-numeric:tabular-nums">00:00:00</div>
+                </div>
+                <div id="affiliateWithdrawalHistory" style="margin:12px 0"></div>
+
             </div>
 
             <!-- PAGE 3: READ MORE -->
@@ -3970,6 +3977,10 @@
             return { keys: allKeys, totalAmount, count: allKeys.length };
         }
 
+        let affiliateWithdrawalRows=[]; let affiliateWithdrawalTimerHandle=null;
+        async function hashAffiliateSessionToken(token){const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token));return Array.from(new Uint8Array(d)).map(b=>b.toString(16).padStart(2,'0')).join('');}
+        async function loadAffiliateWithdrawals(){const token=localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN)||'';if(!token||!supabaseClient)return;try{const h=await hashAffiliateSessionToken(token);const r=await supabaseClient.rpc('affiliate_list_withdrawals',{p_token_hash:h});if(r.error)throw r.error;affiliateWithdrawalRows=Array.isArray(r.data)?r.data:[];pendingWithdrawKeys.clear();affiliateWithdrawalRows.filter(x=>x.status==='pending').forEach(x=>(x.payment_keys||[]).forEach(k=>pendingWithdrawKeys.add(k)));renderAffiliateWithdrawalStatus();}catch(e){console.warn('Withdrawal status load failed',e);}}
+        function renderAffiliateWithdrawalStatus(){const active=affiliateWithdrawalRows.find(x=>x.status==='pending');const panel=document.getElementById('affiliateWithdrawalStatus');const history=document.getElementById('affiliateWithdrawalHistory');if(panel)panel.style.display=active?'block':'none';if(active){const t=document.getElementById('affiliateWithdrawalStatusText');if(t)t.textContent=(active.withdrawal_type==='sales'?'Sales':'Referral')+' withdrawal · '+Number(active.amount||0).toLocaleString()+' UGX · '+active.network+' · '+active.recipient_phone;const tick=()=>{const n=Math.max(0,Math.floor((Date.now()-new Date(active.requested_at).getTime())/1000));const d=Math.floor(n/86400),h=Math.floor(n%86400/3600),m=Math.floor(n%3600/60),s=n%60;const el=document.getElementById('affiliateWithdrawalTimer');if(el)el.textContent=(d?d+'d ':'')+[h,m,s].map(v=>String(v).padStart(2,'0')).join(':');};tick();if(affiliateWithdrawalTimerHandle)clearInterval(affiliateWithdrawalTimerHandle);affiliateWithdrawalTimerHandle=setInterval(tick,1000);}else if(affiliateWithdrawalTimerHandle){clearInterval(affiliateWithdrawalTimerHandle);affiliateWithdrawalTimerHandle=null;}if(history){const rows=affiliateWithdrawalRows.filter(x=>x.status!=='pending').slice(0,5);history.innerHTML=rows.length?'<div style="font-size:12px;font-weight:700;margin-bottom:7px">Withdrawal history</div>'+rows.map(x=>'<div style="padding:9px 0;border-bottom:1px solid var(--border-glass);font-size:11px">'+(x.withdrawal_type==='sales'?'Sales':'Referral')+' · '+Number(x.amount||0).toLocaleString()+' UGX · '+(x.status==='paid'?'Paid':'Cancelled')+' · '+new Date(x.requested_at).toLocaleString()+'</div>').join(''):'';}}
         // ============================================================
         // WITHDRAWAL MODAL FUNCTIONS
         // ============================================================
@@ -4051,105 +4062,36 @@
             }
         });
 
+
         async function confirmWithdrawal() {
-            const network = document.getElementById('withdrawNetwork').value;
-            const phone = document.getElementById('withdrawPhone').value.trim();
-            const phoneConfirm = document.getElementById('withdrawPhoneConfirm').value.trim();
-            const name = document.getElementById('withdrawName').value.trim();
-            const confirmBtn = document.getElementById('confirmWithdrawBtn');
-
-            let hasError = false;
-
-            if (!network) {
-                showToast('⚠️ Please select a mobile money network', 'error');
-                hasError = true;
-            }
-
-            if (!phone || phone.length < 10) {
-                document.getElementById('phoneError').classList.add('show');
-                hasError = true;
-            } else {
-                document.getElementById('phoneError').classList.remove('show');
-            }
-
-            if (phone !== phoneConfirm) {
-                document.getElementById('phoneMatchError').classList.add('show');
-                hasError = true;
-            } else {
-                document.getElementById('phoneMatchError').classList.remove('show');
-            }
-
-            if (!name || name.length < 2) {
-                document.getElementById('nameError').classList.add('show');
-                hasError = true;
-            } else {
-                document.getElementById('nameError').classList.remove('show');
-            }
-
-            if (hasError) return;
-
-            let keysData;
-            let typeLabel;
-            if (currentWithdrawType === 'sales') {
-                keysData = getSalesKeys();
-                typeLabel = 'Sales Withdrawal';
-            } else {
-                keysData = getReferralKeys();
-                typeLabel = 'Referral Withdrawal';
-            }
-
-            const availableKeys = keysData.keys.filter(k => !pendingWithdrawKeys.has(k.key));
-            const totalAmount = availableKeys.reduce((sum, k) => sum + k.amount, 0);
-
-            if (availableKeys.length === 0) {
-                showToast('❌ No keys available', 'error');
-                return;
-            }
-
-            confirmBtn.disabled = true;
-            confirmBtn.textContent = '⏳ Submitting...';
-
-            const affiliateCode = currentAffiliate ? currentAffiliate.code : 'N/A';
-            const affiliateName = currentAffiliate ? currentAffiliate.name : 'Affiliate';
-            const keysString = availableKeys.map(k => k.key).join('\n');
-            const keyCount = availableKeys.length;
-
-            const message = `💰 WITHDRAWAL REQUEST
-
-👤 Affiliate: ${affiliateName}
-🆔 Code: ${affiliateCode}
-📱 Contact: ${currentAffiliate?.contact || 'N/A'}
-
-📱 Mobile Money Details:
-• Network: ${network}
-• Phone: ${phone}
-• Name: ${name}
-
-📋 ${typeLabel} (${keyCount} key${keyCount > 1 ? 's' : ''}):
-${keysString}
-
-💰 Total Amount: ${totalAmount.toLocaleString()} UGX
-
-📱 Please process my withdrawal.
-
-Thank you! 🦈`;
-
-            const whatsappOpened = await openSharedWhatsApp(message);
-            if (!whatsappOpened) {
-                confirmBtn.disabled = false;
-                confirmBtn.textContent = 'Confirm Withdrawal';
-                return;
-            }
-
-            availableKeys.forEach(k => pendingWithdrawKeys.add(k.key));
-            showToast('WhatsApp opened. Tap Send to submit your withdrawal request.', 'success');
-
-            setTimeout(() => {
-                closeWithdrawalModal();
-                confirmBtn.disabled = false;
-                confirmBtn.textContent = 'Confirm Withdrawal';
-                renderDashboard();
-            }, 1500);
+            const network=document.getElementById('withdrawNetwork').value;
+            const phone=document.getElementById('withdrawPhone').value.trim();
+            const phoneConfirm=document.getElementById('withdrawPhoneConfirm').value.trim();
+            const name=document.getElementById('withdrawName').value.trim();
+            const btn=document.getElementById('confirmWithdrawBtn');
+            let bad=false;
+            if(!network){showToast('Please select a mobile money network','error');bad=true;}
+            if(!phone||phone.length<10){document.getElementById('phoneError').classList.add('show');bad=true;}else document.getElementById('phoneError').classList.remove('show');
+            if(phone!==phoneConfirm){document.getElementById('phoneMatchError').classList.add('show');bad=true;}else document.getElementById('phoneMatchError').classList.remove('show');
+            if(!name||name.length<2){document.getElementById('nameError').classList.add('show');bad=true;}else document.getElementById('nameError').classList.remove('show');
+            if(bad)return;
+            const data=currentWithdrawType==='sales'?getSalesKeys():getReferralKeys();
+            const available=data.keys.filter(k=>!pendingWithdrawKeys.has(k.key));
+            if(!available.length){showToast('No available keys to withdraw','error');return;}
+            btn.disabled=true;btn.textContent='Submitting...';
+            try{
+                const token=localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN)||'';
+                const hash=await hashAffiliateSessionToken(token);
+                const result=await supabaseClient.rpc('affiliate_submit_withdrawal',{
+                    p_token_hash:hash,p_withdrawal_type:currentWithdrawType,p_network:network,
+                    p_recipient_phone:phone,p_recipient_name:name,p_payment_keys:available.map(k=>k.key)
+                });
+                if(result.error)throw result.error;
+                if(!result.data||result.data.ok!==true)throw new Error(result.data?.message||'Withdrawal request failed');
+                showToast('Withdrawal request submitted. Processing timer started.','success');
+                await loadAffiliateWithdrawals();closeWithdrawalModal();renderDashboard();
+            }catch(e){showToast(e.message||'Could not submit withdrawal','error');}
+            finally{btn.disabled=false;btn.textContent='Confirm Withdrawal';}
         }
 
         // ============================================================
@@ -5223,6 +5165,7 @@ Thank you! 🦈`;
                 return;
             }
             loadMarketingContactAccess();
+            loadAffiliateWithdrawals();
 
             console.log('📊 Rendering dashboard for:', currentAffiliate.code);
 
