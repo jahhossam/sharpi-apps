@@ -3631,10 +3631,15 @@
         // REGISTER AFFILIATE
         // ============================================================
         async function registerAffiliate(name, username, contact, platform, pin, referredBy) {
+            const cleanName = String(name || '').trim();
+            const cleanUsername = String(username || '').trim();
             const canonicalContact = buildAffiliateContact(contact);
-            if (!name || !username || !canonicalContact || !/^\d{4}$/.test(String(pin || ''))) {
-                return { success: false, message: 'Enter your name, username, valid WhatsApp number and 4-digit PIN.' };
-            }
+            if (cleanName.length < 2) return { success: false, message: 'Enter your full name (at least 2 characters).' };
+            if (cleanUsername.replace(/^@/, '').trim().length < 2) return { success: false, message: 'Enter a username with at least 2 characters.' };
+            if (!canonicalContact) return { success: false, message: 'Enter a valid Ugandan WhatsApp number: exactly 9 digits after +256.' };
+            if (!/^\d{4}$/.test(String(pin || ''))) return { success: false, message: 'Choose a 4-digit numeric PIN.' };
+            name = cleanName;
+            username = cleanUsername;
             if (!username.startsWith('@')) username = '@' + username;
             const code = generateAffiliateCode(name, canonicalContact);
             let avatarUrl = '';
