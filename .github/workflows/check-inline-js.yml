@@ -1,0 +1,52 @@
+name: Check app JavaScript
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'admin/index.html'
+      - 'affiliate/index.html'
+      - '.github/workflows/check-inline-js.yml'
+  workflow_dispatch:
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check inline scripts in Admin and Affiliate
+        run: |
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          class Scripts(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.active = False
+                  self.external = False
+                  self.parts = []
+                  self.scripts = []
+              def handle_starttag(self, tag, attrs):
+                  if tag.lower() == "script":
+                      self.active = True
+                      self.external = any(k.lower() == "src" for k, v in attrs)
+                      self.parts = []
+              def handle_data(self, data):
+                  if self.active and not self.external:
+                      self.parts.append(data)
+              def handle_endtag(self, tag):
+                  if tag.lower() == "script" and self.active:
+                      if not self.external:
+                          self.scripts.append("".join(self.parts))
+                      self.active = False
+          for filename in ("admin/index.html", "affiliate/index.html"):
+              parser = Scripts()
+              parser.feed(Path(filename).read_text(encoding="utf-8"))
+              for index, source in enumerate(parser.scripts, 1):
+                  target = Path("/tmp") / f"{Path(filename).parent.name}-{index}.js"
+                  target.write_text(source, encoding="utf-8")
+                  print(f"Checking {filename} inline script {index}")
+                  import subprocess
+                  subprocess.run(["node", "--check", str(target)], check=True)
+          PY
