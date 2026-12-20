@@ -10147,7 +10147,7 @@ async function recordSaleAfterVerification(user, token, promoCode) {
         const amount = payment.amount || 0;
         const promoCodeFromPayment = payment.promo_code || promoCode || null;
 
-        if (promoCodeFromPayment) {
+        if (promoCodeFromPayment || payment.marketing_link_code) {
             const saleData = {
                 user_id: user.id,
                 user_name: user.name,
@@ -10158,7 +10158,7 @@ async function recordSaleAfterVerification(user, token, promoCode) {
                 promo_code: promoCodeFromPayment,
                 affiliate_code: promoCodeFromPayment,
                 marketing_link_code: payment.marketing_link_code || getFirstTouchMarketingLinkCode(),
-                commission: amount * 0.5,
+                commission: promoCodeFromPayment ? amount * 0.5 : 0,
                 status: 'verified',
                 sale_date: new Date().toISOString(),
                 token: token
@@ -10174,6 +10174,7 @@ async function recordSaleAfterVerification(user, token, promoCode) {
                 console.log('✅ Sale recorded for affiliate:', promoCodeFromPayment);
             }
 
+            if (promoCodeFromPayment) {
             const visitorId = localStorage.getItem('sharpi_visitor_id');
             if (visitorId) {
                 const { error: visitError } = await supabaseClient
@@ -10226,8 +10227,9 @@ async function recordSaleAfterVerification(user, token, promoCode) {
                     });
             }
             console.log('✅ Daily stats updated for affiliate:', promoCodeFromPayment);
+            }
         } else {
-            console.log('ℹ️ No promo code - sale not tracked for affiliate');
+            console.log('ℹ️ No promo code or tracked link - sale not attributed.');
         }
 
     } catch (e) {
