@@ -3636,7 +3636,7 @@ function normalizeWhatsAppDestination(value) {
                     <div style="margin-bottom:16px;background:var(--bg-input);border-radius:var(--radius);padding:16px;border:1px solid var(--border-light);">
                         <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;">
                             <div>
-                                <span style="font-size:18px;font-weight:700;color:var(--text-primary);">${affiliate.name || 'Unknown'}</span>
+                                <span style="font-size:18px;font-weight:700;color:var(--text-primary);">${affiliateTierDotHtml(affiliate.code)}${affiliate.name || 'Unknown'}</span>
                                 <span style="font-family:monospace;font-size:13px;color:var(--text-cyan);margin-left:10px;">${affiliate.code || 'N/A'}</span>
                             </div>
                             <span class="status-badge ${affiliate.active !== false ? 'success' : 'rejected'}">${affiliate.active !== false ? '✅ Active' : '❌ Inactive'}</span>
@@ -3645,7 +3645,7 @@ function normalizeWhatsAppDestination(value) {
                             <span>📱 ${affiliate.contact || 'N/A'}</span>
                             <span>📱 ${affiliate.platform || 'N/A'}</span>
                             <span>📅 ${affiliate.created_at ? new Date(affiliate.created_at).toLocaleDateString() : 'N/A'}</span>
-                            ${parentAffiliate ? `<span>👨‍👦 Referred by: <strong style="color:var(--text-purple);">${parentAffiliate.name}</strong> (${parentAffiliate.code})</span>` : `<span>🌱 Root affiliate</span>`}
+                            ${parentAffiliate ? `<span>👨‍👦 Referred by: <strong style="color:var(--text-purple);">${affiliateTierDotHtml(parentAffiliate.code)}${parentAffiliate.name}</strong> (${parentAffiliate.code})</span>` : `<span>🌱 Root affiliate</span>`}
                             <span>🤝 ${referralCount} referrals</span>
                         </div>
                     </div>
@@ -4557,7 +4557,7 @@ function normalizeWhatsAppDestination(value) {
                 if (affiliateSelect) {
                     affiliateSelect.innerHTML = '<option value="">Choose affiliate</option>' +
                         allAffiliates.map(a => '<option value="' + marketingEscapeHtml(a.code) + '">' +
-                            affiliateTierSymbol(a.code)+' '+affiliateTierSymbol(a.code)+' '+marketingEscapeHtml(a.name || a.code) + ' (' + marketingEscapeHtml(a.code) + ')</option>').join('');
+                            affiliateTierSymbol(a.code)+' '+marketingEscapeHtml(a.name || a.code) + ' (' + marketingEscapeHtml(a.code) + ')</option>').join('');
                     if (selectedAffiliate) affiliateSelect.value = selectedAffiliate;
                 }
                 const batchSelect = document.getElementById('campaignBatch');
@@ -4713,7 +4713,7 @@ function normalizeWhatsAppDestination(value) {
                     const current = affiliateSelect.value;
                     affiliateSelect.innerHTML = '<option value="">No affiliate owner</option>' +
                         allAffiliates.map(a => '<option value="' + marketingEscapeHtml(a.code) + '">' +
-                        marketingEscapeHtml(a.name || a.code) + ' (' + marketingEscapeHtml(a.code) + ')</option>').join('');
+                        affiliateTierSymbol(a.code)+' '+marketingEscapeHtml(a.name || a.code) + ' (' + marketingEscapeHtml(a.code) + ')</option>').join('');
                     if (current) affiliateSelect.value = current;
                 }
                 const campaignSelect = document.getElementById('trackedLinkCampaign');
@@ -4776,7 +4776,7 @@ function normalizeWhatsAppDestination(value) {
             const rows = marketingTrackedLinks.map(link => {
                 const shortUrl = 'https://wkdewqwqhopbwygsfdav.supabase.co/functions/v1/marketing-links?code=' + link.public_code;
                 return '<tr><td><strong>' + marketingEscapeHtml(link.link_type) + '</strong><br><small>' +
-                    marketingEscapeHtml(link.affiliate_name || link.affiliate_code || 'SHARPI') + '</small></td><td>' +
+                    (link.affiliate_code?affiliateTierDotHtml(link.affiliate_code):'')+marketingEscapeHtml(link.affiliate_name || link.affiliate_code || 'SHARPI') + '</small></td><td>' +
                     Number(link.raw_clicks || 0) + '</td><td>' + Number(link.unique_visitors || 0) + '</td><td>' +
                     Number(link.human_like_clicks || 0) + '</td><td>' + Number(link.registrations || 0) + '</td><td>' +
                     Number(link.verified_sales || 0) + '</td><td><a href="' + marketingEscapeHtml(shortUrl) +
