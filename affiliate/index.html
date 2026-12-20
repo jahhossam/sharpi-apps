@@ -3892,65 +3892,23 @@
         // LOAD REFERRAL DATA - Separate pending and paid
         // ============================================================
         async function loadReferralData() {
-            if (!supabaseClient || !currentAffiliate) return null;
-
+            if (!currentAffiliate) return null;
             try {
-                const { data: referrals, error: refError } = await supabaseClient
-                    .from('affiliate_referrals')
-                    .select('*')
-                    .eq('parent_code', currentAffiliate.code);
-
-                if (refError) {
-                    console.warn('⚠️ Referral fetch error, retrying...');
-                    const { data: retryData, error: retryError } = await supabaseClient
-                        .from('affiliate_referrals')
-                        .select('*')
-                        .eq('parent_code', currentAffiliate.code)
-                        .limit(50);
-
-                    if (retryError) throw retryError;
-                    referralData.referrals = retryData || [];
-                } else {
-                    referralData.referrals = referrals || [];
-                }
-
-                const { data: earnings, error: earnError } = await supabaseClient
-                    .from('referral_earnings')
-                    .select('*')
-                    .eq('parent_code', currentAffiliate.code)
-                    .in('status', ['forwarded', 'paid'])
-                    .order('created_at', { ascending: false });
-
-                if (earnError) {
-                    console.warn('⚠️ Referral earnings fetch error, retrying...');
-                    const { data: retryData, error: retryError } = await supabaseClient
-                        .from('referral_earnings')
-                        .select('*')
-                        .eq('parent_code', currentAffiliate.code)
-                        .in('status', ['forwarded', 'paid'])
-                        .limit(50)
-                        .order('created_at', { ascending: false });
-
-                    if (retryError) throw retryError;
-                    const allEarnings = retryData || [];
-                    referralData.earnings = allEarnings.filter(e => e.status === 'forwarded');
-                    referralData.earningsPaid = allEarnings.filter(e => e.status === 'paid');
-                } else {
-                    const allEarnings = earnings || [];
-                    referralData.earnings = allEarnings.filter(e => e.status === 'forwarded');
-                    referralData.earningsPaid = allEarnings.filter(e => e.status === 'paid');
-                }
-
-                referralData.totalReferrals = referralData.referrals?.length || 0;
-                referralData.activeReferrals = referralData.referrals?.filter(r => r.status === 'active').length || 0;
-                referralData.pendingEarnings = referralData.earnings.reduce((sum, e) => sum + (e.amount || 0), 0);
-                referralData.paidEarnings = referralData.earningsPaid.reduce((sum, e) => sum + (e.amount || 0), 0);
+                const authToken = localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN);
+                if (!authToken) throw new Error('Please log in again.');
+                const result = await callAffiliateAuth('referrals', {}, authToken);
+                referralData.referrals = result.referrals || [];
+                const allEarnings = result.earnings || [];
+                referralData.earnings = allEarnings.filter(e => e.status === 'forwarded');
+                referralData.earningsPaid = allEarnings.filter(e => e.status === 'paid');
+                referralData.totalReferrals = referralData.referrals.length;
+                referralData.activeReferrals = referralData.referrals.filter(r => r.status === 'active').length;
+                referralData.pendingEarnings = referralData.earnings.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+                referralData.paidEarnings = referralData.earningsPaid.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
                 referralData.totalReferralEarnings = referralData.pendingEarnings + referralData.paidEarnings;
-
-                console.log(`📊 Loaded ${referralData.earnings.length} pending, ${referralData.earningsPaid.length} paid referral earnings`);
                 return referralData;
-            } catch (e) {
-                console.error('❌ Load referral data error:', e);
+            } catch (error) {
+                console.error('Referral data service error:', error);
                 return null;
             }
         }
