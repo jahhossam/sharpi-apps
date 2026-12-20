@@ -6330,23 +6330,18 @@ function recordUnlockRequestCooldown() {
 }
 
 async function checkPredictorUserAccess() {
-  if (!currentUser || !currentUser.id || !supabaseClient) return false;
+  if (!currentUser || !currentUser.id) return false;
+  if (!supabaseClient) {
+    showToast('Payment system unavailable. Please try again.', 'error');
+    return false;
+  }
   try {
     const { data, error } = await supabaseClient.rpc('predictor_user_access_check', {
       p_user_id: String(currentUser.id)
     });
     if (error) throw error;
-    if (data && data.allowed === false) {
-      const message = data.message || 'This Predictor account is restricted. Please contact SHARPI support.';
-      const statusEl = document.getElementById('paymentStatus');
-      if (statusEl) {
-        statusEl.style.display = 'block';
-        statusEl.style.color = '#ff7777';
-        statusEl.textContent = message;
-      }
-      showToast(message, 'error');
-      return false;
-    }
+    // Block silently in Predictor. Admin can see and reverse the restriction.
+    if (data && data.allowed === false) return false;
     return true;
   } catch (error) {
     console.error('Predictor access check failed:', error);
@@ -6383,15 +6378,15 @@ async function verifyPayment() {
     showToast('Please create an account first.', 'error');
     return;
   }
-  if (!(await checkPredictorUserAccess())) {
-    finishLoading();
-    return;
-  }
   if (currentUser.verified) {
     finishLoading();
     if (statusEl) { statusEl.textContent = 'Already verified!'; statusEl.style.color = '#00cc44'; }
     showToast('Already verified!', 'success');
     goToDashboard();
+    return;
+  }
+  if (!(await checkPredictorUserAccess())) {
+    finishLoading();
     return;
   }
 
@@ -11493,12 +11488,12 @@ async function launchAirtelMerchantDialer() {
     showToast('Please create an account first.', 'error');
     return;
   }
-  if (!(await checkPredictorUserAccess())) return;
   if (currentUser.verified) {
     showToast('Your account is already verified.', 'success');
     goToDashboard();
     return;
   }
+  if (!(await checkPredictorUserAccess())) return;
   if (!/^07[0-9]{8}$/.test(senderNumber)) {
     showToast('Enter your Airtel sender number first (10 digits beginning with 07).', 'error');
     if (field) field.focus();
