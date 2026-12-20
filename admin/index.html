@@ -1819,6 +1819,7 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
         let allPaymentHistory = [];
         let affiliateTreeData = [];
         let marketingProfilesByCode = {};
+        let affiliatePerformanceScoresByCode = {};
 
         // ============ NEW GATE DATA (COMPLETELY SEPARATE) ============
         let allGateUsers = [];
@@ -4027,6 +4028,7 @@ function normalizeWhatsAppDestination(value) {
                 if (error) throw error;
                 allAffiliates = data || [];
                 await loadMarketingProfiles();
+                await loadAffiliatePerformanceScores();
                 renderAffiliates(allAffiliates);
                 if (Array.isArray(allSales)) renderSales(allSales);
                 if (Array.isArray(allQuickActions)) renderQuickActions(allQuickActions);
@@ -4163,6 +4165,39 @@ function normalizeWhatsAppDestination(value) {
                 await loadMarketingRequests();
             } catch (error) {
                 showToast(error.message || 'Could not review contact request.', 'error');
+            }
+        }
+
+        async function loadAffiliatePerformanceScores() {
+            try {
+                const { data, error } = await supabaseClient.rpc('admin_marketing_get_affiliate_scores');
+                if (error) throw error;
+                affiliatePerformanceScoresByCode = {};
+                (data || []).forEach(row => { affiliatePerformanceScoresByCode[row.affiliate_code] = row; });
+            } catch (error) {
+                console.error('Affiliate performance scores unavailable:', error);
+                affiliatePerformanceScoresByCode = {};
+            }
+        }
+
+        async function setOfficialAffiliateTier(code) {
+            const select = document.getElementById('officialTier_' + encodeURIComponent(String(code || '')));
+            if (!select) return;
+            const tier = select.value;
+            const note = prompt('Optional note for this official tier override:') || '';
+            if (!confirm('Set the official tier for this affiliate to ' + tier.toUpperCase() + '?')) return;
+            try {
+                const { error } = await supabaseClient.rpc('admin_marketing_set_official_tier', {
+                    p_affiliate_code: code,
+                    p_official_tier: tier,
+                    p_note: note
+                });
+                if (error) throw error;
+                showToast('Official affiliate tier updated.', 'success');
+                await loadAffiliatePerformanceScores();
+                renderAffiliates(allAffiliates);
+            } catch (error) {
+                showToast(error.message || 'Could not update official tier.', 'error');
             }
         }
 
@@ -4480,7 +4515,7 @@ function normalizeWhatsAppDestination(value) {
             }
 
             let html =
-                `<div class="table-responsive"><table class="table"><thead><tr><th>Name</th><th>Code</th><th>Contact</th><th>Platform</th><th>Status</th><th>Marketing Access</th><th>Sales</th><th>Actions</th></tr></thead><tbody>`;
+                `<div class="table-responsive"><table class="table"><thead><tr><th>Name</th><th>Code</th><th>Contact</th><th>Platform</th><th>Status</th><th>Marketing Access</th><th>Sales</th><th>Performance</th><th>Actions</th></tr></thead><tbody>`;
 
             data.forEach(a => {
                 const isActive = a.active !== false;
@@ -4493,6 +4528,11 @@ function normalizeWhatsAppDestination(value) {
                 const marketingLabel = isBanned ? '⛔ Banned' : (isCertified ? '✓ Certified' : 'Not certified');
                 const marketingClass = isBanned ? 'rejected' : (isCertified ? 'success' : 'pending');
                 const safeCode = encodeURIComponent(String(a.code || ''));
+                const score = affiliatePerformanceScoresByCode[a.code] || null;
+                const autoTier = score?.suggested_tier || 'unrated';
+                const officialTier = score?.official_tier || 'unrated';
+                const tierOptions = ['unrated','bronze','silver','gold','elite'].map(t => `<option value="${t}" ${officialTier === t ? 'selected' : ''}>${t.toUpperCase()}</option>`).join('');
+                const tierClass = autoTier === 'elite' || autoTier === 'gold' ? 'success' : (autoTier === 'unrated' ? 'pending' : '');
 
                 html += `
                     <tr>
@@ -4515,6 +4555,17 @@ function normalizeWhatsAppDestination(value) {
                             ${marketing.ban_reason ? '<small style="display:block;color:var(--text-secondary);">' + String(marketing.ban_reason).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])) + '</small>' : ''}
                         </td>
                         <td>${totalSales}</td>
+                        <td style="min-width:190px;">
+                            <strong>${score ? Number(score.total_score).toFixed(1) + '/100' : '—'}</strong>
+                            <div><span class="status-badge ${tierClass}">${autoTier.toUpperCase()}</span></div>
+                            <small style="display:block;color:var(--text-secondary);margin-top:4px;">Sales ${Number(score?.sales_score || 0).toFixed(1)} · Customers ${Number(score?.registrations_score || 0).toFixed(1)} · Clicks ${Number(score?.engagement_score || 0).toFixed(1)} · Campaign ${Number(score?.campaign_score || 0).toFixed(1)} · Reliability ${Number(score?.reliability_score || 0).toFixed(1)}</small>
+                            <div style="display:flex;gap:4px;margin-top:6px;align-items:center;">
+                                <select id="officialTier_${safeCode}" style="max-width:105px;padding:4px;background:var(--bg-input);color:var(--text-primary);border:1px solid var(--border);border-radius:6px;">
+                                    ${tierOptions}
+                                </select>
+                                <button class="btn btn-xs btn-outline" onclick="setOfficialAffiliateTier(decodeURIComponent('${safeCode}'))">Set</button>
+                            </div>
+                        </td>
                         <td>
                             <button class="btn btn-whatsapp btn-xs" onclick="openWhatsApp('${a.contact || ''}', '${a.name || ''}')">💬</button>
                             <button class="btn btn-outline btn-xs" onclick="lookupAffiliateCode('${a.code}')">🔍</button>
