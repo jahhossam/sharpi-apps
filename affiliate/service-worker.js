@@ -1,6 +1,6 @@
 /* SHARPI Affiliate PWA service worker */
 const CACHE_PREFIX = 'sharpi-affiliate';
-const CACHE_NAME = 'sharpi-affiliate-v4';
+const CACHE_NAME = 'sharpi-affiliate-v5';
 const APP_SHELL = ['./', './index.html', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', event => {
