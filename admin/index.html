@@ -1548,7 +1548,8 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
                     <div class="actions"><button class="btn btn-outline btn-sm" onclick="loadMarketingLinkAnalytics()">↻ Refresh</button></div>
                 </div>
                 <div class="panel" style="margin-bottom:16px">
-                    <div class="panel-header"><div class="title">＋ Create tracked link</div></div>
+                    <div class="panel-header"><div class="title">＋ Create general marketing link</div></div>
+                    <p style="font-size:11px;color:var(--text-secondary);margin:0 0 10px">Use this for SHARPI campaigns, adverts and WhatsApp groups. Individual affiliate Predictor referral links are generated automatically when each new affiliate account is created.</p>
                     <form id="marketingTrackedLinkForm" onsubmit="createMarketingTrackedLink(event)">
                         <div class="filters">
                             <select id="trackedLinkType" required>
@@ -4442,7 +4443,7 @@ function normalizeWhatsAppDestination(value) {
             const el = document.getElementById('marketingLinkAnalyticsList');
             if (!el) return;
             if (!marketingTrackedLinks.length) {
-                el.innerHTML = '<div class="empty-state">No tracked links yet. Create one above or use the Affiliate app sharing controls.</div>';
+                el.innerHTML = '<div class="empty-state">No tracked links yet. Create a general marketing link above; affiliate referral links are generated automatically.</div>';
                 return;
             }
             const rows = marketingTrackedLinks.map(link => {
