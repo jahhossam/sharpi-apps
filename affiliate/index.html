@@ -5086,7 +5086,7 @@ Thank you! 🦈`;
         }
 
         async function loadMarketingContactAccess() {
-            if (!currentAffiliate || marketingContactRequestBusy) return;
+            if (!currentAffiliate) return;
             try {
                 const result = await callMarketingContacts('status');
                 const status = result.status || {};
