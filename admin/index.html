@@ -4124,41 +4124,76 @@ function normalizeWhatsAppDestination(value) {
         // ============================================================
         // LOAD ALL DATA (ORIGINAL - PRESERVED)
         // ============================================================
+        let adminLoadAllDataBusy = false;
         async function loadAllData() {
-            if (!supabaseClient) {
-                if (!initSupabase()) {
-                    document.getElementById('affiliatesList').innerHTML =
-                        `<div class="empty-state"><div class="icon">⚠️</div>Supabase not connected</div>`;
-                    return;
-                }
+            if (adminLoadAllDataBusy) {
+                console.info('Admin refresh already in progress; skipping overlapping refresh.');
+                return;
             }
+            adminLoadAllDataBusy = true;
+            try {
+                if (!supabaseClient) {
+                    if (!initSupabase()) {
+                        const list = document.getElementById('affiliatesList');
+                        if (list) list.innerHTML = `<div class="empty-state"><div class="icon">⚠️</div>Supabase not connected. Check your internet connection and refresh.</div>`;
+                        return;
+                    }
+                }
 
-            document.getElementById('lastUpdated').textContent = new Date().toLocaleTimeString();
+                // Do not allow a slow Airtel reconciliation or an earlier refresh
+                // to prevent the other Admin sections from loading.
+                try {
+                    await loadReceivedPayments();
+                } catch (error) {
+                    console.warn('Received-payment reconciliation skipped during Admin refresh:', error);
+                }
 
-            // Reconcile newly uploaded Airtel SMS before rendering Quick Actions.
-            await loadReceivedPayments();
+                const tasks = [
+                    ['Affiliates', loadAffiliates],
+                    ['Contact requests', loadMarketingRequests],
+                    ['Campaigns', loadMarketingCampaigns],
+                    ['Predictor users', loadAppUsers],
+                    ['Sales', loadSales],
+                    ['Tokens', loadTokens],
+                    ['Generated keys', loadGeneratedKeys],
+                    ['Overview statistics', loadStats],
+                    ['Quick Actions', loadQuickActions],
+                    ['Affiliate tree', loadAffiliateTree],
+                    ['Payment history', loadPaymentHistory],
+                    ['Gate users', loadGateUsers],
+                    ['Gate sessions', loadGateSessions]
+                ];
 
-            await Promise.all([
-                loadAffiliates(),
-                loadMarketingRequests(),
-                loadMarketingCampaigns(),
-                loadAppUsers(),
-                loadSales(),
-                loadTokens(),
-                loadGeneratedKeys(),
-                loadStats(),
-                loadQuickActions(),
-                loadAffiliateTree(),
-                loadPaymentHistory(),
-                loadGateUsers(),  // NEW
-                loadGateSessions() // NEW
-            ]);
+                // One failing section must not prevent the remaining sections
+                // from refreshing. Each loader keeps its last successful data
+                // where possible and reports its own failure.
+                const results = await Promise.allSettled(tasks.map(([, loader]) => Promise.resolve().then(loader)));
+                results.forEach((result, index) => {
+                    if (result.status === 'rejected') {
+                        console.error('Admin section refresh failed (' + tasks[index][0] + '):', result.reason);
+                    }
+                });
 
-            // Reload after affiliates and contact requests have finished loading so
-            // the campaign form has current affiliate and released-batch options.
-            await loadMarketingCampaigns();
-            await loadMarketingLinkAnalytics();
-            updateTabBadges();
+                try {
+                    await loadMarketingCampaigns();
+                } catch (error) {
+                    console.warn('Campaign form refresh skipped:', error);
+                }
+                try {
+                    await loadMarketingLinkAnalytics();
+                } catch (error) {
+                    console.warn('Marketing link analytics refresh skipped:', error);
+                }
+
+                updateTabBadges();
+                const updated = document.getElementById('lastUpdated');
+                if (updated) updated.textContent = new Date().toLocaleTimeString();
+            } catch (error) {
+                console.error('Admin dashboard refresh failed:', error);
+                showToast('Some Admin data could not refresh. Check the affected section and try Refresh again.', 'error');
+            } finally {
+                adminLoadAllDataBusy = false;
+            }
         }
 
         function updateTabBadges() {
