@@ -1752,6 +1752,7 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
         let allReceivedPayments = [];
         let allPaymentHistory = [];
         let affiliateTreeData = [];
+        let marketingProfilesByCode = {};
 
         // ============ NEW GATE DATA (COMPLETELY SEPARATE) ============
         let allGateUsers = [];
@@ -3953,6 +3954,7 @@ function normalizeWhatsAppDestination(value) {
                     .order('created_at', { ascending: false });
                 if (error) throw error;
                 allAffiliates = data || [];
+                await loadMarketingProfiles();
                 renderAffiliates(allAffiliates);
                 if (Array.isArray(allSales)) renderSales(allSales);
                 if (Array.isArray(allQuickActions)) renderQuickActions(allQuickActions);
@@ -3960,6 +3962,63 @@ function normalizeWhatsAppDestination(value) {
                 console.error('❌ Affiliates error:', e);
                 document.getElementById('affiliatesList').innerHTML =
                     `<div class="empty-state"><div class="icon">❌</div>Error loading affiliates</div>`;
+            }
+        }
+
+        async function loadMarketingProfiles() {
+            const { data, error } = await supabaseClient.rpc('admin_marketing_list_affiliates');
+            if (error) throw error;
+            marketingProfilesByCode = {};
+            (data || []).forEach(profile => {
+                marketingProfilesByCode[profile.affiliate_code] = profile;
+            });
+        }
+
+        async function setAffiliateCertification(code, certified) {
+            const action = certified ? 'certify' : 'revoke certification for';
+            if (!confirm('Are you sure you want to ' + action + ' affiliate ' + code + '?')) return;
+            try {
+                const { error } = await supabaseClient.rpc('admin_marketing_set_certification', {
+                    p_affiliate_code: code,
+                    p_is_certified: certified
+                });
+                if (error) throw error;
+                showToast(certified ? 'Affiliate certified.' : 'Certification revoked.', 'success');
+                await loadAffiliates();
+            } catch (error) {
+                showToast(error.message || 'Could not update certification.', 'error');
+            }
+        }
+
+        async function setAffiliateBan(code, banned) {
+            let bannedUntil = null;
+            let reason = '';
+            if (banned) {
+                const hoursText = prompt('Ban duration in hours. Leave blank for a permanent ban:');
+                if (hoursText === null) return;
+                if (hoursText.trim() !== '') {
+                    const hours = Number(hoursText);
+                    if (!Number.isFinite(hours) || hours <= 0) {
+                        showToast('Enter a positive number of hours, or leave blank for permanent.', 'error');
+                        return;
+                    }
+                    bannedUntil = new Date(Date.now() + hours * 3600000).toISOString();
+                }
+                reason = prompt('Reason for the ban (optional):') || '';
+            }
+            if (!confirm(banned ? 'Apply this ban to affiliate ' + code + '?' : 'Remove the ban from affiliate ' + code + '?')) return;
+            try {
+                const { error } = await supabaseClient.rpc('admin_marketing_set_ban', {
+                    p_affiliate_code: code,
+                    p_is_banned: banned,
+                    p_banned_until: bannedUntil,
+                    p_reason: reason
+                });
+                if (error) throw error;
+                showToast(banned ? 'Affiliate ban applied.' : 'Affiliate ban removed.', 'success');
+                await loadAffiliates();
+            } catch (error) {
+                showToast(error.message || 'Could not update affiliate ban.', 'error');
             }
         }
 
@@ -3971,12 +4030,19 @@ function normalizeWhatsAppDestination(value) {
             }
 
             let html =
-                `<div class="table-responsive"><table class="table"><thead><tr><th>Name</th><th>Code</th><th>Contact</th><th>Platform</th><th>Status</th><th>Sales</th><th>Actions</th></tr></thead><tbody>`;
+                `<div class="table-responsive"><table class="table"><thead><tr><th>Name</th><th>Code</th><th>Contact</th><th>Platform</th><th>Status</th><th>Marketing Access</th><th>Sales</th><th>Actions</th></tr></thead><tbody>`;
 
             data.forEach(a => {
                 const isActive = a.active !== false;
                 const sales = allSales.filter(s => s.promo_code === a.code);
                 const totalSales = sales.length;
+                const marketing = marketingProfilesByCode[a.code] || {};
+                const isCertified = marketing.is_certified === true;
+                const banExpired = marketing.banned_until && new Date(marketing.banned_until).getTime() <= Date.now();
+                const isBanned = marketing.is_banned === true && !banExpired;
+                const marketingLabel = isBanned ? '⛔ Banned' : (isCertified ? '✓ Certified' : 'Not certified');
+                const marketingClass = isBanned ? 'rejected' : (isCertified ? 'success' : 'pending');
+                const safeCode = encodeURIComponent(String(a.code || ''));
 
                 html += `
                     <tr>
@@ -3985,6 +4051,15 @@ function normalizeWhatsAppDestination(value) {
                         <td>${a.contact || 'N/A'}</td>
                         <td>${a.platform || 'N/A'}</td>
                         <td><span class="status-badge ${isActive ? 'success' : 'rejected'}">${isActive ? '✅ Active' : '❌ Inactive'}</span></td>
+                        <td>
+                            <span class="status-badge ${marketingClass}">${marketingLabel}</span>
+                            <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px;">
+                                <button class="btn btn-xs ${isCertified ? 'btn-outline' : 'btn-green'}" onclick="setAffiliateCertification(decodeURIComponent('${safeCode}'), ${!isCertified})">${isCertified ? 'Revoke cert' : 'Certify'}</button>
+                                <button class="btn btn-xs ${isBanned ? 'btn-green' : 'btn-red'}" onclick="setAffiliateBan(decodeURIComponent('${safeCode}'), ${!isBanned})">${isBanned ? 'Unban' : (banExpired ? 'Clear expired ban' : 'Ban')}</button>
+                            </div>
+                            ${isBanned && marketing.banned_until ? '<small style="display:block;margin-top:4px;color:var(--text-secondary);">Until ' + new Date(marketing.banned_until).toLocaleString() + '</small>' : ''}
+                            ${marketing.ban_reason ? '<small style="display:block;color:var(--text-secondary);">' + String(marketing.ban_reason).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])) + '</small>' : ''}
+                        </td>
                         <td>${totalSales}</td>
                         <td>
                             <button class="btn btn-whatsapp btn-xs" onclick="openWhatsApp('${a.contact || ''}', '${a.name || ''}')">💬</button>
