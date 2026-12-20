@@ -6329,6 +6329,32 @@ function recordUnlockRequestCooldown() {
   try { localStorage.setItem(getUnlockRequestCooldownKey(), String(now)); } catch (e) {}
 }
 
+async function checkPredictorUserAccess() {
+  if (!currentUser || !currentUser.id || !supabaseClient) return false;
+  try {
+    const { data, error } = await supabaseClient.rpc('predictor_user_access_check', {
+      p_user_id: String(currentUser.id)
+    });
+    if (error) throw error;
+    if (data && data.allowed === false) {
+      const message = data.message || 'This Predictor account is restricted. Please contact SHARPI support.';
+      const statusEl = document.getElementById('paymentStatus');
+      if (statusEl) {
+        statusEl.style.display = 'block';
+        statusEl.style.color = '#ff7777';
+        statusEl.textContent = message;
+      }
+      showToast(message, 'error');
+      return false;
+    }
+    return true;
+  } catch (error) {
+    console.error('Predictor access check failed:', error);
+    showToast('Could not verify account status. Please try again.', 'error');
+    return false;
+  }
+}
+
 async function verifyPayment() {
   const selected = PACKAGES[selectedPackage];
   if (!selected) {
@@ -6355,6 +6381,10 @@ async function verifyPayment() {
   if (!currentUser) {
     finishLoading();
     showToast('Please create an account first.', 'error');
+    return;
+  }
+  if (!(await checkPredictorUserAccess())) {
+    finishLoading();
     return;
   }
   if (currentUser.verified) {
@@ -8329,6 +8359,9 @@ console.log('✅ Aviator overlay patch installed!');
 /* Floating notification overlay */
 #whatsappNotification {
     animation: fadeInDialog 0.3s ease;
+    display: none !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
 }
 /* Remove frames from landing page image placeholders */
 .image-placeholder {
@@ -11460,6 +11493,7 @@ async function launchAirtelMerchantDialer() {
     showToast('Please create an account first.', 'error');
     return;
   }
+  if (!(await checkPredictorUserAccess())) return;
   if (currentUser.verified) {
     showToast('Your account is already verified.', 'success');
     goToDashboard();
