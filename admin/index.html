@@ -1437,6 +1437,7 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
                 <button class="tab active" data-tab="quickactions">⚡ Quick Actions <span class="tab-badge" id="quickActionsTabBadge">0</span></button>
                 <button class="tab" data-tab="receivedpayments">📥 Received Payments <span class="tab-badge" id="receivedPaymentsTabBadge">0</span></button>
                 <button class="tab" data-tab="affiliates">👥 Affiliates <span class="tab-badge" id="affiliateTabBadge">0</span></button>
+                <button class="tab" data-tab="marketingrequests">📇 Contact Requests <span class="tab-badge" id="marketingRequestBadge">0</span></button>
                 <button class="tab" data-tab="tree">🌳 Tree <span class="tab-badge" id="treeTabBadge">0</span></button>
                 <button class="tab" data-tab="users">📱 Users <span class="tab-badge" id="userTabBadge">0</span></button>
                 <button class="tab" data-tab="sales">💰 Sales <span class="tab-badge" id="salesTabBadge">0</span></button>
@@ -1501,6 +1502,22 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
                     </select>
                 </div>
                 <div id="affiliatesList"><div class="loading">🔄 Loading affiliates...</div></div>
+            </div>
+
+            <div class="tab-content" id="tab-marketingrequests">
+                <div class="panel-header">
+                    <div class="title">📇 Marketing Contact Requests</div>
+                    <div class="actions">
+                        <button class="btn btn-outline btn-sm" onclick="loadMarketingRequests()">↻ Refresh</button>
+                    </div>
+                </div>
+                <div class="quick-action-card" style="align-items:center">
+                    <div class="qa-info"><div class="qa-name">Free Contact Access</div><div class="qa-detail">When enabled, new requests from certified affiliates are automatically approved.</div></div>
+                    <label style="display:flex;gap:8px;align-items:center;color:var(--text-primary);font-size:12px">
+                        <input id="freeContactAccessToggle" type="checkbox" onchange="setFreeContactAccess(this.checked)"> Enable
+                    </label>
+                </div>
+                <div id="marketingRequestsList"><div class="loading">Loading contact requests...</div></div>
             </div>
 
             <!-- ============================================================
@@ -3896,6 +3913,7 @@ function normalizeWhatsAppDestination(value) {
 
             await Promise.all([
                 loadAffiliates(),
+                loadMarketingRequests(),
                 loadAppUsers(),
                 loadSales(),
                 loadTokens(),
@@ -3962,6 +3980,93 @@ function normalizeWhatsAppDestination(value) {
                 console.error('❌ Affiliates error:', e);
                 document.getElementById('affiliatesList').innerHTML =
                     `<div class="empty-state"><div class="icon">❌</div>Error loading affiliates</div>`;
+            }
+        }
+
+        let marketingContactRequests = [];
+        async function loadMarketingRequests() {
+            try {
+                const [requestsResult, freeResult] = await Promise.all([
+                    supabaseClient.rpc('admin_marketing_list_contact_requests'),
+                    supabaseClient.rpc('admin_marketing_get_free_contact_access')
+                ]);
+                if (requestsResult.error) throw requestsResult.error;
+                if (freeResult.error) throw freeResult.error;
+                marketingContactRequests = requestsResult.data || [];
+                const toggle = document.getElementById('freeContactAccessToggle');
+                if (toggle) toggle.checked = freeResult.data === true;
+                const badge = document.getElementById('marketingRequestBadge');
+                if (badge) badge.textContent = marketingContactRequests.filter(r => r.request_status === 'pending').length;
+                renderMarketingRequests();
+            } catch (error) {
+                console.error('Marketing requests load failed:', error);
+                const el = document.getElementById('marketingRequestsList');
+                if (el) el.innerHTML = '<div class="empty-state">Unable to load contact requests.</div>';
+                showToast(error.message || 'Could not load contact requests.', 'error');
+            }
+        }
+
+        function renderMarketingRequests() {
+            const el = document.getElementById('marketingRequestsList');
+            if (!el) return;
+            if (!marketingContactRequests.length) {
+                el.innerHTML = '<div class="empty-state"><div class="icon">📭</div>No contact requests yet.</div>';
+                return;
+            }
+            const rows = marketingContactRequests.map(r => {
+                const safeId = String(r.request_id);
+                const when = r.created_at ? new Date(r.created_at).toLocaleString() : '—';
+                const statusClass = r.request_status === 'approved' ? 'success' : (r.request_status === 'rejected' ? 'rejected' : 'pending');
+                const actions = r.request_status === 'pending' || r.request_status === 'approved'
+                    ? '<button class="btn btn-xs btn-green" onclick="reviewMarketingRequest(\''+safeId+'\',\'approved\')">Approve / Override</button><button class="btn btn-xs btn-red" onclick="reviewMarketingRequest(\''+safeId+'\',\'rejected\')">Reject</button>'
+                    : '';
+                return '<tr><td><span class="highlight">'+(r.affiliate_name || 'Affiliate')+'</span><br><small>'+String(r.affiliate_contact || '')+'</small></td><td>'+String(r.affiliate_code || '')+'</td><td>'+r.requested_quantity+'</td><td>'+(r.approved_quantity ?? '—')+'</td><td><span class="status-badge '+statusClass+'">'+r.request_status+'</span></td><td>'+when+'</td><td>'+actions+'</td></tr>';
+            }).join('');
+            el.innerHTML = '<div class="table-responsive"><table class="table"><thead><tr><th>Affiliate</th><th>Code</th><th>Requested</th><th>Approved</th><th>Status</th><th>Requested At</th><th>Actions</th></tr></thead><tbody>'+rows+'</tbody></table></div><p style="font-size:11px;color:var(--text-secondary);margin-top:10px">Approval records permission to release a batch. Contact numbers are not released until the Distributor allocation connection is completed.</p>';
+        }
+
+        async function setFreeContactAccess(enabled) {
+            try {
+                const { error } = await supabaseClient.rpc('admin_marketing_set_free_contact_access', { p_enabled: enabled });
+                if (error) throw error;
+                showToast(enabled ? 'Free Contact Access enabled.' : 'Free Contact Access disabled.', 'success');
+                await loadMarketingRequests();
+            } catch (error) {
+                const toggle = document.getElementById('freeContactAccessToggle');
+                if (toggle) toggle.checked = !enabled;
+                showToast(error.message || 'Could not update Free Contact Access.', 'error');
+            }
+        }
+
+        async function reviewMarketingRequest(requestId, decision) {
+            let quantity = null;
+            let note = '';
+            if (decision === 'approved') {
+                const current = marketingContactRequests.find(r => r.request_id === requestId);
+                const entered = prompt('Approved quantity (1–100):', String(current?.requested_quantity || 1));
+                if (entered === null) return;
+                quantity = Number(entered);
+                if (!Number.isInteger(quantity) || quantity < 1 || quantity > 100) {
+                    showToast('Approved quantity must be a whole number from 1 to 100.', 'error');
+                    return;
+                }
+                note = prompt('Admin note (optional):') || '';
+            } else {
+                note = prompt('Reason for rejection (optional):') || '';
+                if (!confirm('Reject this contact request?')) return;
+            }
+            try {
+                const { error } = await supabaseClient.rpc('admin_marketing_review_contact_request', {
+                    p_request_id: requestId,
+                    p_decision: decision,
+                    p_approved_quantity: quantity,
+                    p_admin_note: note
+                });
+                if (error) throw error;
+                showToast(decision === 'approved' ? 'Contact request approved.' : 'Contact request rejected.', 'success');
+                await loadMarketingRequests();
+            } catch (error) {
+                showToast(error.message || 'Could not review contact request.', 'error');
             }
         }
 
