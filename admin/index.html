@@ -3948,6 +3948,9 @@ function normalizeWhatsAppDestination(value) {
                 loadGateSessions() // NEW
             ]);
 
+            // Reload after affiliates and contact requests have finished loading so
+            // the campaign form has current affiliate and released-batch options.
+            await loadMarketingCampaigns();
             updateTabBadges();
         }
 
