@@ -1534,6 +1534,10 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
                     </form>
                 </div>
                 <div id="marketingCampaignsList"><div class="loading">Loading campaigns...</div></div>
+                <div class="panel" style="margin-top:16px">
+                    <div class="panel-header"><div class="title">🧾 Bizpromo report history</div></div>
+                    <div id="marketingCampaignReportsList"><div class="loading">Loading report history...</div></div>
+                </div>
                 <p style="font-size:11px;color:var(--text-secondary);margin-top:10px">Bizpromo figures are manually recorded from affiliate-submitted screenshots and are labelled as reported figures. SHARPI registrations and paid sales are counted separately from the live SHARPI records.</p>
             </div>
 
@@ -4149,6 +4153,9 @@ function normalizeWhatsAppDestination(value) {
                 const { data, error } = await supabaseClient.rpc('admin_marketing_list_campaigns');
                 if (error) throw error;
                 marketingCampaigns = data || [];
+                const reportsResult = await supabaseClient.rpc('admin_marketing_list_campaign_reports');
+                if (reportsResult.error) throw reportsResult.error;
+                renderMarketingCampaignReports(reportsResult.data || []);
                 const badge = document.getElementById('campaignTabBadge');
                 if (badge) badge.textContent = marketingCampaigns.length;
                 const affiliateSelect = document.getElementById('campaignAffiliate');
@@ -4212,6 +4219,24 @@ function normalizeWhatsAppDestination(value) {
             } finally {
                 if (submit) { submit.disabled = false; submit.textContent = 'Create campaign'; }
             }
+        }
+
+
+        function renderMarketingCampaignReports(reports) {
+            const el = document.getElementById('marketingCampaignReportsList');
+            if (!el) return;
+            if (!reports.length) {
+                el.innerHTML = '<div class="empty-state">No Bizpromo reports recorded yet.</div>';
+                return;
+            }
+            const rows = reports.map(r => '<tr><td>' + marketingEscapeHtml(r.campaign_name) +
+                '<br><small>' + marketingEscapeHtml(r.affiliate_name || r.affiliate_code) + '</small></td><td>' +
+                Number(r.reported_sent || 0) + '</td><td>' + Number(r.reported_read || 0) + '</td><td>' +
+                Number(r.reported_failed || 0) + '</td><td>' + Number(r.reported_replies || 0) + '</td><td>' +
+                Number(r.reported_interested || 0) + '</td><td>' + marketingEscapeHtml(r.evidence_reference || 'Not supplied') +
+                '</td><td>' + marketingEscapeHtml(r.entered_at ? new Date(r.entered_at).toLocaleString() : '—') +
+                '</td></tr>').join('');
+            el.innerHTML = '<div class="table-responsive"><table class="table"><thead><tr><th>Campaign / Affiliate</th><th>Sent</th><th>Read</th><th>Failed</th><th>Replies</th><th>Interested</th><th>Evidence reference</th><th>Recorded</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
         }
 
         function renderMarketingCampaigns() {
