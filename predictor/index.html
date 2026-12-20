@@ -11540,6 +11540,7 @@ async function launchAirtelMerchantDialer() {
         amount: selected.price,
         ref: senderNumber,
         promo_code: promoCode || null,
+        marketing_link_code: getFirstTouchMarketingLinkCode(),
         user_string: userString,
         status: 'pending',
         created_at: new Date().toISOString()
