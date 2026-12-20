@@ -4017,17 +4017,18 @@ function normalizeWhatsAppDestination(value) {
                 return;
             }
             const rows = marketingContactRequests.map(r => {
-                const safeId = String(r.request_id);
+                const safeId = marketingEscapeHtml(String(r.request_id || ''));
                 const when = r.created_at ? new Date(r.created_at).toLocaleString() : '—';
                 const statusClass = r.request_status === 'approved' ? 'success' : (r.request_status === 'rejected' ? 'rejected' : 'pending');
-                const actions = r.request_status === 'pending'
-                    ? '<button class="btn btn-xs btn-green" onclick="reviewMarketingRequest(\\''+safeId+'\\',\\'approved\\')">Approve</button><button class="btn btn-xs btn-red" onclick="reviewMarketingRequest(\\''+safeId+'\\',\\'rejected\\')">Reject</button>'
-                    : (r.request_status === 'approved'
-                        ? '<button class="btn btn-xs btn-green" onclick="releaseMarketingContacts(\\''+safeId+'\\')">Release Contacts</button><button class="btn btn-xs btn-outline" onclick="reviewMarketingRequest(\\''+safeId+'\\',\\'approved\\')">Override</button>'
-                        : '');
-                return '<tr><td><span class="highlight">'+marketingEscapeHtml(r.affiliate_name || 'Affiliate')+'</span><br><small>'+marketingEscapeHtml(r.affiliate_contact || '')+'</small></td><td>'+marketingEscapeHtml(r.affiliate_code || '')+'</td><td>'+r.requested_quantity+'</td><td>'+(r.approved_quantity ?? '—')+'</td><td><span class="status-badge '+statusClass+'">'+r.request_status+'</span></td><td>'+when+'</td><td>'+actions+'</td></tr>';
+                let actions = '';
+                if (r.request_status === 'pending') {
+                    actions = `<button class="btn btn-xs btn-green" onclick="reviewMarketingRequest('${safeId}','approved')">Approve</button><button class="btn btn-xs btn-red" onclick="reviewMarketingRequest('${safeId}','rejected')">Reject</button>`;
+                } else if (r.request_status === 'approved') {
+                    actions = `<button class="btn btn-xs btn-green" onclick="releaseMarketingContacts('${safeId}')">Release Contacts</button><button class="btn btn-xs btn-outline" onclick="reviewMarketingRequest('${safeId}','approved')">Override</button>`;
+                }
+                return `<tr><td><span class="highlight">${marketingEscapeHtml(r.affiliate_name || 'Affiliate')}</span><br><small>${marketingEscapeHtml(r.affiliate_contact || '')}</small></td><td>${marketingEscapeHtml(r.affiliate_code || '')}</td><td>${Number(r.requested_quantity) || 0}</td><td>${r.approved_quantity ?? '—'}</td><td><span class="status-badge ${statusClass}">${marketingEscapeHtml(r.request_status || '')}</span></td><td>${marketingEscapeHtml(when)}</td><td>${actions}</td></tr>`;
             }).join('');
-            el.innerHTML = '<div class="table-responsive"><table class="table"><thead><tr><th>Affiliate</th><th>Code</th><th>Requested</th><th>Approved</th><th>Status</th><th>Requested At</th><th>Actions</th></tr></thead><tbody>'+rows+'</tbody></table></div><p style="font-size:11px;color:var(--text-secondary);margin-top:10px">Approval records permission to release a batch. Contact numbers are not released until the Distributor allocation connection is completed.</p>';
+            el.innerHTML = '<div class="table-responsive"><table class="table"><thead><tr><th>Affiliate</th><th>Code</th><th>Requested</th><th>Approved</th><th>Status</th><th>Requested At</th><th>Actions</th></tr></thead><tbody>' + rows + '</tbody></table></div><p style="font-size:11px;color:var(--text-secondary);margin-top:10px">Approved requests can be released from this screen. Released contacts are reserved to the affiliate.</p>';
         }
 
         async function releaseMarketingContacts(requestId) {
