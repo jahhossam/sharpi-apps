@@ -6020,8 +6020,9 @@ function getFirstTouchMarketingLinkCode() {
         const params = new URLSearchParams(window.location.search);
         const incomingCode = (params.get('ml') || '').trim().toLowerCase();
         const savedCode = localStorage.getItem('sharpi_first_touch_link');
-        const savedRef = localStorage.getItem('sharpi_referrer');
-        if (!savedCode && !savedRef && /^[a-f0-9]{16}$/.test(incomingCode)) {
+        // Keep marketing-link attribution independent from affiliate referral.
+        // This records the first tracked campaign/link without overwriting referrer.
+        if (!savedCode && /^[a-f0-9]{16}$/.test(incomingCode)) {
             localStorage.setItem('sharpi_first_touch_link', incomingCode);
             return incomingCode;
         }
