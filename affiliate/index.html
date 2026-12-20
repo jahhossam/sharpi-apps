@@ -5071,6 +5071,7 @@ Thank you! 🦈`;
         // RENDER DASHBOARD - CLEAN VERSION (NO SPLIT/INTERNAL LOGIC)
         // ============================================================
         let marketingContactStatusLoaded = false;
+        let marketingContactRequests = [];
         let marketingContactRequestBusy = false;
         async function callMarketingContacts(action, payload = {}) {
             const token = localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN) || '';
@@ -5105,12 +5106,25 @@ Thank you! 🦈`;
                 }
                 const history = document.getElementById('marketingContactHistory');
                 const requests = status.requests || [];
+                marketingContactRequests = requests;
                 history.innerHTML = requests.length ? '<strong>Recent requests</strong><div style="display:grid;gap:6px;margin-top:6px;">' + requests.map(r =>
-                    '<div style="display:flex;justify-content:space-between;gap:8px;padding:7px 9px;border-radius:8px;background:var(--bg-input);"><span>' + Number(r.requested_quantity) + ' requested' + (r.approved_quantity ? ' · ' + Number(r.approved_quantity) + ' approved' : '') + '</span><span>' + escapeHtml(r.status) + '</span></div>'
+                    '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 9px;border-radius:8px;background:var(--bg-input);"><span>' + Number(r.requested_quantity) + ' requested' + (r.approved_quantity ? ' · ' + Number(r.approved_quantity) + ' approved' : '') + '</span><span>' + escapeHtml(r.status) + (r.status === 'released' && r.contacts?.length ? ' · <button type="button" onclick="copyMarketingContactBatch(\\'' + escapeHtml(r.id) + '\\')" style="border:0;border-radius:7px;padding:5px 8px;background:#25D366;color:#fff;font-weight:700;">Copy contacts</button>' : '') + '</span></div>'
                 ).join('') + '</div>' : 'No contact requests yet.';
                 marketingContactStatusLoaded = true;
             } catch (error) {
                 console.warn('Marketing contact status unavailable:', error.message);
+            }
+        }
+
+        async function copyMarketingContactBatch(requestId) {
+            const request = marketingContactRequests.find(r => r.id === requestId);
+            const numbers = (request?.contacts || []).map(c => String(c.number || '').trim()).filter(Boolean);
+            if (!numbers.length) { showToast('No released contacts found.', 'error'); return; }
+            try {
+                await navigator.clipboard.writeText(numbers.join('\\n'));
+                showToast(numbers.length + ' contacts copied.', 'success');
+            } catch (error) {
+                showToast('Clipboard access unavailable. Open the app over HTTPS and try again.', 'error');
             }
         }
 
