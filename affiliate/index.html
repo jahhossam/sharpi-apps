@@ -3089,6 +3089,12 @@
                     </button>
                 </div>
 
+                <div id="affiliateWithdrawalStatus" style="display:none;margin:14px 0;padding:16px;border:1px solid var(--border-gold);border-radius:16px;background:var(--bg-input)">
+                    <div style="font-weight:800;font-size:14px;margin-bottom:6px">⏳ Withdrawal processing</div>
+                    <div id="affiliateWithdrawalStatusText" style="font-size:12px;color:var(--text-secondary)">Your request is being processed.</div>
+                    <div id="affiliateWithdrawalTimer" style="font-size:22px;font-weight:800;color:var(--text-gold);margin-top:8px;font-variant-numeric:tabular-nums">00:00:00</div>
+                </div>
+                <div id="affiliateWithdrawalHistory" style="margin:12px 0"></div>
                 <div class="link-section">
                     <div style="font-size:12px;font-weight:600;color:var(--text-primary);margin-bottom:4px;">Your Affiliate Link</div>
                     <div class="link-box"><span class="link-text" id="affiliateLinkDisplay">Loading...</span><button class="copy-btn" id="copyLinkBtn" onclick="copyAffiliateLink()">Copy</button></div>
@@ -3206,12 +3212,6 @@
                     <div class="footer-divider"></div>
                     <div class="footer-mission">Building the future of affiliate marketing in East Africa. Join us and grow together.</div>
                 </div>
-                <div id="affiliateWithdrawalStatus" style="display:none;margin:14px 0;padding:16px;border:1px solid var(--border-gold);border-radius:16px;background:var(--bg-input)">
-                    <div style="font-weight:800;font-size:14px;margin-bottom:6px">⏳ Withdrawal processing</div>
-                    <div id="affiliateWithdrawalStatusText" style="font-size:12px;color:var(--text-secondary)">Your request is being processed.</div>
-                    <div id="affiliateWithdrawalTimer" style="font-size:22px;font-weight:800;color:var(--text-gold);margin-top:8px;font-variant-numeric:tabular-nums">00:00:00</div>
-                </div>
-                <div id="affiliateWithdrawalHistory" style="margin:12px 0"></div>
 
             </div>
 
@@ -5165,7 +5165,7 @@
                 return;
             }
             loadMarketingContactAccess();
-            loadAffiliateWithdrawals();
+            await loadAffiliateWithdrawals();
 
             console.log('📊 Rendering dashboard for:', currentAffiliate.code);
 
