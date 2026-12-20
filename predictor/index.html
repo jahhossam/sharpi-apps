@@ -11833,7 +11833,7 @@ function closePaymentAwaitingAndScrollToPackages() {
       if(!data || !data.id) return;
       activeAnnouncement=data;
       const version=data.updated_at || '';
-      if(localStorage.getItem('sharpi_announcement_dismissed_'+data.id+'_'+version)==='1') return;
+      try{if(localStorage.getItem('sharpi_announcement_dismissed_'+data.id+'_'+version)==='1') return;}catch(storageError){}
       document.getElementById('sharpiAnnouncementTitle').textContent=data.title || '';
       document.getElementById('sharpiAnnouncementMessage').textContent=data.message || '';
       const action=document.getElementById('sharpiAnnouncementAction');
