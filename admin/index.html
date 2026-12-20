@@ -2008,17 +2008,17 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
             const target=document.getElementById('withdrawalQueueList');
             if(target)target.innerHTML='<div class="loading">Loading withdrawal requests...</div>';
             try{const result=await supabaseClient.rpc('admin_list_withdrawal_requests');if(result.error)throw result.error;withdrawalQueueRows=Array.isArray(result.data)?result.data:[];renderWithdrawalQueue();}
-            catch(error){if(target)target.innerHTML='<div class="empty-state">Could not load withdrawals: '+escapeHtml(error.message||'Unknown error')+'</div>';}
+            catch(error){if(target)target.innerHTML='<div class="empty-state">Could not load withdrawals: '+marketingEscapeHtml(error.message||'Unknown error')+'</div>';}
         }
         function renderWithdrawalQueue(){
             const target=document.getElementById('withdrawalQueueList'),badge=document.getElementById('withdrawalQueueBadge');
             const pending=withdrawalQueueRows.filter(r=>r.status==='pending');if(badge)badge.textContent=String(pending.length);if(!target)return;
             if(!withdrawalQueueRows.length){target.innerHTML='<div class="empty-state">No withdrawal requests yet.</div>';return;}
             target.innerHTML=withdrawalQueueRows.map(function(r){
-                const keys=Array.isArray(r.payment_keys)?r.payment_keys:[],keyHtml=keys.map(k=>'<div style="font-family:monospace;font-size:11px;padding:4px 0;overflow-wrap:anywhere">'+escapeHtml(k)+'</div>').join('');
+                const keys=Array.isArray(r.payment_keys)?r.payment_keys:[],keyHtml=keys.map(k=>'<div style="font-family:monospace;font-size:11px;padding:4px 0;overflow-wrap:anywhere">'+marketingEscapeHtml(k)+'</div>').join('');
                 const isPending=r.status==='pending';
-                const action=isPending?'<div style="margin-top:12px"><button class="btn btn-gold btn-sm" onclick="markWithdrawalPaid(\''+escapeHtml(r.id)+'\')">Mark as paid</button></div>':'<div style="font-size:11px;color:var(--text-secondary);margin-top:8px">Paid '+escapeHtml(r.paid_at?new Date(r.paid_at).toLocaleString():'')+'</div>';
-                return '<div class="quick-action-card" style="display:block;margin-bottom:12px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><div class="qa-name">'+escapeHtml(r.affiliate_name||'Affiliate')+' · '+escapeHtml(r.affiliate_code||'')+'</div><div class="qa-detail">'+(r.withdrawal_type==='sales'?'Sales withdrawal':'Referral withdrawal')+' · '+keys.length+' payment key(s)</div></div><div style="font-size:18px;font-weight:800">'+Number(r.amount||0).toLocaleString()+' UGX</div></div><div style="margin-top:10px;font-size:12px;line-height:1.8"><strong>Network:</strong> '+escapeHtml(r.network)+'<br><strong>Recipient phone:</strong> '+escapeHtml(r.recipient_phone)+'<br><strong>Registered name:</strong> '+escapeHtml(r.recipient_name)+'<br><strong>Affiliate contact:</strong> '+escapeHtml(r.affiliate_contact||'')+'<br><strong>Submitted:</strong> '+escapeHtml(new Date(r.requested_at).toLocaleString())+'<br><strong>Status:</strong> '+(isPending?'<span style="color:var(--text-gold)">PENDING</span>':'<span style="color:var(--text-green)">PAID</span>')+'</div><details style="margin-top:9px"><summary style="cursor:pointer;font-size:12px">Show payment keys ('+keys.length+')</summary>'+keyHtml+'</details>'+action+'</div>';
+                const action=isPending?'<div style="margin-top:12px"><button class="btn btn-gold btn-sm" onclick="markWithdrawalPaid(\''+marketingEscapeHtml(r.id)+'\')">Mark as paid</button></div>':'<div style="font-size:11px;color:var(--text-secondary);margin-top:8px">Paid '+marketingEscapeHtml(r.paid_at?new Date(r.paid_at).toLocaleString():'')+'</div>';
+                return '<div class="quick-action-card" style="display:block;margin-bottom:12px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><div class="qa-name">'+marketingEscapeHtml(r.affiliate_name||'Affiliate')+' · '+marketingEscapeHtml(r.affiliate_code||'')+'</div><div class="qa-detail">'+(r.withdrawal_type==='sales'?'Sales withdrawal':'Referral withdrawal')+' · '+keys.length+' payment key(s)</div></div><div style="font-size:18px;font-weight:800">'+Number(r.amount||0).toLocaleString()+' UGX</div></div><div style="margin-top:10px;font-size:12px;line-height:1.8"><strong>Network:</strong> '+marketingEscapeHtml(r.network)+'<br><strong>Recipient phone:</strong> '+marketingEscapeHtml(r.recipient_phone)+'<br><strong>Registered name:</strong> '+marketingEscapeHtml(r.recipient_name)+'<br><strong>Affiliate contact:</strong> '+marketingEscapeHtml(r.affiliate_contact||'')+'<br><strong>Submitted:</strong> '+marketingEscapeHtml(new Date(r.requested_at).toLocaleString())+'<br><strong>Status:</strong> '+(isPending?'<span style="color:var(--text-gold)">PENDING</span>':'<span style="color:var(--text-green)">PAID</span>')+'</div><details style="margin-top:9px"><summary style="cursor:pointer;font-size:12px">Show payment keys ('+keys.length+')</summary>'+keyHtml+'</details>'+action+'</div>';
             }).join('');
         }
         async function markWithdrawalPaid(id){
@@ -4158,6 +4158,7 @@ function normalizeWhatsAppDestination(value) {
         // LOAD AFFILIATES (ORIGINAL - PRESERVED)
         // ============================================================
         async function loadAffiliates() {
+            const list = document.getElementById('affiliatesList');
             try {
                 const { data, error } = await supabaseClient
                     .from('affiliates')
@@ -4165,16 +4166,27 @@ function normalizeWhatsAppDestination(value) {
                     .order('created_at', { ascending: false });
                 if (error) throw error;
                 allAffiliates = data || [];
-                await loadMarketingProfiles();
-                await loadAffiliatePerformanceScores();
-                renderAffiliates(allAffiliates);
-                if (Array.isArray(allSales)) renderSales(allSales);
-                if (Array.isArray(allQuickActions)) renderQuickActions(allQuickActions);
             } catch (e) {
-                console.error('❌ Affiliates error:', e);
-                document.getElementById('affiliatesList').innerHTML =
-                    `<div class="empty-state"><div class="icon">❌</div>Error loading affiliates</div>`;
+                console.error('❌ Base affiliates query failed:', e);
+                if (list) list.innerHTML =
+                    `<div class="empty-state"><div class="icon">❌</div>Could not load affiliates: ${marketingEscapeHtml(e.message || 'Please retry.')}</div>`;
+                return;
             }
+
+            // Render core affiliate records independently. Optional marketing
+            // metadata must never prevent the main affiliate list from appearing.
+            renderAffiliates(allAffiliates);
+            if (Array.isArray(allSales)) renderSales(allSales);
+            if (Array.isArray(allQuickActions)) renderQuickActions(allQuickActions);
+
+            try {
+                await loadMarketingProfiles();
+            } catch (e) {
+                console.error('Marketing profile enrichment unavailable:', e);
+                marketingProfilesByCode = {};
+            }
+            await loadAffiliatePerformanceScores();
+            renderAffiliates(allAffiliates);
         }
 
         let marketingContactRequests = [];
