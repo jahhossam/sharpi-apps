@@ -4552,7 +4552,7 @@ function normalizeWhatsAppDestination(value) {
                 if (affiliateSelect) {
                     affiliateSelect.innerHTML = '<option value="">Choose affiliate</option>' +
                         allAffiliates.map(a => '<option value="' + marketingEscapeHtml(a.code) + '">' +
-                            marketingEscapeHtml(a.name || a.code) + ' (' + marketingEscapeHtml(a.code) + ')</option>').join('');
+                            affiliateTierSymbol(a.code)+' '+marketingEscapeHtml(a.name || a.code) + ' (' + marketingEscapeHtml(a.code) + ')</option>').join('');
                     if (selectedAffiliate) affiliateSelect.value = selectedAffiliate;
                 }
                 const batchSelect = document.getElementById('campaignBatch');
@@ -4833,6 +4833,10 @@ function normalizeWhatsAppDestination(value) {
         function affiliateTierName(code){
             const row=affiliatePerformanceScoresByCode[String(code||'')]||{};
             return String(row.official_tier||'unrated').toLowerCase();
+        }
+        function affiliateTierSymbol(code){
+            const map={unrated:'⚪',bronze:'🟢',silver:'🔵',gold:'🟣',elite:'🟡'};
+            return map[affiliateTierName(code)]||'⚪';
         }
         function affiliateTierDotHtml(code){
             const tier=affiliateTierName(code),allowed=['unrated','bronze','silver','gold','elite'];
