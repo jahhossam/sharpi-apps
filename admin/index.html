@@ -1511,12 +1511,7 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
                         <button class="btn btn-outline btn-sm" onclick="loadMarketingRequests()">↻ Refresh</button>
                     </div>
                 </div>
-                <div class="quick-action-card" style="align-items:center">
-                    <div class="qa-info"><div class="qa-name">Free Contact Access</div><div class="qa-detail">When enabled, new requests from certified affiliates are automatically approved.</div></div>
-                    <label style="display:flex;gap:8px;align-items:center;color:var(--text-primary);font-size:12px">
-                        <input id="freeContactAccessToggle" type="checkbox" onchange="setFreeContactAccess(this.checked)"> Enable
-                    </label>
-                </div>
+                <p style="font-size:12px;color:var(--text-secondary);margin-bottom:14px">Review requests here. Free Contact Access is configured separately for each affiliate in the Affiliates tab.</p>
                 <div id="marketingRequestsList"><div class="loading">Loading contact requests...</div></div>
             </div>
 
@@ -3986,15 +3981,9 @@ function normalizeWhatsAppDestination(value) {
         let marketingContactRequests = [];
         async function loadMarketingRequests() {
             try {
-                const [requestsResult, freeResult] = await Promise.all([
-                    supabaseClient.rpc('admin_marketing_list_contact_requests'),
-                    supabaseClient.rpc('admin_marketing_get_free_contact_access')
-                ]);
+                const requestsResult = await supabaseClient.rpc('admin_marketing_list_contact_requests');
                 if (requestsResult.error) throw requestsResult.error;
-                if (freeResult.error) throw freeResult.error;
                 marketingContactRequests = requestsResult.data || [];
-                const toggle = document.getElementById('freeContactAccessToggle');
-                if (toggle) toggle.checked = freeResult.data === true;
                 const badge = document.getElementById('marketingRequestBadge');
                 if (badge) badge.textContent = marketingContactRequests.filter(r => r.request_status === 'pending').length;
                 renderMarketingRequests();
@@ -4024,9 +4013,13 @@ function normalizeWhatsAppDestination(value) {
                 if (r.request_status === 'pending') {
                     actions = `<button class="btn btn-xs btn-green" onclick="reviewMarketingRequest('${safeId}','approved')">Approve</button><button class="btn btn-xs btn-red" onclick="reviewMarketingRequest('${safeId}','rejected')">Reject</button>`;
                 } else if (r.request_status === 'approved') {
-                    actions = `<button class="btn btn-xs btn-green" onclick="releaseMarketingContacts('${safeId}')">Release Contacts</button><button class="btn btn-xs btn-outline" onclick="reviewMarketingRequest('${safeId}','approved')">Override</button>`;
+                    actions = `<button class="btn btn-xs btn-green" onclick="releaseMarketingContacts('${safeId}')">Release Contacts</button><button class="btn btn-xs btn-outline" onclick="reviewMarketingRequest('${safeId}','approved')">Override</button><button class="btn btn-xs btn-red" onclick="revokeMarketingRequest('${safeId}')">Revoke</button>`;
+                } else if (r.request_status === 'pending') {
+                    actions = `<button class="btn btn-xs btn-red" onclick="revokeMarketingRequest('${safeId}')">Revoke</button>`;
                 }
-                return `<tr><td><span class="highlight">${marketingEscapeHtml(r.affiliate_name || 'Affiliate')}</span><br><small>${marketingEscapeHtml(r.affiliate_contact || '')}</small></td><td>${marketingEscapeHtml(r.affiliate_code || '')}</td><td>${Number(r.requested_quantity) || 0}</td><td>${r.approved_quantity ?? '—'}</td><td><span class="status-badge ${statusClass}">${marketingEscapeHtml(r.request_status || '')}</span></td><td>${marketingEscapeHtml(when)}</td><td>${actions}</td></tr>`;
+                const safePhone = encodeURIComponent(String(r.affiliate_contact || ''));
+                const whatsapp = r.affiliate_contact ? `<button class="btn btn-xs btn-whatsapp" onclick="openWhatsApp(decodeURIComponent('${safePhone}'),'')">WhatsApp</button>` : '';
+                return `<tr><td><span class="highlight">${marketingEscapeHtml(r.affiliate_name || 'Affiliate')}</span><br><small>${marketingEscapeHtml(r.affiliate_contact || '')}</small></td><td>${marketingEscapeHtml(r.affiliate_code || '')}</td><td>${Number(r.requested_quantity) || 0}</td><td>${r.approved_quantity ?? '—'}</td><td><span class="status-badge ${statusClass}">${marketingEscapeHtml(r.request_status || '')}</span></td><td>${marketingEscapeHtml(when)}</td><td>${whatsapp} ${actions}</td></tr>`;
             }).join('');
             el.innerHTML = '<div class="table-responsive"><table class="table"><thead><tr><th>Affiliate</th><th>Code</th><th>Requested</th><th>Approved</th><th>Status</th><th>Requested At</th><th>Actions</th></tr></thead><tbody>' + rows + '</tbody></table></div><p style="font-size:11px;color:var(--text-secondary);margin-top:10px">Approved requests can be released from this screen. Released contacts are reserved to the affiliate.</p>';
         }
@@ -4052,16 +4045,33 @@ function normalizeWhatsAppDestination(value) {
             }
         }
 
-        async function setFreeContactAccess(enabled) {
+        async function setAffiliateFreeContactAccess(code, enabled) {
             try {
-                const { error } = await supabaseClient.rpc('admin_marketing_set_free_contact_access', { p_enabled: enabled });
+                const { error } = await supabaseClient.rpc('admin_marketing_set_affiliate_free_access', {
+                    p_affiliate_code: code, p_enabled: enabled
+                });
                 if (error) throw error;
-                showToast(enabled ? 'Free Contact Access enabled.' : 'Free Contact Access disabled.', 'success');
+                showToast('Free Contact Access ' + (enabled ? 'enabled' : 'disabled') + ' for ' + code + '.', 'success');
+                await loadMarketingProfiles();
+                renderAffiliates(allAffiliates);
+            } catch (error) {
+                showToast(error.message || 'Could not update this affiliate setting.', 'error');
+                await loadAffiliates();
+            }
+        }
+
+        async function revokeMarketingRequest(requestId) {
+            const note = prompt('Reason for revoking this unreleased request (optional):') || '';
+            if (!confirm('Revoke this request? The affiliate will be able to request another batch.')) return;
+            try {
+                const { error } = await supabaseClient.rpc('admin_marketing_revoke_contact_request', {
+                    p_request_id: requestId, p_admin_note: note
+                });
+                if (error) throw error;
+                showToast('Request revoked. The affiliate may request again.', 'success');
                 await loadMarketingRequests();
             } catch (error) {
-                const toggle = document.getElementById('freeContactAccessToggle');
-                if (toggle) toggle.checked = !enabled;
-                showToast(error.message || 'Could not update Free Contact Access.', 'error');
+                showToast(error.message || 'Could not revoke request.', 'error');
             }
         }
 
@@ -4188,6 +4198,10 @@ function normalizeWhatsAppDestination(value) {
                             <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px;">
                                 <button class="btn btn-xs ${isCertified ? 'btn-outline' : 'btn-green'}" onclick="setAffiliateCertification(decodeURIComponent('${safeCode}'), ${!isCertified})">${isCertified ? 'Revoke cert' : 'Certify'}</button>
                                 <button class="btn btn-xs ${isBanned ? 'btn-green' : 'btn-red'}" onclick="setAffiliateBan(decodeURIComponent('${safeCode}'), ${!isBanned})">${isBanned ? 'Unban' : (banExpired ? 'Clear expired ban' : 'Ban')}</button>
+                                <label style="display:flex;align-items:center;gap:5px;font-size:10px;color:var(--text-secondary);">
+                                    <input type="checkbox" ${marketing.free_contact_access === true ? 'checked' : ''} onchange="setAffiliateFreeContactAccess(decodeURIComponent('${safeCode}'),this.checked)">
+                                    Free contacts
+                                </label>
                             </div>
                             ${isBanned && marketing.banned_until ? '<small style="display:block;margin-top:4px;color:var(--text-secondary);">Until ' + new Date(marketing.banned_until).toLocaleString() + '</small>' : ''}
                             ${marketing.ban_reason ? '<small style="display:block;color:var(--text-secondary);">' + String(marketing.ban_reason).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])) + '</small>' : ''}
