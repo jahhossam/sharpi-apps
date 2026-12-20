@@ -3344,8 +3344,10 @@
         // ============================================================
         const SUPABASE_URL = 'https://wkdewqwqhopbwygsfdav.supabase.co';
         const SUPABASE_KEY = 'sb_publishable_5QGobPerm0Bw973REoEvXg_Cs6n70lZ';
+        const AFFILIATE_AUTH_URL = SUPABASE_URL + '/functions/v1/affiliate-auth';
         const STORAGE_KEYS = {
             AFFILIATE: 'sharpiAffiliate',
+            AUTH_TOKEN: 'sharpiAffiliateAuthToken',
             THEME: 'theme',
             TUTORIAL_SHOWN: 'sharpi_tutorial_shown'
         };
@@ -3534,8 +3536,27 @@
         // ============================================================
         // SAVE/LOAD AFFILIATE
         // ============================================================
+        async function callAffiliateAuth(action, payload = {}, token = null) {
+            const headers = { 'Content-Type': 'application/json', 'apikey': SUPABASE_KEY };
+            if (token) headers.Authorization = 'Bearer ' + token;
+            const response = await fetch(AFFILIATE_AUTH_URL, {
+                method: 'POST',
+                headers,
+                body: JSON.stringify({ action, ...payload })
+            });
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok || !result.success) {
+                throw new Error(result.message || 'Authentication service unavailable.');
+            }
+            return result;
+        }
+
         function saveAffiliateData() {
-            if (currentAffiliate) localStorage.setItem(STORAGE_KEYS.AFFILIATE, JSON.stringify(currentAffiliate));
+            if (!currentAffiliate) return;
+            const safeProfile = { ...currentAffiliate };
+            delete safeProfile.pin;
+            delete safeProfile.token;
+            localStorage.setItem(STORAGE_KEYS.AFFILIATE, JSON.stringify(safeProfile));
         }
 
         function loadAffiliateData() {
@@ -3543,7 +3564,11 @@
                 const saved = localStorage.getItem(STORAGE_KEYS.AFFILIATE);
                 if (saved) {
                     currentAffiliate = JSON.parse(saved);
-                    return true;
+                    if (currentAffiliate) {
+                        delete currentAffiliate.pin;
+                        delete currentAffiliate.token;
+                        return true;
+                    }
                 }
             } catch (e) {}
             return false;
@@ -3566,80 +3591,26 @@
         // ============================================================
         async function registerAffiliate(name, username, contact, platform, pin, referredBy) {
             const canonicalContact = buildAffiliateContact(contact);
-            if (!name || !username || !canonicalContact || !pin || pin.length !== 4 || !/^\d{4}$/.test(pin)) {
-                return { success: false, message: 'Enter exactly 9 digits after +2567. PIN must be 4 digits.' };
+            if (!name || !username || !canonicalContact || !/^\d{4}$/.test(String(pin || ''))) {
+                return { success: false, message: 'Enter your name, username, valid WhatsApp number and 4-digit PIN.' };
             }
-            contact = canonicalContact;
             if (!username.startsWith('@')) username = '@' + username;
-
-            const existing = JSON.parse(localStorage.getItem(STORAGE_KEYS.AFFILIATE) || 'null');
-            if (existing && existing.contact === contact) {
-                return { success: false, message: 'This number is already registered.' };
+            const code = generateAffiliateCode(name, canonicalContact);
+            let avatarUrl = '';
+            if (profileImageFile) avatarUrl = await uploadProfileImage(code) || '';
+            try {
+                const result = await callAffiliateAuth('register', {
+                    name, username, contact: canonicalContact, platform, pin,
+                    code, avatar_url: avatarUrl, referred_by: referredBy || ''
+                });
+                currentAffiliate = result.affiliate;
+                localStorage.setItem(STORAGE_KEYS.AUTH_TOKEN, result.session_token);
+                saveAffiliateData();
+                resetLoginAttempts();
+                return { success: true, affiliate: currentAffiliate };
+            } catch (error) {
+                return { success: false, message: error.message || 'Registration failed. Please try again.' };
             }
-
-            const code = generateAffiliateCode(name, contact);
-            currentAffiliate = {
-                name,
-                username,
-                contact,
-                platform,
-                pin,
-                code,
-                avatar_url: '',
-                createdAt: new Date().toISOString(),
-                referred_by: referredBy || null,
-                referral_count: 0,
-                referral_earnings: 0,
-                invite_link_unlocked: false
-            };
-
-            if (profileImageFile) {
-                const url = await uploadProfileImage(code);
-                if (url) currentAffiliate.avatar_url = url;
-            }
-
-            saveAffiliateData();
-
-            if (supabaseClient) {
-                try {
-                    const { error } = await supabaseClient.from('affiliates').insert([{
-                        name,
-                        username,
-                        contact,
-                        platform,
-                        pin,
-                        code,
-                        avatar_url: currentAffiliate.avatar_url,
-                        active: true,
-                        created_at: new Date().toISOString(),
-                        referred_by: referredBy || null,
-                        referral_count: 0,
-                        referral_earnings: 0,
-                        invite_link_unlocked: false
-                    }]);
-
-                    if (error) console.error('❌ Supabase insert error:', error);
-
-                    if (referredBy) {
-                        const { error: refError } = await supabaseClient
-                            .from('affiliate_referrals')
-                            .insert([{
-                                parent_code: referredBy,
-                                child_code: code,
-                                child_name: name,
-                                child_username: username,
-                                created_at: new Date().toISOString(),
-                                status: 'active'
-                            }]);
-
-                        if (refError) console.error('❌ Referral insert error:', refError);
-                    }
-                } catch (e) {
-                    console.error('❌ Supabase error:', e);
-                }
-            }
-
-            return { success: true, affiliate: currentAffiliate };
         }
 
         // ============================================================
@@ -3648,137 +3619,29 @@
         async function loginAffiliate(contact, pin) {
             const cleanContact = buildAffiliateContact(contact);
             if (!cleanContact) return { success: false, message: 'Enter exactly 9 digits after +2567.' };
-            const loginDigits = getAffiliatePhoneDigits(cleanContact);
-
-            console.log('🔍 Login attempt for contact:', cleanContact);
-
+            if (!/^\d{4}$/.test(String(pin || ''))) return { success: false, message: 'Please enter a 4-digit PIN.' };
             const lockStatus = isLoginLocked();
             if (lockStatus.locked) {
+                return { success: false, message: `⚠️ Suspicious activity detected. Please wait ${lockStatus.remainingMinutes} minutes before trying again.`, locked: true, remainingMinutes: lockStatus.remainingMinutes };
+            }
+            try {
+                const result = await callAffiliateAuth('login', { contact: cleanContact, pin });
+                currentAffiliate = result.affiliate;
+                localStorage.setItem(STORAGE_KEYS.AUTH_TOKEN, result.session_token);
+                saveAffiliateData();
+                resetLoginAttempts();
+                return { success: true, affiliate: currentAffiliate };
+            } catch (error) {
+                recordLoginAttempt();
+                const attempts = getLoginAttempts();
+                const remaining = LOGIN_LIMIT.maxAttempts - attempts.count;
                 return {
                     success: false,
-                    message: `⚠️ Suspicious activity detected. Please wait ${lockStatus.remainingMinutes} minutes before trying again.`,
-                    locked: true,
-                    remainingMinutes: lockStatus.remainingMinutes
+                    message: error.message || `Incorrect number or PIN. ${remaining} attempts remaining.`,
+                    attemptsLeft: remaining,
+                    locked: !!error.locked
                 };
             }
-
-            if (!cleanContact) return { success: false, message: 'Enter your WhatsApp number.' };
-            if (!pin || pin.length !== 4 || !/^\d{4}$/.test(pin)) {
-                return { success: false, message: 'Please enter a 4-digit PIN.' };
-            }
-
-            const existing = JSON.parse(localStorage.getItem(STORAGE_KEYS.AFFILIATE) || 'null');
-            if (existing) {
-                const existingContactDigits = getAffiliatePhoneDigits(existing.contact);
-                if (existingContactDigits === loginDigits) {
-                    if (existing.pin !== pin) {
-                        recordLoginAttempt();
-                        const attempts = getLoginAttempts();
-                        const remaining = LOGIN_LIMIT.maxAttempts - attempts.count;
-                        return {
-                            success: false,
-                            message: `Incorrect PIN. ${remaining} attempts remaining.`,
-                            attemptsLeft: remaining
-                        };
-                    }
-                    resetLoginAttempts();
-                    currentAffiliate = existing;
-                    saveAffiliateData();
-                    return { success: true, affiliate: currentAffiliate };
-                }
-            }
-
-            if (supabaseClient) {
-                try {
-                    let { data, error } = await supabaseClient
-                        .from('affiliates')
-                        .select('*')
-                        .eq('contact', cleanContact)
-                        .maybeSingle();
-
-                    if (!data) {
-                        let variants = [];
-                        if (cleanContact.startsWith('0')) {
-                            variants.push('256' + cleanContact.slice(1));
-                        }
-                        if (cleanContact.startsWith('256')) {
-                            variants.push('0' + cleanContact.slice(3));
-                        }
-                        if (!cleanContact.startsWith('0') && !cleanContact.startsWith('256')) {
-                            variants.push('0' + cleanContact);
-                            variants.push('256' + cleanContact);
-                        }
-                        variants.push(contact);
-
-                        for (const variant of variants) {
-                            if (variant && variant !== cleanContact && variant !== contact) {
-                                const { data: variantData, error: variantError } = await supabaseClient
-                                    .from('affiliates')
-                                    .select('*')
-                                    .eq('contact', variant)
-                                    .maybeSingle();
-                                if (variantData && !variantError) {
-                                    data = variantData;
-                                    error = null;
-                                    break;
-                                }
-                            }
-                        }
-                    }
-
-                    if (!data) {
-                        const { data: allData, error: allError } = await supabaseClient
-                            .from('affiliates')
-                            .select('*');
-
-                        if (!allError && allData && allData.length > 0) {
-                            for (const record of allData) {
-                                const recordContactDigits = getAffiliatePhoneDigits(record.contact);
-                                if (recordContactDigits === loginDigits) {
-                                    data = record;
-                                    error = null;
-                                    break;
-                                }
-                            }
-                        }
-                    }
-
-                    if (data && !error) {
-                        if (data.pin !== pin) {
-                            recordLoginAttempt();
-                            const attempts = getLoginAttempts();
-                            const remaining = LOGIN_LIMIT.maxAttempts - attempts.count;
-                            return {
-                                success: false,
-                                message: `Incorrect PIN. ${remaining} attempts remaining.`,
-                                attemptsLeft: remaining
-                            };
-                        }
-                        resetLoginAttempts();
-                        currentAffiliate = data;
-                        saveAffiliateData();
-                        return { success: true, affiliate: currentAffiliate };
-                    }
-                } catch (e) {
-                    console.error('❌ Supabase login error:', e);
-                }
-            }
-
-            recordLoginAttempt();
-            const attempts = getLoginAttempts();
-            if (attempts.count >= LOGIN_LIMIT.maxAttempts) {
-                return {
-                    success: false,
-                    message: `⚠️ We have detected suspicious activity. Your account has been temporarily locked for ${LOGIN_LIMIT.cooldownMinutes} minutes.`,
-                    locked: true
-                };
-            }
-            const remaining = LOGIN_LIMIT.maxAttempts - attempts.count;
-            return {
-                success: false,
-                message: `No account found with this number. ${remaining} attempts remaining.`,
-                attemptsLeft: remaining
-            };
         }
 
         // ============================================================
@@ -3872,6 +3735,9 @@
         // LOGOUT
         // ============================================================
         function logoutAffiliate() {
+            const authToken = localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN);
+            if (authToken) callAffiliateAuth('logout', {}, authToken).catch(() => {});
+            localStorage.removeItem(STORAGE_KEYS.AUTH_TOKEN);
             currentAffiliate = null;
             affForwarded = [];
             affPaid = [];
@@ -5748,7 +5614,26 @@ Thank you! 🦈`;
                 }
             }, 4000);
 
-            const hasSession = loadAffiliateData();
+            let hasSession = loadAffiliateData();
+            if (hasSession && currentAffiliate) {
+                const savedAuthToken = localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN);
+                if (savedAuthToken) {
+                    try {
+                        const verifiedSession = await callAffiliateAuth('session', {}, savedAuthToken);
+                        currentAffiliate = verifiedSession.affiliate;
+                        saveAffiliateData();
+                    } catch (sessionError) {
+                        localStorage.removeItem(STORAGE_KEYS.AUTH_TOKEN);
+                        localStorage.removeItem(STORAGE_KEYS.AFFILIATE);
+                        currentAffiliate = null;
+                        hasSession = false;
+                    }
+                } else {
+                    localStorage.removeItem(STORAGE_KEYS.AFFILIATE);
+                    currentAffiliate = null;
+                    hasSession = false;
+                }
+            }
             if (hasSession && currentAffiliate) {
                 console.log('🔄 Session found for:', currentAffiliate.code);
 
