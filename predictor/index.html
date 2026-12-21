@@ -3535,6 +3535,7 @@ text-align: center;
          <label class="sharpi-payment-label" for="sharpiPaymentPhone">Enter the airtel number you are using to Pay</label>
          <input id="sharpiPaymentPhone" class="sharpi-payment-phone" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="10" placeholder="07XXXXXXXX" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,10);updateAirtelPaymentReadiness()">
          <button id="sharpiConfirmPaymentNumber" type="button" class="sharpi-payment-confirm" onclick="confirmAirtelPaymentNumber()">Confirm number</button>
+         <div id="sharpiNumberConfirmationWarning" role="alert" aria-live="polite" style="display:none;margin-top:6px;color:#ef3038;font-size:12px;font-weight:800;text-align:center;">Confirm that this is the number sending.</div>
          <div id="sharpiPaymentReadyMessage" class="sharpi-payment-ready">Enter your number, confirm it, then start the USSD payment.</div>
          <button id="sharpiOpenUSSD" type="button" class="sharpi-payment-start" onclick="openAirtelUSSD()">Press to start USSD</button>
          <div class="sharpi-payment-instruction">In the USSD menu, paste merchant code <strong>7331103</strong>, enter the amount and your Airtel Money PIN.</div>
@@ -11616,6 +11617,8 @@ function updateAirtelPaymentReadiness(){
   if(_sharpiPaymentRequestReady&&phone&&phone.value.trim()!==_sharpiConfirmedPhone){
     _sharpiPaymentRequestReady=false;_sharpiPreparedRequestId=null;
   }
+  const warning=document.getElementById('sharpiNumberConfirmationWarning');
+  if(warning&&_sharpiPaymentRequestReady&&phone&&phone.value.trim()===_sharpiConfirmedPhone)warning.style.display='none';
   const requestReady=_sharpiPaymentRequestReady&&validPhone&&phone.value.trim()===_sharpiConfirmedPhone;
   if(button){
     button.disabled=false;
@@ -11713,6 +11716,7 @@ async function confirmAirtelPaymentNumber(){
     _sharpiPreparedRequestId=requestId;
     _sharpiConfirmedPhone=phone;
     _sharpiPaymentRequestReady=true;
+    const confirmationWarning=document.getElementById('sharpiNumberConfirmationWarning');if(confirmationWarning)confirmationWarning.style.display='none';
     window._sharpiActivePaymentRequestId=requestId;
     try{localStorage.setItem('sharpi_active_payment_request_'+currentUser.id,requestId);}catch(e){}
     listenForAdminDispatch(currentUser.id);
@@ -11745,8 +11749,10 @@ function openAirtelUSSD(){
   const validPhone=/^07[0-9]{8}$/.test(phoneValue);
   const numberConfirmed=_sharpiPaymentRequestReady&&validPhone&&phoneValue===_sharpiConfirmedPhone;
   const readyText=document.getElementById('sharpiPaymentReadyMessage');
+  const confirmationWarning=document.getElementById('sharpiNumberConfirmationWarning');
 
   if(!validPhone||!numberConfirmed){
+    if(confirmationWarning)confirmationWarning.style.display=validPhone&&!numberConfirmed?'block':'none';
     let message;
     if(!validPhone){
       message='Missing step: enter a valid 10-digit Airtel number beginning with 07.';
@@ -11764,6 +11770,7 @@ function openAirtelUSSD(){
     return;
   }
 
+  if(confirmationWarning)confirmationWarning.style.display='none';
   // Keep the tel: navigation synchronous so Android opens the real dialer.
   window.location.href='tel:*185*9%23';
   copyTask.then(copied=>{
