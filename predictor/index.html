@@ -8546,32 +8546,6 @@ console.log('✅ Aviator overlay patch installed!');
 
   </style>
   
-  <!-- WhatsApp support button -->
-  <a href="#" onclick="return openSharedWhatsApp(event)" id="whatsappFloatBtn" class="whatsapp-float show" aria-label="Talk to Us on WhatsApp" target="_blank" rel="noopener noreferrer">
-    <svg viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
-    <span>Talk to Us</span>
-  </a>
-  
-  <script>
-    (function() {
-      'use strict';
-  
-      const floatBtn = document.getElementById('whatsappFloatBtn');
-      function updateButtonLabel() {
-        const activePage = document.querySelector('.page.active');
-        const showLabel = activePage && (
-          activePage.id === 'pageLanding' || activePage.id === 'pagePurchase'
-        );
-        floatBtn.classList.toggle('with-label', Boolean(showLabel));
-      }
-
-      updateButtonLabel();
-
-      const pageObserver = new MutationObserver(updateButtonLabel);
-      document.querySelectorAll('.page').forEach(function(page) {
-        pageObserver.observe(page, { attributes: true, attributeFilter: ['class'] });
-      });
-    })();
     // ============================================================
      // WHATSAPP NOTIFICATION ON PAYMENTS PAGE
      // ============================================================
@@ -12573,5 +12547,61 @@ function closePaymentAwaitingAndScrollToPackages() {
  overlay.dataset.sharpiBackdropBound='1';
  overlay.addEventListener('click',function(event){if(event.target===overlay)closeMiniMenu();});
  document.addEventListener('keydown',function(event){if(event.key==='Escape')closeMiniMenu();});
+})();
+</script>
+
+
+<style id="sharpi-start-button-viewport-fix">
+/* Keep Start anchored to the device viewport, above the fixed page-option bar. */
+#floatingBtn{
+  position:fixed!important;
+  right:max(14px,env(safe-area-inset-right))!important;
+  bottom:calc(82px + env(safe-area-inset-bottom))!important;
+  left:auto!important;top:auto!important;
+  width:min(260px,calc(100vw - 28px))!important;
+  max-width:260px!important;
+  margin:0!important;
+  z-index:1002!important;
+  pointer-events:auto!important;
+  transition:opacity .22s ease,transform .22s ease!important;
+}
+#floatingBtn button{
+  display:block!important;width:100%!important;max-width:none!important;
+  min-height:48px!important;margin:0!important;
+}
+@media(min-width:760px){
+  #floatingBtn{right:24px!important;bottom:78px!important;width:min(280px,calc(100vw - 48px))!important}
+}
+@media(prefers-reduced-motion:reduce){#floatingBtn{transition:none!important}}
+/* The duplicate floating WhatsApp control is retired; dashboard header support remains. */
+#whatsappFloatBtn{display:none!important;visibility:hidden!important;pointer-events:none!important}
+</style>
+<script id="sharpi-start-button-viewport-controller">
+(function(){
+  'use strict';
+  const start=document.getElementById('floatingBtn');
+  const root=document.getElementById('root');
+  if(!start||!root)return;
+
+  // A transformed page creates a containing block for fixed descendants.
+  // Moving Start directly under body makes its position viewport-relative.
+  if(start.parentElement!==document.body)document.body.appendChild(start);
+
+  function syncStartVisibility(){
+    const active=document.querySelector('#root>.page.active');
+    const shouldShow=!!active&&(active.id==='pageLanding'||active.id==='pageDashboard');
+    start.style.display=shouldShow?'block':'none';
+    start.style.visibility=shouldShow?'visible':'hidden';
+    start.style.pointerEvents=shouldShow?'auto':'none';
+    if(shouldShow)start.classList.add('visible');
+    else start.classList.remove('visible');
+  }
+
+  syncStartVisibility();
+  const observer=new MutationObserver(syncStartVisibility);
+  root.querySelectorAll('.page').forEach(page=>{
+    observer.observe(page,{attributes:true,attributeFilter:['class']});
+  });
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncStartVisibility();});
 })();
 </script>
