@@ -4371,12 +4371,12 @@
 
             const forwardedTotal = affForwarded.reduce((sum, s) => sum + (s.amount || 0), 0);
             const paidTotal = affPaid.reduce((sum, s) => sum + (s.amount || 0), 0);
-            const totalEarned = forwardedTotal + paidTotal + manualPendingTotal + manualPaidTotal;
             const totalSales = affForwarded.length + affPaid.length;
 
             const referralTotal = referralData.pendingEarnings || 0;
             const manualPendingTotal = (manualAwards || []).filter(a => a.status === 'forwarded').reduce((sum,a) => sum + Number(a.amount || 0),0);
             const manualPaidTotal = (manualAwards || []).filter(a => a.status === 'paid').reduce((sum,a) => sum + Number(a.amount || 0),0);
+            const totalEarned = forwardedTotal + paidTotal + manualPendingTotal + manualPaidTotal;
             const balance = forwardedTotal + referralTotal + manualPendingTotal;
 
             const salesData = getSalesKeys();
