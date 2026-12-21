@@ -4069,6 +4069,7 @@
         let affiliateAnnouncements=[];
         async function loadAffiliateAnnouncements(){
             loadAffiliatePrivateGroupLink();
+            if(new URLSearchParams(window.location.search).get('open')==='notifications')setTimeout(()=>{const panel=document.getElementById('affiliateNotificationsPanel');if(panel&&panel.style.display==='none')toggleAffiliateNotifications();},700);
             const token=localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN)||'';
             const panel=document.getElementById('affiliateAnnouncementsPanel'),list=document.getElementById('affiliateAnnouncementsList');
             if(!token||!supabaseClient)return;
