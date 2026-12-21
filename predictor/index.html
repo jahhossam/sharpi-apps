@@ -3364,80 +3364,46 @@ text-align: center;
    <!-- ============================================================
         PAYMENT SECTION WITH HOW TO PAY BUTTON
         ============================================================ -->
-   <div style="margin-top:15px; position: relative; z-index: 1;">
-   
-     <div style="background:#fff;color:#111;border-radius:14px;padding:16px;margin:0 0 14px;box-shadow:0 5px 18px rgba(0,0,0,.18);">
-       <div style="font-size:13px;color:#666;font-weight:700;margin-bottom:5px;">AIRTEL MERCHANT ID</div>
-       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
-         <code id="merchantCodeDisplay" style="font-size:27px;font-weight:900;letter-spacing:2px;color:#111;">7331103</code>
-         <button class="copy-btn" onclick="copyMerchantCode()" style="background:#ef1c25;color:#fff;border:0;border-radius:8px;padding:10px 16px;font-weight:800;">Copy</button>
+   <div id="sharpiPaymentPanel" style="margin-top:15px;position:relative;z-index:1;">
+     <div style="background:#fff;color:#171717;border-radius:15px;padding:18px 16px;margin-bottom:12px;box-shadow:0 5px 18px rgba(0,0,0,.18);">
+       <div style="display:flex;align-items:center;gap:11px;margin-bottom:12px;">
+         <svg width="42" height="42" viewBox="0 0 48 48" aria-label="Airtel Money" role="img"><circle cx="24" cy="24" r="22" fill="#ef1c25"/><path d="M15 33 24 12l9 21h-5l-4-10-4 10z" fill="#fff"/><circle cx="24" cy="36" r="2.2" fill="#fff"/></svg>
+         <div><div style="font-size:18px;font-weight:900;">Airtel Merchant Payment</div><div style="font-size:12px;color:#666;">Pay securely to Sharpipay</div></div>
        </div>
+       <div style="font-size:13px;line-height:1.55;color:#444;">Make sure you have the amount you are paying available in your Airtel Money account. Use the same Airtel number you enter during the payment setup.</div>
      </div>
-
-     <div style="background:#fff;color:#171717;border-radius:14px;padding:17px 16px;margin-bottom:14px;box-shadow:0 5px 18px rgba(0,0,0,.18);">
-       <div style="font-size:18px;font-weight:900;margin-bottom:12px;">How to unlock the App</div>
-       <ol style="padding-left:22px;margin:0;display:grid;gap:9px;font-size:13px;line-height:1.45;">
-         <li>Choose a package (15,000 UGX for 20 days or 20,000 UGX for 40 days).</li>
-         <li>Deposit the amount to your Airtel account or your partner's account.</li>
-         <li>Open the Predictor app and create an account.</li>
-         <li>Enter the exact number you are using to pay in the Sender Number space below.</li>
-         <li>Tap <b>Pay Now</b> to initiate payment.</li>
-         <li>Dial <b>*185*9#</b>, enter the merchant ID and complete the payment.</li>
-         <li>Confirm sending to <b>Sharpipay</b>.</li>
-         <li>Return to the Predictor app and tap <b>Unlock App</b>.</li>
-         <li>The app unlocks automatically when your payment is received and verified.</li>
-       </ol>
-       <div style="margin-top:12px;padding:10px;border-radius:9px;background:#fff4d6;color:#6f4b00;font-size:12px;font-weight:700;">Important: Do not forget to enter the number you are using to send, in the Sender Number space below.</div>
-     </div>
-
-     <label for="paymentRef" style="display:block;color:#fff;font-size:14px;font-weight:800;margin:12px 0 5px;">Sender Number</label>
-     <div style="color:#aaa;font-size:12px;margin-bottom:7px;">Enter the 10-digit number you are using to send the money.</div>
-     <input type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="10" pattern="07[0-9]{8}" id="paymentRef" placeholder="07XXXXXXXX" aria-label="Sender Number" style="width:100%;padding:15px 13px;background:#fff;border:2px solid rgba(255,215,0,.35);border-radius:10px;color:#111;margin-bottom:12px;outline:none;font-size:18px;letter-spacing:1px;font-weight:700;" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,10)" />
-
-     <div style="margin:0 0 7px;">
-       <button type="button" onclick="launchAirtelMerchantDialer()" style="width:100%;min-height:54px;padding:10px 16px;border:0;border-radius:12px;background:#ef1c25;color:#fff;font-size:17px;font-weight:900;cursor:pointer;box-shadow:0 4px 16px rgba(239,28,37,.25);">
-         <span style="display:block;">Pay Now</span>
-         <span style="display:block;font-size:10px;font-weight:600;opacity:.9;margin-top:2px;">with airtel merchant</span>
-       </button>
-     </div>
-
-     <button type="button" onclick="openUnlockConfirmation()" id="paymentButton" style="width:100%;min-height:54px;padding:13px 18px;display:flex;align-items:center;justify-content:center;gap:9px;background:#ffd400;color:#111;border:2px solid #111;border-radius:12px;font-weight:900;cursor:pointer;font-size:17px;box-shadow:0 4px 18px rgba(255,212,0,.22);">
-       <span>Unlock App</span>
-       <span id="paymentAmountDisplay" style="display:none;" aria-hidden="true">15,000</span>
+     <button id="sharpiPayNowButton" type="button" onclick="launchAirtelMerchantDialer()" style="width:100%;min-height:64px;padding:12px 16px;border:0;border-radius:13px;background:#ef1c25;color:#fff;font-size:18px;font-weight:950;cursor:pointer;box-shadow:0 5px 18px rgba(239,28,37,.28);">
+       <span style="display:block;">Pay Now with Airtel</span>
+       <span id="sharpiPayNowSummary" style="display:block;font-size:12px;font-weight:700;opacity:.92;margin-top:4px;">15,000 UGX · 20 days</span>
      </button>
-
-     <div id="unlockConfirmOverlay" style="display:none;position:fixed;inset:0;width:100vw;height:100dvh;z-index:2147483000;background:rgba(0,0,0,.78);padding:18px;box-sizing:border-box;align-items:center;justify-content:center;">
-       <div role="dialog" aria-modal="true" aria-labelledby="unlockConfirmTitle" style="width:100%;max-width:360px;max-height:calc(100dvh - 36px);overflow-y:auto;box-sizing:border-box;background:#fff;color:#111;border-radius:18px;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.45);margin:auto;">
-         <div style="font-size:19px;font-weight:900;line-height:1.3;margin-bottom:9px;text-align:center;" id="unlockConfirmTitle">Have you finished making your payment?</div>
-         <div style="font-size:13px;color:#555;margin-bottom:17px;text-align:center;">Select an option to continue.</div>
-         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;">
-           <button type="button" onclick="closeUnlockConfirmation();verifyPayment();" style="min-height:50px;padding:12px 10px;border:0;border-radius:10px;background:#ffd400;color:#111;font-weight:900;font-size:16px;display:flex;align-items:center;justify-content:center;gap:7px;">
-             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>Yes
-           </button>
-           <button type="button" onclick="closeUnlockConfirmation()" style="min-height:50px;padding:12px 10px;border:0;border-radius:10px;background:#171717;color:#fff;font-weight:800;font-size:16px;display:flex;align-items:center;justify-content:center;gap:7px;">
-             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>No
-           </button>
+     <div id="paymentLoading" style="display:none;text-align:center;padding:14px 0;color:#fff;font-size:12px;">Preparing your payment…</div>
+     <div id="paymentStatus" style="margin-top:8px;font-size:12px;color:#aaa;text-align:center;"></div>
+     <div id="sharpiAccessCodePanel" style="margin-top:16px;padding:12px;border:1px solid rgba(255,255,255,.13);border-radius:11px;background:rgba(255,255,255,.035);">
+       <div style="font-size:12px;font-weight:800;color:#ddd;margin-bottom:7px;">Have an Admin access code?</div>
+       <div style="display:flex;gap:7px;"><input id="sharpiManualAccessCode" type="text" autocomplete="one-time-code" placeholder="Enter one-time access code" style="min-width:0;flex:1;padding:11px;border-radius:8px;border:1px solid #aaa;font-size:13px;text-transform:uppercase;"><button type="button" onclick="redeemPredictorManualAccessCode()" style="padding:10px 13px;border:0;border-radius:8px;background:#ffd400;color:#111;font-weight:900;">Apply</button></div>
+     </div>
+     <div id="sharpiAirtelUSSDInstructions" style="display:none;position:fixed;inset:0;z-index:2147483646;background:#fff;color:#111;overflow-y:auto;padding:22px 18px 30px;box-sizing:border-box;">
+       <div style="width:100%;max-width:440px;margin:0 auto;">
+         <div style="font-size:20px;font-weight:950;margin-bottom:16px;">Airtel Money Payment</div>
+         <div style="font-size:14px;font-weight:800;margin-bottom:8px;">Copy this ⤵ merchant Code</div>
+         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid #e5e5e5;border-radius:11px;padding:13px;margin-bottom:16px;background:#fafafa;">
+           <strong id="sharpiMerchantCodeText" style="font-size:27px;letter-spacing:2px;">7331103</strong>
+           <button id="sharpiCopyMerchantCode" type="button" onclick="copyMerchantCode()" style="border:0;border-radius:8px;background:#ef1c25;color:#fff;padding:10px 14px;font-weight:900;">Copy</button>
          </div>
-         <button type="button" onclick="launchAirtelMerchantDialer()" style="width:100%;min-height:48px;padding:12px;border:0;border-radius:10px;background:#ef1c25;color:#fff;font-weight:900;font-size:15px;margin-bottom:10px;display:flex;align-items:center;justify-content:center;gap:9px;">
-           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.4 19.4 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7l.4 2.8a2 2 0 0 1-.6 1.7L7.6 9.5a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 1.7-.6l2.8.4a2 2 0 0 1 1.6 1.9z"/></svg>Pay Now
+         <div style="font-size:14px;line-height:1.55;margin-bottom:15px;">Make sure you have the amount you are paying on your Airtel Money account.</div>
+         <label for="sharpiPaymentPhone" style="display:block;font-size:14px;font-weight:850;margin-bottom:7px;">Enter here the number you are using to pay</label>
+         <input id="sharpiPaymentPhone" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="10" placeholder="07XXXXXXXX" style="width:100%;box-sizing:border-box;padding:15px 13px;border:1.5px solid #bbb;border-radius:10px;font-size:19px;letter-spacing:1px;font-weight:800;margin-bottom:9px;" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,10);updateAirtelPaymentReadiness()">
+         <button id="sharpiConfirmPaymentNumber" type="button" onclick="confirmAirtelPaymentNumber()" style="width:100%;padding:13px;border:0;border-radius:10px;background:#111;color:#fff;font-weight:900;font-size:15px;margin-bottom:12px;">Confirm number</button>
+         <div id="sharpiPaymentReadyMessage" style="font-size:12px;color:#666;line-height:1.5;margin:0 0 14px;">Enter your number and confirm it. Copy the merchant code to prepare payment matching.</div>
+         <button id="sharpiOpenUSSD" type="button" onclick="openAirtelUSSD()" disabled style="width:100%;padding:15px;border:0;border-radius:11px;background:#ddd;color:#888;font-size:16px;font-weight:950;cursor:not-allowed;margin-bottom:12px;">
+           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;margin-right:7px;"><path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M7 7h2m3 0h2m3 0h1M7 11h2m3 0h2m3 0h1M7 15h2m3 0h2m3 0h1M7 19h10"/></svg>
+           Press here to run USSD · 📞 Send
          </button>
-         <button type="button" onclick="openPaymentHelpWhatsApp()" style="width:100%;min-height:48px;padding:12px;border:0;border-radius:10px;background:#16a34a;color:#fff;font-weight:900;font-size:15px;display:flex;align-items:center;justify-content:center;gap:9px;">
-           <svg width="21" height="21" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path fill="currentColor" d="M20.5 3.5A11.8 11.8 0 0 0 12.1 0C5.6 0 .3 5.3.3 11.8c0 2.1.6 4.1 1.6 5.9L.2 24l6.5-1.7a11.8 11.8 0 0 0 5.4 1.3h.1c6.5 0 11.8-5.3 11.8-11.8 0-3.1-1.2-6.1-3.5-8.3ZM12.2 21.6h-.1a9.8 9.8 0 0 1-5-1.4l-.4-.2-3.9 1 1-3.8-.3-.4a9.8 9.8 0 1 1 18.4-4.9 9.7 9.7 0 0 1-9.7 9.7Zm5.4-7.3c-.3-.1-1.6-.8-1.9-.9-.2-.1-.4-.1-.6.1l-.9 1.1c-.2.2-.3.2-.6.1a8 8 0 0 1-2.3-1.4 8.7 8.7 0 0 1-1.6-2c-.2-.3 0-.4.1-.6l.4-.5c.1-.2.2-.3.3-.5.1-.2 0-.4 0-.5l-.9-2.1c-.2-.5-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.3s1 2.7 1.1 2.9c.1.2 2 3.1 4.8 4.3.7.3 1.2.5 1.6.6.7.2 1.3.2 1.8.1.6-.1 1.6-.7 1.8-1.3.2-.6.2-1.1.2-1.3-.1-.1-.3-.2-.6-.3Z"/></svg>Talk to us
-         </button>
+         <div style="font-size:13px;line-height:1.55;color:#333;margin-bottom:18px;">Paste the merchant code, enter the amount, and enter your PIN to confirm 👍</div>
+         <div style="font-size:9px;color:#c7c7c7;text-align:right;">_Powered by_ : <a href="https://t.me/emergencycocks" target="_blank" rel="noopener noreferrer" style="color:#c7c7c7;text-decoration:none;">Automatic merchant payment verification ⤵️ (click here to get yours)</a></div>
+         <button type="button" onclick="closeAirtelUSSDInstructions()" style="margin-top:20px;border:0;background:transparent;color:#777;font-size:12px;text-decoration:underline;padding:8px 0;">Close</button>
        </div>
      </div>
-   
-     <!-- LOADING SCREEN -->
-     <div id="paymentLoading" style="display:none; text-align:center; padding:20px 0;">
-       <div style="display:inline-block; width:30px; height:30px; border:3px solid rgba(255,255,255,0.1); border-top-color:#f59e0b; border-radius:50%; animation:spin 0.8s linear infinite;"></div>
-       <style>@keyframes spin{to{transform:rotate(360deg)}}</style>
-       <p style="color:#f59e0b; margin-top:10px; font-size:14px; font-weight:600;">⏳ Processing...</p>
-       <p style="color:#888; font-size:12px;">This takes 1-2 minutes. Auto-unlock when ready.</p>
-     </div>
-     <div id="paymentStatus" style="margin-top:8px; font-size:12px; color:#888;"></div>
-   </div>
-   
-   <div style="margin-top:10px; text-align:center; font-size:11px; color:#666;"></div>
    </div>
    <!-- ============================================================
         END PAYMENT SECTION
@@ -7617,6 +7583,8 @@ if (currentUser && currentUser.verified) {
       if (label) label.textContent = PACKAGES[packageKey].days + ' days — ' + PACKAGES[packageKey].price.toLocaleString() + ' UGX';
       if (amountDisplay) amountDisplay.textContent = PACKAGES[packageKey].price.toLocaleString();
       if (howToPayAmount) howToPayAmount.textContent = PACKAGES[packageKey].price.toLocaleString() + ' UGX';
+      const paySummary = document.getElementById('sharpiPayNowSummary');
+      if (paySummary) paySummary.textContent = PACKAGES[packageKey].price.toLocaleString() + ' UGX · ' + PACKAGES[packageKey].days + ' days';
     }
 // ============================================================
 // CONNECTION WARNING SYSTEM
@@ -11476,174 +11444,214 @@ async function recordSaleAfterVerification(user, token, promoCode) {
 // ============================================================
 let _sharpiPreparingPayment = false;
 
-async function launchAirtelMerchantDialer() {
-  if (_sharpiPreparingPayment) return;
+let _sharpiMerchantCopied=false;
+let _sharpiPaymentRequestReady=false;
+let _sharpiPreparedRequestId=null;
 
-  const field = document.getElementById('paymentRef');
-  const senderNumber = field ? field.value.trim() : '';
-  if (!currentUser) {
-    showToast('Please create an account first.', 'error');
-    return;
-  }
-  if (currentUser.verified) {
-    showToast('Your account is already verified.', 'success');
-    goToDashboard();
-    return;
-  }
-  if (!(await checkPredictorUserAccess())) return;
-  if (!/^07[0-9]{8}$/.test(senderNumber)) {
-    showToast('Enter your Airtel sender number first (10 digits beginning with 07).', 'error');
-    if (field) field.focus();
-    return;
-  }
-  if (!supabaseClient) {
-    showToast('Payment system unavailable. Please try again.', 'error');
-    return;
-  }
+function launchAirtelMerchantDialer(){
+  if(!currentUser){showToast('Create your Predictor account first.','error');return;}
+  if(currentUser.verified){goToDashboard();return;}
+  _sharpiMerchantCopied=false;
+  _sharpiPaymentRequestReady=false;
+  _sharpiPreparedRequestId=null;
+  const phone=document.getElementById('sharpiPaymentPhone');
+  if(phone)phone.value='';
+  const ready=document.getElementById('sharpiPaymentReadyMessage');
+  if(ready)ready.textContent='Enter your number and confirm it. Copy the merchant code to prepare payment matching.';
+  const overlay=document.getElementById('sharpiAirtelUSSDInstructions');
+  if(overlay)overlay.style.display='block';
+  updateAirtelPaymentReadiness();
+}
 
-  const selected = PACKAGES[selectedPackage];
-  if (!selected) {
-    showToast('Please select an available package.', 'error');
-    return;
-  }
+function closeAirtelUSSDInstructions(){
+  const overlay=document.getElementById('sharpiAirtelUSSDInstructions');
+  if(overlay)overlay.style.display='none';
+}
 
-  _sharpiPreparingPayment = true;
-  const payButtons = document.querySelectorAll('button[onclick="launchAirtelMerchantDialer()"]');
-  payButtons.forEach(button => { button.disabled = true; button.dataset.originalText = button.innerHTML; });
-  const statusEl = document.getElementById('paymentStatus');
-  if (statusEl) {
-    statusEl.style.display = 'block';
-    statusEl.style.color = '#f5c842';
-    statusEl.textContent = 'Saving your payment request securely…';
-  }
-
-  try {
-    let requestId = getActivePaymentRequestId();
-    let requestReady = false;
-
-    // A repeat tap for the same package and number reuses the pending row.
-    if (requestId) {
-      const { data: existing, error: lookupError } = await supabaseClient
-        .from('payment_requests')
-        .select('id, user_id, user_whatsapp, package, amount, ref, status')
-        .eq('id', requestId)
-        .eq('user_whatsapp', currentUser.whatsapp)
-        .eq('user_email', currentUser.email)
-        .maybeSingle();
-
-      if (lookupError) throw lookupError;
-      if (existing &&
-          existing.ref === senderNumber &&
-          existing.package === selected.id &&
-          Number(existing.amount) === Number(selected.price)) {
-        if (existing.status !== 'pending') {
-          showToast('This payment has already been received or is being processed. Do not pay again. Return and tap Unlock App.', 'warning');
-          if (statusEl) {
-            statusEl.style.display = 'block';
-            statusEl.style.color = '#f5c842';
-            statusEl.textContent = 'Payment request already submitted. Do not pay again; tap Unlock App to continue.';
-          }
-          return;
-        }
-        requestReady = true;
-      } else if (existing) {
-        showToast('You already have a different payment request in progress. Complete or contact support about that request first.', 'warning');
-        return;
-      }
+async function copyMerchantCode(){
+  const code='7331103';
+  try{
+    if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(code);
+    else{
+      const area=document.createElement('textarea');area.value=code;area.style.position='fixed';area.style.opacity='0';
+      document.body.appendChild(area);area.select();const ok=document.execCommand('copy');area.remove();
+      if(!ok)throw new Error('Copy was blocked by this browser.');
     }
+    _sharpiMerchantCopied=true;
+    const button=document.getElementById('sharpiCopyMerchantCode');
+    if(button)button.textContent='✓ Copied';
+    updateAirtelPaymentReadiness();
+    showToast('Merchant code copied.','success');
+  }catch(error){showToast('Please copy merchant code 7331103 manually.','error');}
+}
 
-    if (!requestReady) {
-      const promoCode = typeof detectAffiliatePromoCode === 'function' ? detectAffiliatePromoCode() : null;
-      const userString = generateUserString();
-      if (!userString) throw new Error('Could not prepare your payment details. Please try again.');
-
-      const paymentData = {
-        user_id: currentUser.id,
-        user_name: currentUser.name,
-        user_email: currentUser.email || null,
-        user_whatsapp: currentUser.whatsapp,
-        package: selected.id,
-        package_name: selected.name,
-        amount: selected.price,
-        ref: senderNumber,
-        promo_code: promoCode || null,
-        marketing_link_code: getFirstTouchMarketingLinkCode(),
-        user_string: userString,
-        status: 'pending',
-        created_at: new Date().toISOString()
-      };
-
-      window._sharpiUnlockAuthorization = null;
-      stopTokenRecoveryPolling();
-      const { data, error } = await supabaseClient
-        .from('payment_requests')
-        .insert([paymentData])
-        .select('id');
-
-      if (error) throw error;
-      const savedRequest = Array.isArray(data) ? data[0] : data;
-      if (!savedRequest || !savedRequest.id) {
-        throw new Error('The payment request was saved but no tracking ID was returned. Please contact support before paying.');
-      }
-
-      requestId = String(savedRequest.id);
-      window._sharpiActivePaymentRequestId = requestId;
-      try {
-        localStorage.setItem('sharpi_active_payment_request_' + currentUser.id, requestId);
-      } catch (storageError) {
-        console.warn('Could not persist active payment request ID:', storageError);
-      }
-    } else {
-      window._sharpiActivePaymentRequestId = String(requestId);
-    }
-
-    if (dispatchChannel) {
-      try { supabaseClient.removeChannel(dispatchChannel); } catch (e) {}
-      dispatchChannel = null;
-      isListening = false;
-    }
-    listenForAdminDispatch(currentUser.id);
-
-    if (statusEl) {
-      statusEl.style.color = '#00cc44';
-      statusEl.textContent = 'Payment request saved. Opening Airtel…';
-    }
-    showToast('Payment request saved. Complete your Airtel payment now.', 'success');
-
-    const merchantCode = '7331103';
-    try {
-      if (navigator.clipboard && window.isSecureContext) {
-        navigator.clipboard.writeText(merchantCode).catch(() => {});
-      } else {
-        const temp = document.createElement('textarea');
-        temp.value = merchantCode;
-        temp.style.position = 'fixed';
-        temp.style.opacity = '0';
-        document.body.appendChild(temp);
-        temp.select();
-        document.execCommand('copy');
-        temp.remove();
-      }
-    } catch (e) {}
-
-    // Show bilingual instructions after the request is saved; user opens USSD from the CTA.
-    showAirtelUSSDInstructions(merchantCode);
-  } catch (error) {
-    console.error('Could not prepare Airtel payment:', error);
-    showToast('Could not save payment request: ' + (error.message || 'Please try again.'), 'error');
-    if (statusEl) {
-      statusEl.style.display = 'block';
-      statusEl.style.color = '#ff7777';
-      statusEl.textContent = 'Payment request was not saved. Please try Pay Now again.';
-    }
-  } finally {
-    _sharpiPreparingPayment = false;
-    payButtons.forEach(button => {
-      button.disabled = false;
-      if (button.dataset.originalText) button.innerHTML = button.dataset.originalText;
-    });
+function updateAirtelPaymentReadiness(){
+  const button=document.getElementById('sharpiOpenUSSD');
+  const readyText=document.getElementById('sharpiPaymentReadyMessage');
+  const phone=document.getElementById('sharpiPaymentPhone');
+  const validPhone=!!phone&&/^07[0-9]{8}$/.test(phone.value.trim());
+  const ready=_sharpiMerchantCopied&&_sharpiPaymentRequestReady&&validPhone;
+  if(button){
+    button.disabled=!ready;
+    button.style.background=ready?'#ef1c25':'#dedede';
+    button.style.color=ready?'#fff':'#888';
+    button.style.cursor=ready?'pointer':'not-allowed';
+    button.style.boxShadow=ready?'0 4px 15px rgba(239,28,37,.25)':'none';
+  }
+  if(readyText&&ready){
+    readyText.style.color='#16803d';
+    readyText.textContent='Ready. Payment matching is standing by for this number. After paying, return here; your account will unlock automatically when the payment is matched.';
+  }else if(readyText){
+    readyText.style.color='#666';
+    if(!validPhone)readyText.textContent='Enter a valid 10-digit Airtel number beginning with 07, then confirm it.';
+    else if(!_sharpiMerchantCopied)readyText.textContent='Copy merchant code 7331103 to enable the USSD button.';
+    else readyText.textContent='Confirm your number to start automatic payment matching.';
   }
 }
+
+async function confirmAirtelPaymentNumber(){
+  if(_sharpiPreparingPayment)return;
+  const phoneInput=document.getElementById('sharpiPaymentPhone');
+  const phone=phoneInput?phoneInput.value.trim():'';
+  if(!/^07[0-9]{8}$/.test(phone)){
+    showToast('Enter a valid 10-digit Airtel number beginning with 07.','error');
+    phoneInput?.focus();return;
+  }
+  if(!currentUser){showToast('Create your Predictor account first.','error');return;}
+  if(!(await checkPredictorUserAccess()))return;
+  if(!supabaseClient){showToast('Payment service is unavailable. Check your internet and try again.','error');return;}
+  const selected=PACKAGES[selectedPackage];
+  if(!selected){showToast('Select a package first.','error');return;}
+  _sharpiPreparingPayment=true;
+  const confirmButton=document.getElementById('sharpiConfirmPaymentNumber');
+  if(confirmButton){confirmButton.disabled=true;confirmButton.textContent='Preparing matching…';}
+  try{
+    await syncPredictorAccountRecord();
+    const phoneInternational='256'+phone.slice(1);
+    const promoCode=typeof detectAffiliatePromoCode==='function'?detectAffiliatePromoCode():null;
+    const {data:existingRows,error:lookupError}=await supabaseClient
+      .from('payment_requests')
+      .select('id,status,ref,package,amount,token')
+      .eq('user_id',String(currentUser.id))
+      .eq('user_whatsapp',String(currentUser.whatsapp))
+      .eq('user_email',String(currentUser.email||''))
+      .eq('ref',phone)
+      .eq('package',selected.id)
+      .eq('amount',selected.price)
+      .eq('status','pending')
+      .order('created_at',{ascending:false})
+      .limit(1);
+    if(lookupError)throw lookupError;
+    let requestId=existingRows&&existingRows[0]?String(existingRows[0].id):null;
+    if(!requestId){
+      const paymentData={
+        user_id:String(currentUser.id),user_name:currentUser.name,user_email:currentUser.email||null,
+        user_whatsapp:currentUser.whatsapp,package:selected.id,package_name:selected.name,
+        amount:selected.price,ref:phone,promo_code:promoCode||null,
+        marketing_link_code:getFirstTouchMarketingLinkCode(),user_string:generateUserString(),
+        status:'pending',created_at:new Date().toISOString()
+      };
+      const {data,error}=await supabaseClient.from('payment_requests').insert([paymentData]).select('id').single();
+      if(error)throw error;
+      requestId=String(data.id);
+    }
+    _sharpiPreparedRequestId=requestId;
+    _sharpiPaymentRequestReady=true;
+    window._sharpiActivePaymentRequestId=requestId;
+    try{localStorage.setItem('sharpi_active_payment_request_'+currentUser.id,requestId);}catch(e){}
+    listenForAdminDispatch(currentUser.id);
+    startTokenRecoveryPolling();
+    if(confirmButton)confirmButton.textContent='✓ Number confirmed';
+    const status=document.getElementById('paymentStatus');
+    if(status){status.style.display='block';status.style.color='#9be7b0';status.textContent='Payment matching is active for '+phone+'. You can now open USSD.';}
+    showToast('Number confirmed. Automatic matching is ready.','success');
+    updateAirtelPaymentReadiness();
+  }catch(error){
+    console.error('Could not prepare automatic payment matching:',error);
+    const message=String(error?.message||'');
+    if(message.includes('RATE_LIMITED'))showToast('Your payment request is being prepared. Wait a moment and try again.','warning');
+    else showToast('Could not prepare payment matching: '+(message||'Check your connection and try again.'),'error');
+    if(confirmButton)confirmButton.textContent='Confirm number';
+  }finally{
+    _sharpiPreparingPayment=false;
+    if(confirmButton&&confirmButton.textContent==='Preparing matching…')confirmButton.textContent='Confirm number';
+    updateAirtelPaymentReadiness();
+  }
+}
+
+function openAirtelUSSD(){
+  if(!_sharpiMerchantCopied||!_sharpiPaymentRequestReady){
+    showToast('Copy merchant code and confirm your Airtel number first.','warning');return;
+  }
+  const phone=document.getElementById('sharpiPaymentPhone');
+  if(!phone||!/^07[0-9]{8}$/.test(phone.value.trim())){
+    showToast('Enter and confirm the number you are using to pay.','error');return;
+  }
+  window.location.href='tel:*185*9%23';
+}
+
+async function redeemPredictorManualAccessCode(){
+  const input=document.getElementById('sharpiManualAccessCode');
+  const code=input?input.value.trim().toUpperCase():'';
+  if(!currentUser){showToast('Create your Predictor account first.','error');return;}
+  if(!code){showToast('Enter the access code Admin gave you.','error');return;}
+  try{
+    await syncPredictorAccountRecord();
+    const {data,error}=await supabaseClient.rpc('predictor_redeem_access_code',{
+      p_user_id:String(currentUser.id),p_user_whatsapp:String(currentUser.whatsapp||''),p_code:code
+    });
+    if(error)throw error;
+    if(!data?.ok||!data?.unlocked)throw new Error(data?.message||'Access code could not be applied.');
+    currentUser.verified=true;currentUser.token='MANUAL_ACCESS';
+    const index=appData.users.findIndex(u=>u.id===currentUser.id);if(index>=0)appData.users[index]=currentUser;
+    saveData();if(input)input.value='';
+    closeAirtelUSSDInstructions();showToast('Access granted. Your account is unlocked.','success');goToDashboard();
+  }catch(error){showToast(error.message||'Could not apply access code.','error');}
+}
+
+async function syncPredictorAccountRecord(){
+  if(!currentUser||!supabaseClient)return false;
+  const {error}=await supabaseClient.rpc('predictor_register_account',{
+    p_user_id:String(currentUser.id),p_user_name:String(currentUser.name||'Predictor customer'),
+    p_user_email:String(currentUser.email||''),p_user_whatsapp:String(currentUser.whatsapp||'')
+  });
+  if(error){console.warn('Predictor account sync will retry:',error.message);return false;}
+  return true;
+}
+
+async function syncPredictorAccountAccess(){
+  if(!currentUser||currentUser.verified||!supabaseClient)return false;
+  try{
+    const {data,error}=await supabaseClient.rpc('predictor_get_account_access_status',{
+      p_user_id:String(currentUser.id),p_user_whatsapp:String(currentUser.whatsapp||'')
+    });
+    if(error)throw error;
+    if(data?.unlocked){
+      currentUser.verified=true;currentUser.token=currentUser.token||'SERVER_UNLOCKED';
+      const index=appData.users.findIndex(u=>u.id===currentUser.id);if(index>=0)appData.users[index]=currentUser;
+      saveData();closeAirtelUSSDInstructions();closePaymentAwaitingCard?.();
+      showToast('Payment/access confirmed. Your Predictor account is unlocked.','success');
+      setTimeout(()=>goToDashboard(),500);
+      return true;
+    }
+    if(data?.payment_status==='below_minimum'){
+      const amount=Number(data.payment_amount||0).toLocaleString();
+      const status=document.getElementById('paymentStatus');
+      if(status){status.style.display='block';status.style.color='#f4b860';status.textContent='Payment of '+amount+' UGX was detected, but it is below the current automatic-unlock requirement. Please contact SHARPI support for review.';}
+    }
+  }catch(error){console.warn('Predictor access sync retry:',error.message);}
+  return false;
+}
+
+function startPredictorAccountAccessPolling(){
+  if(window._sharpiAccountAccessPoll)clearInterval(window._sharpiAccountAccessPoll);
+  syncPredictorAccountAccess();
+  window._sharpiAccountAccessPoll=setInterval(()=>{
+    if(!currentUser||currentUser.verified){clearInterval(window._sharpiAccountAccessPoll);window._sharpiAccountAccessPoll=null;return;}
+    syncPredictorAccountRecord();syncPredictorAccountAccess();checkForMissedToken();
+  },5000);
+}
+
 async function enablePredictorPaymentPush(){
   try{
     if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window))throw new Error('This browser does not support device notifications.');
