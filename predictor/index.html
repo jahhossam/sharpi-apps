@@ -3455,6 +3455,15 @@ text-align: center;
       </div>
       
      
+<section id="sharpiCommunityCard" class="panel" style="display:none;margin:0 12px 14px;padding:14px;border:1px solid rgba(37,211,102,.45);border-radius:18px;background:linear-gradient(145deg,rgba(37,211,102,.13),rgba(255,255,255,.045));position:relative;overflow:hidden;">
+<button type="button" onclick="minimizeSharpiCommunityCard()" aria-label="Minimize community invitation" style="position:absolute;right:10px;top:10px;z-index:2;width:34px;height:34px;border:1px solid rgba(255,255,255,.2);border-radius:50%;background:rgba(0,0,0,.45);color:#fff;font-size:19px;cursor:pointer;">×</button>
+<img src="groupimage.png" alt="SHARPI WhatsApp Community" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" style="display:block;width:100%;height:138px;object-fit:cover;border-radius:12px;margin-bottom:13px;">
+<div style="display:none;width:100%;height:138px;align-items:center;justify-content:center;flex-direction:column;gap:8px;border-radius:12px;margin-bottom:13px;background:linear-gradient(135deg,#075e36,#25D366);color:white;font-size:42px;">◉<span style="font-size:13px;font-weight:800;letter-spacing:1px;">SHARPI COMMUNITY</span></div>
+<div style="color:#fff;font-size:18px;font-weight:850;text-align:center;margin-bottom:7px;">Join the SHARPI WhatsApp Community</div>
+<div style="color:rgba(255,255,255,.76);font-size:13px;line-height:1.5;text-align:center;margin:0 5px 14px;">Take this chance to officially join the group that eats in silence.</div>
+<button type="button" onclick="joinSharpiCustomerCommunity()" style="display:block;width:100%;padding:13px 12px;border:0;border-radius:11px;background:#25D366;color:#062b17;font-size:14px;font-weight:900;cursor:pointer;">Join WhatsApp Group</button>
+<div style="margin-top:8px;text-align:center;color:rgba(255,255,255,.48);font-size:10px;">Free community access for every SHARPI account</div>
+</section>
 <!-- ============================================================
      SHARPI SIMPLE PURCHASE PACKAGES
      ============================================================ -->
@@ -9702,38 +9711,61 @@ function handleViewMoreReplies(threadId) {
     showToast('📋 Loading more replies...', 'success');
 }
 
-// SHARPI customer WhatsApp community access.
+// SHARPI customer WhatsApp community invitation.
 let sharpiCustomerGroupUrl = '';
-let sharpiCommunityPromptStarted = false;
 async function loadSharpiCustomerGroupLink() {
-    try { const {data,error}=await supabaseClient.rpc('get_predictor_customer_group_link'); if(error)throw error; sharpiCustomerGroupUrl=String(data?.url||''); renderSharpiCommunityShortcut(); return sharpiCustomerGroupUrl; }
-    catch(error) { console.warn('Customer group link unavailable:',error); return ''; }
+  try {
+    const {data,error}=await supabaseClient.rpc('get_predictor_customer_group_link');
+    if(error) throw error;
+    sharpiCustomerGroupUrl=String(data?.url||'');
+    if(sharpiCustomerGroupUrl && currentUser) showSharpiCommunityCard();
+    return sharpiCustomerGroupUrl;
+  } catch(error) { console.warn('Customer group link unavailable:',error); return ''; }
 }
-function renderSharpiCommunityShortcut() {
-    if(!currentUser || !currentUser.verified || !sharpiCustomerGroupUrl)return;
-    const key='sharpi_customer_group_dismissed_'+String(currentUser.id||'account'), dismissed=localStorage.getItem(key)==='1';
-    let shortcut=document.getElementById('sharpiCustomerGroupShortcut');
-    if(dismissed&&!shortcut){shortcut=document.createElement('button');shortcut.id='sharpiCustomerGroupShortcut';shortcut.type='button';shortcut.textContent='👥';shortcut.title='Open SHARPI WhatsApp community';shortcut.style.cssText='position:fixed;top:14px;left:12px;z-index:2147482000;width:46px;height:46px;border:0;border-radius:50%;background:#25D366;color:#fff;font-size:22px;box-shadow:0 4px 16px #0005;cursor:pointer';shortcut.onclick=()=>window.open(sharpiCustomerGroupUrl,'_blank','noopener');document.body.appendChild(shortcut);}
-    else if(!dismissed&&shortcut)shortcut.remove();
+function showSharpiCommunityCard() {
+  if(!currentUser || !sharpiCustomerGroupUrl) return;
+  const card=document.getElementById('sharpiCommunityCard'); if(!card) return;
+  const key='sharpi_customer_group_dismissed_'+String(currentUser.id||'account');
+  if(localStorage.getItem(key)==='1') { card.style.display='none'; showSharpiCommunityCube(); return; }
+  card.style.display='block'; card.style.position='relative'; card.style.transform=''; card.style.opacity='1'; card.style.transition='';
+  const cube=document.getElementById('sharpiCommunityCube'); if(cube) cube.remove();
 }
-function showSharpiCustomerGroupPrompt() {
-    if(!currentUser||!currentUser.verified||!sharpiCustomerGroupUrl)return;
-    const key='sharpi_customer_group_dismissed_'+String(currentUser.id||'account');
-    if(localStorage.getItem(key)==='1'||document.getElementById('sharpiCustomerGroupPrompt')){renderSharpiCommunityShortcut();return;}
-    const overlay=document.createElement('div');overlay.id='sharpiCustomerGroupPrompt';overlay.style.cssText='position:fixed;inset:0;z-index:2147482500;background:#000b;display:flex;align-items:center;justify-content:center;padding:18px;box-sizing:border-box';
-    overlay.innerHTML='<div style="width:100%;max-width:350px;background:#fff;color:#111;border-radius:18px;padding:23px;text-align:center;box-shadow:0 18px 55px #0008"><div style="font-size:36px;margin-bottom:8px">🟢</div><h3 style="margin:0 0 8px;font-size:19px">Join the SHARPI WhatsApp Community</h3><p style="font-size:13px;line-height:1.5;color:#555;margin:0 0 18px">Get community updates and connect with other SHARPI members.</p><button id="sharpiJoinCustomerGroup" style="width:100%;padding:13px;border:0;border-radius:10px;background:#25D366;color:#fff;font-weight:800;font-size:15px">Join WhatsApp Group</button><button id="sharpiDismissCustomerGroup" style="margin-top:10px;padding:10px;border:0;background:transparent;color:#666;font-weight:700">Maybe later</button></div>';
-    document.body.appendChild(overlay);document.getElementById('sharpiJoinCustomerGroup').onclick=()=>window.open(sharpiCustomerGroupUrl,'_blank','noopener');
-    document.getElementById('sharpiDismissCustomerGroup').onclick=()=>{localStorage.setItem(key,'1');overlay.remove();renderSharpiCommunityShortcut();};
+function showSharpiCommunityCube() {
+  if(!currentUser || !sharpiCustomerGroupUrl || document.getElementById('sharpiCommunityCube')) return;
+  const cube=document.createElement('button'); cube.id='sharpiCommunityCube'; cube.type='button';
+  cube.title='Restore SHARPI WhatsApp community invitation'; cube.textContent='✚';
+  cube.style.cssText='position:fixed;top:16px;left:14px;z-index:2147482000;width:42px;height:42px;border:1px solid #ffffff70;border-radius:9px;background:linear-gradient(145deg,#35e878,#087c42);color:#07351d;font-size:23px;font-weight:900;box-shadow:0 5px 18px #0008;cursor:pointer;image-rendering:pixelated';
+  cube.onclick=restoreSharpiCommunityCard; document.body.appendChild(cube);
+}
+function minimizeSharpiCommunityCard() {
+  const card=document.getElementById('sharpiCommunityCard'); if(!card || card.style.display==='none') return;
+  localStorage.setItem('sharpi_customer_group_dismissed_'+String(currentUser?.id||'account'),'1');
+  const rect=card.getBoundingClientRect();
+  card.style.position='fixed'; card.style.left=rect.left+'px'; card.style.top=rect.top+'px'; card.style.width=rect.width+'px'; card.style.margin='0'; card.style.zIndex='2147481900'; card.style.transformOrigin='top left'; card.style.transition='transform .48s cubic-bezier(.2,.8,.2,1),opacity .48s ease';
+  requestAnimationFrame(()=>{card.style.transform='translate(-'+Math.max(0,rect.left-14)+'px,-'+Math.max(0,rect.top-16)+'px) scale(.08)'; card.style.opacity='.15';});
+  setTimeout(()=>{card.style.display='none';card.style.position='relative';card.style.left='';card.style.top='';card.style.width='';card.style.margin='';card.style.zIndex='';card.style.transform='';card.style.opacity='1';card.style.transition='';showSharpiCommunityCube();},500);
+}
+function restoreSharpiCommunityCard() {
+  localStorage.removeItem('sharpi_customer_group_dismissed_'+String(currentUser?.id||'account'));
+  const cube=document.getElementById('sharpiCommunityCube'); if(cube) cube.remove();
+  const card=document.getElementById('sharpiCommunityCard'); if(!card) return;
+  card.style.display='block'; card.style.opacity='0'; card.style.transform='scale(.08) translate(-40vw,-40vh)'; card.style.transformOrigin='top left'; card.style.transition='transform .48s cubic-bezier(.2,.8,.2,1),opacity .48s ease';
+  requestAnimationFrame(()=>{card.style.transform='scale(1) translate(0,0)';card.style.opacity='1';});
+  setTimeout(()=>{card.style.transform='';card.style.transformOrigin='';card.style.transition='';card.scrollIntoView({behavior:'smooth',block:'center'});},500);
+}
+function joinSharpiCustomerCommunity() {
+  if(!currentUser) { showToast('Create or open your SHARPI account first.','warning'); return; }
+  if(!sharpiCustomerGroupUrl) { loadSharpiCustomerGroupLink().then(url=>url?window.open(url,'_blank','noopener'):showToast('The WhatsApp community link is not available right now.','warning')); return; }
+  window.open(sharpiCustomerGroupUrl,'_blank','noopener');
 }
 function initSharpiCustomerCommunity() {
-    if(sharpiCommunityPromptStarted)return;sharpiCommunityPromptStarted=true;
-    const timer=setInterval(async()=>{if(!currentUser||!currentUser.verified)return;clearInterval(timer);await loadSharpiCustomerGroupLink();if(sharpiCustomerGroupUrl)setTimeout(showSharpiCustomerGroupPrompt,1000);},700);
+  if(window.sharpiCommunityInitStarted) return; window.sharpiCommunityInitStarted=true;
+  const timer=setInterval(async()=>{if(!currentUser)return;clearInterval(timer);const url=await loadSharpiCustomerGroupLink();if(url)showSharpiCommunityCard();},700);
 }
 function handleJoinGroup(platform) {
-    if(!currentUser){showToast('Please login to join groups.','error');return;}
-    if(!currentUser.verified){showToast('You must have an active verified account to join the group.','error');return;}
-    if(platform==='WhatsApp'){if(!sharpiCustomerGroupUrl){loadSharpiCustomerGroupLink().then(url=>url?window.open(url,'_blank','noopener'):showToast('The WhatsApp group link has not been configured yet.','warning'));return;}window.open(sharpiCustomerGroupUrl,'_blank','noopener');return;}
-    showToast('SHARPI currently uses its WhatsApp community group.','');
+  if(!currentUser) { showToast('Please login to join groups.','error'); return; }
+  if(platform==='WhatsApp') { joinSharpiCustomerCommunity(); return; }
+  showToast('SHARPI currently uses its WhatsApp community group.','');
 }
 setTimeout(initSharpiCustomerCommunity,1200);
 // AI LEARNING PROGRESS BAR
