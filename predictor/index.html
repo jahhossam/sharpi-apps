@@ -3638,7 +3638,7 @@ text-align: center;
       </div>
       
       
-           <div id="communicationBanner" style="
+           <div id="communicationBannerPurchase" style="
            padding: 16px 20px;
            margin: 12px 15px;
            text-align: center;
@@ -3707,7 +3707,7 @@ text-align: center;
  
      
       <!-- COMPRESSED FOOTER -->
-      <div id="newFooter" style="padding:14px 16px 18px 16px; border-top:1px solid rgba(255,255,255,0.04); margin:0 12px 10px 12px; text-align:center;">
+      <div id="newFooterPurchase" style="padding:14px 16px 18px 16px; border-top:1px solid rgba(255,255,255,0.04); margin:0 12px 10px 12px; text-align:center;">
         <div style="font-size:18px; font-weight:700; color:#ffffff; letter-spacing:1px; margin-bottom:8px;">
         <span style="color:#ff3333;"></span>
         <span style="font-size:10px; color:rgba(255,255,255,0.15); font-weight:400; letter-spacing:2px; margin-left:8px;">quick links</span>
@@ -3729,8 +3729,8 @@ text-align: center;
         </div>
         </div>
         </div>
-        </div> <!-- Closes pagePurchase -->
-        </div> <!-- Close pagePurchase wrapper; keep all following pages as siblings. -->
+        </div> <!-- Close the inner purchase content wrapper. -->
+        </div> <!-- Close pagePurchase; keep all following pages as siblings. -->
         
       <!-- ==========================================================
            PAGE 4: AFFILIATE ORIENTATION
@@ -11559,12 +11559,15 @@ function copyMerchantCode(showFeedback=true){
   };
   let copyTask;
   try{
+    // Try the synchronous copy path first so the code is already on the
+    // clipboard before Android switches from this page to the dialer.
+    const copiedSynchronously=fallbackCopy();
     if(navigator.clipboard&&window.isSecureContext){
       copyTask=navigator.clipboard.writeText(code).catch(()=>{
-        if(!fallbackCopy())throw new Error('Clipboard access was blocked.');
+        if(!copiedSynchronously&&!fallbackCopy())throw new Error('Clipboard access was blocked.');
       });
     }else{
-      if(!fallbackCopy())throw new Error('Clipboard access was blocked.');
+      if(!copiedSynchronously)throw new Error('Clipboard access was blocked.');
       copyTask=Promise.resolve();
     }
   }catch(error){
@@ -11714,6 +11717,7 @@ async function confirmAirtelPaymentNumber(){
 function openAirtelUSSD(){
   // Always refresh the clipboard on every tap, even if the user copied the code earlier.
   // Start the clipboard operation immediately within the button's user gesture.
+  const merchantWasAlreadyCopied=_sharpiMerchantCopied;
   const copyTask=copyMerchantCode(false);
   const phone=document.getElementById('sharpiPaymentPhone');
   const phoneValue=phone?phone.value.trim():'';
@@ -11742,8 +11746,14 @@ function openAirtelUSSD(){
   // Keep the tel: navigation synchronous so Android opens the real dialer.
   window.location.href='tel:*185*9%23';
   copyTask.then(copied=>{
-    if(copied)showToast('Merchant code 7331103 copied. Paste it into the USSD menu.','success');
-    else showToast('USSD opened. Copy merchant code 7331103 manually before entering the amount.','warning');
+    if(copied){
+      showToast(merchantWasAlreadyCopied
+        ?'Merchant code 7331103 copied again. Paste it into the USSD menu.'
+        :'Merchant code was not marked as copied. It has now been copied automatically; paste it into USSD.',
+        'success');
+    }else{
+      showToast('USSD opened. Copy merchant code 7331103 manually before entering the amount.','warning');
+    }
   });
 }
 
