@@ -6460,13 +6460,15 @@ async function verifyPayment() {
     const activeRequestId = getActivePaymentRequestId();
 
     if (activeRequestId) {
-      const { data: existingRequest, error: existingError } = await supabaseClient
+      let existingRequestQuery = supabaseClient
         .from('payment_requests')
-        .select('id, user_id, user_whatsapp, package, amount, ref, status')
+        .select('id, user_id, user_whatsapp, user_email, package, amount, ref, status')
         .eq('id', activeRequestId)
-        .eq('user_whatsapp', currentUser.whatsapp)
-        .eq('user_email', currentUser.email)
-        .maybeSingle();
+        .eq('user_whatsapp', String(currentUser.whatsapp));
+      existingRequestQuery = currentUser.email
+        ? existingRequestQuery.eq('user_email', String(currentUser.email))
+        : existingRequestQuery.is('user_email', null);
+      const { data: existingRequest, error: existingError } = await existingRequestQuery.maybeSingle();
 
       if (existingError) throw existingError;
       if (!existingRequest ||
