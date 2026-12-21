@@ -4378,11 +4378,10 @@
             const manualPendingTotal = (manualAwards || []).filter(a => a.status === 'forwarded').reduce((sum,a) => sum + Number(a.amount || 0),0);
             const manualPaidTotal = (manualAwards || []).filter(a => a.status === 'paid').reduce((sum,a) => sum + Number(a.amount || 0),0);
             const totalEarned = forwardedTotal + paidTotal + manualPendingTotal + manualPaidTotal;
-            const balance = salesData.totalAmount + referralKeyData.totalAmount + manualPendingTotal;
-
             const salesData = getSalesKeys();
             const referralKeyData = getReferralKeys();
             const manualKeyData = getManualAwardKeys();
+            const balance = salesData.totalAmount + referralKeyData.totalAmount + manualPendingTotal;
 
             return {
                 totalSales,
