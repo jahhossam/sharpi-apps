@@ -6500,6 +6500,7 @@ async function verifyPayment() {
         .select('id, user_id, user_whatsapp, package, amount, ref, status')
         .eq('id', activeRequestId)
         .eq('user_whatsapp', currentUser.whatsapp)
+        .eq('user_email', currentUser.email)
         .maybeSingle();
 
       if (existingError) throw existingError;
@@ -11575,6 +11576,7 @@ async function launchAirtelMerchantDialer() {
         .select('id, user_id, user_whatsapp, package, amount, ref, status')
         .eq('id', requestId)
         .eq('user_whatsapp', currentUser.whatsapp)
+        .eq('user_email', currentUser.email)
         .maybeSingle();
 
       if (lookupError) throw lookupError;
