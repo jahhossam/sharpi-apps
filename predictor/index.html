@@ -9706,7 +9706,7 @@ function handleViewMoreReplies(threadId) {
 let sharpiCustomerGroupUrl = '';
 let sharpiCommunityPromptStarted = false;
 async function loadSharpiCustomerGroupLink() {
-    try { const {data,error}=await supabaseClient.rpc('get_predictor_customer_group_link'); if(error)throw error; sharpiCustomerGroupUrl=String(data?.url||'').trim(); renderSharpiCommunityShortcut(); return sharpiCustomerGroupUrl; }
+    try { const {data,error}=await supabaseClient.rpc('get_predictor_customer_group_link'); if(error)throw error; sharpiCustomerGroupUrl=String(data?.url||''); renderSharpiCommunityShortcut(); return sharpiCustomerGroupUrl; }
     catch(error) { console.warn('Customer group link unavailable:',error); return ''; }
 }
 function renderSharpiCommunityShortcut() {
