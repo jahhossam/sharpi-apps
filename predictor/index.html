@@ -5857,7 +5857,7 @@ function checkAffiliatePromoCode() {
         promoInput.style.borderColor = '#00cc44';
         promoInput.style.background = 'rgba(0, 204, 68, 0.05)';
         
-        showToast(`🎯 Referred by affiliate! Promo code: ${refCode}`, 'success');
+        // Promo-code detection stays active; suppress the opening notification.
         
         localStorage.setItem('sharpi_referrer', refCode);
         
@@ -6184,7 +6184,7 @@ function detectAffiliatePromoCode() {
 setTimeout(() => {
     const promo = detectAffiliatePromoCode();
     if (promo) {
-        showToast(`🎯affiliate discount for: ${promo}`, 'success');
+        // Promo code is detected silently; no opening toast is shown.
     }
 }, 1000);
     // ============================================================
