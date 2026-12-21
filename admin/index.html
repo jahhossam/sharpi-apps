@@ -446,9 +446,30 @@
             }
         }
 
+        /* ADMIN WORKSPACE + SECTION NAVIGATION */
+        .admin-workspace{display:grid;grid-template-columns:232px minmax(0,1fr);gap:14px;align-items:start;margin:0 0 18px}
+        .admin-sidebar{position:sticky;top:12px;align-self:start;background:#090d16;border:1px solid rgba(255,255,255,.09);border-radius:20px;padding:12px;max-height:calc(100vh - 24px);overflow:auto;box-shadow:0 12px 32px rgba(0,0,0,.3)}
+        .admin-sidebar-title{font-size:10px;font-weight:800;letter-spacing:1.4px;color:#7f8ba0;padding:8px 10px 12px;text-transform:uppercase}
+        .admin-sidebar .tabs{display:flex;flex-direction:column;flex-wrap:nowrap;gap:5px;margin:0;padding:0;background:transparent;border:0}
+        .admin-sidebar .tabs .tab{width:100%;min-height:42px;padding:10px 12px;border-radius:11px;text-align:left;display:flex;align-items:center;justify-content:space-between;gap:8px;color:#aeb8c8;background:transparent;font-size:12px;white-space:normal}
+        .admin-sidebar .tabs .tab:hover{background:rgba(255,255,255,.07);color:#fff;transform:translateX(2px)}
+        .admin-sidebar .tabs .tab.active{background:linear-gradient(110deg,rgba(251,191,36,.18),rgba(251,191,36,.06));border:1px solid rgba(251,191,36,.24);color:#fff;box-shadow:inset 3px 0 #fbbf24}
+        .admin-sidebar .tabs .tab-badge{flex-shrink:0;margin-left:auto}
+        .admin-main{min-width:0;min-height:calc(100vh - 150px);background:rgba(8,12,20,.58);border:1px solid rgba(255,255,255,.07);border-radius:20px;padding:18px;box-shadow:var(--shadow-card)}
+        .admin-main>.tab-content{min-height:calc(100vh - 205px);animation:adminSectionIn .24s ease both}
+        @keyframes adminSectionIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+        .admin-home-hero{padding:22px;border-radius:18px;background:radial-gradient(circle at 90% 10%,rgba(251,191,36,.16),transparent 34%),linear-gradient(135deg,#111827,#080b12);border:1px solid rgba(255,255,255,.1);margin-bottom:16px}
+        .admin-home-hero h2{font-size:22px;color:#fff;margin-bottom:6px}.admin-home-hero p{font-size:12px;color:#aab5c6;line-height:1.6}
+        .admin-home-shortcuts{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-top:16px}
+        .admin-home-shortcut{min-height:78px;padding:14px;border:1px solid rgba(255,255,255,.1);border-radius:14px;background:#101722;color:#f8fafc;text-align:left;cursor:pointer;transition:transform .18s ease,border-color .18s ease,background .18s ease;font:inherit}
+        .admin-home-shortcut:hover{transform:translateY(-2px);border-color:rgba(251,191,36,.45);background:#182231}
+        .admin-home-shortcut strong{display:block;font-size:12px;margin-bottom:5px}.admin-home-shortcut span{font-size:10px;color:#9aa8bb}
+        .admin-home-section-title{font-size:13px;font-weight:700;color:#f8fafc;margin:18px 0 10px}
+        @media(max-width:850px){.admin-workspace{grid-template-columns:1fr;gap:9px}.admin-sidebar{position:relative;top:auto;max-height:none;padding:8px}.admin-sidebar-title{padding:5px 8px 8px}.admin-sidebar .tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.admin-sidebar .tabs .tab{min-height:38px;padding:8px;font-size:11px}.admin-main{padding:12px;min-height:70vh}.admin-main>.tab-content{min-height:65vh}}
+        @media(max-width:430px){.admin-sidebar .tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-main{border-radius:15px;padding:10px}}
         /* QUICK ACTIONS CARDS */
         .quick-action-card {
-            background: var(--bg-input);
+            background: #05070b !important;
             border-radius: var(--radius);
             padding: 14px 16px;
             margin-bottom: 10px;
@@ -462,9 +483,17 @@
         }
 
         .quick-action-card:hover {
-            border-color: var(--border);
-            background: var(--bg-input-hover);
+            border-color: rgba(255,255,255,.22);
+            background: #10151d !important;
         }
+        .quick-action-card,.quick-action-card .qa-name,.quick-action-card strong{color:#f8fafc}
+        .quick-action-card .qa-detail,.quick-action-card div,.quick-action-card p{color:#c3ccd9}
+        .quick-action-card .qa-time{color:#8793a5}
+        .quick-action-card code{color:#fff}
+        .quick-action-card .tag{background:#18212d;color:#dbe4ef}
+        #quickActionsList .quick-action-card,#withdrawalQueueList .quick-action-card{background:#05070b!important;border:1px solid #273243;box-shadow:0 8px 22px rgba(0,0,0,.24)}
+        #quickActionsList .quick-action-card .qa-name,#withdrawalQueueList .quick-action-card .qa-name{color:#fff!important}
+        #quickActionsList .quick-action-card .qa-detail,#withdrawalQueueList .quick-action-card .qa-detail{color:#c5cfdd!important}
 
         .quick-action-card .qa-info {
             display: flex;
@@ -1363,8 +1392,12 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
         .admin-notification-icon.withdrawal{background:rgba(245,158,11,.14);color:#fbbf24}.admin-notification-icon.payment{background:rgba(34,197,94,.14);color:#4ade80}.admin-notification-icon.dispatch{background:rgba(59,130,246,.14);color:#60a5fa}.admin-notification-icon.affiliate{background:rgba(168,85,247,.14);color:#c084fc}.admin-notification-icon.campaign{background:rgba(236,72,153,.14);color:#f472b6}.admin-notification-icon.contacts{background:rgba(20,184,166,.14);color:#2dd4bf}
         #adminFloatingShortcuts{position:fixed;z-index:9998;left:9px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px;padding:7px;border:1px solid var(--border);border-radius:15px;background:rgba(12,18,30,.86);backdrop-filter:blur(12px);box-shadow:0 8px 28px rgba(0,0,0,.22)}
         #adminFloatingShortcuts button{width:38px;height:38px;border:1px solid rgba(148,163,184,.18);border-radius:11px;background:var(--bg-card);color:var(--text-primary);font-size:17px;cursor:pointer;position:relative}#adminFloatingShortcuts button:hover{border-color:var(--text-gold);transform:translateX(2px)}#adminFloatingShortcuts .shortcut-dot{position:absolute;right:-3px;top:-3px;width:9px;height:9px;border-radius:50%;background:#22c55e;border:2px solid #0c121e}
-        #adminGlobalClicks{position:fixed;z-index:9997;top:12px;right:14px;color:#ef4444;font-size:22px;font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums;text-shadow:0 1px 5px rgba(0,0,0,.35);pointer-events:none}
-        @media(max-width:600px){#adminFloatingShortcuts{left:5px;gap:6px;padding:5px}#adminFloatingShortcuts button{width:34px;height:34px;font-size:15px}#adminGlobalClicks{top:8px;right:9px;font-size:19px}}
+        #adminTopMetrics{position:fixed;z-index:9997;top:10px;right:12px;display:flex;gap:5px;pointer-events:none}
+        .admin-top-metric{min-width:76px;padding:5px 9px 4px;background:#fff;color:#090d14;border:1px solid rgba(0,0,0,.12);border-radius:8px;box-shadow:0 3px 12px rgba(0,0,0,.22);text-align:center}
+        .admin-top-metric .metric-value{font-size:12px;font-weight:900;line-height:1.15;font-variant-numeric:tabular-nums;color:#05070a}
+        .admin-top-metric .metric-label{font-size:7px;line-height:1.2;font-weight:800;letter-spacing:.35px;color:#4b5563;text-transform:uppercase;white-space:nowrap}
+        #adminGlobalClicks{color:#05070a;text-shadow:none;pointer-events:none}
+        @media(max-width:600px){#adminFloatingShortcuts{display:none}#adminTopMetrics{top:7px;right:7px;gap:4px}.admin-top-metric{min-width:65px;padding:4px 6px}.admin-top-metric .metric-value{font-size:10px}.admin-top-metric .metric-label{font-size:6px}}
 </style>
 </head>
 <body>
@@ -1442,9 +1475,12 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
         <!-- ============================================================
         TABS (UPDATED WITH NEW GATE TABS)
         ============================================================ -->
-        <div class="panel">
-            <div class="tabs" id="tabHeaders">
-                <button class="tab active" data-tab="quickactions">⚡ Quick Actions <span class="tab-badge" id="quickActionsTabBadge">0</span></button>
+        <div class="admin-workspace">
+            <aside class="admin-sidebar">
+                <div class="admin-sidebar-title">ADMIN MENU</div>
+                <div class="tabs" id="tabHeaders">
+                <button class="tab active" data-tab="home">⌂ Home</button>
+                <button class="tab" data-tab="quickactions">⚡ Quick Actions <span class="tab-badge" id="quickActionsTabBadge">0</span></button>
                 <button class="tab" data-tab="receivedpayments">📥 Received Payments <span class="tab-badge" id="receivedPaymentsTabBadge">0</span></button>
                 <button class="tab" data-tab="affiliates">👥 Affiliates <span class="tab-badge" id="affiliateTabBadge">0</span></button>
                 <button class="tab" data-tab="marketingrequests">📇 Contact Requests <span class="tab-badge" id="marketingRequestBadge">0</span></button>
@@ -1467,10 +1503,28 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
                 <button class="tab" data-tab="gatesessions" style="color: var(--text-purple);">👥 Sessions <span class="tab-badge" id="sessionTabBadge">0</span></button>
             </div>
 
+            </aside>
+            <main class="admin-main">
+            <div class="tab-content active" id="tab-home">
+                <div class="admin-home-hero">
+                    <h2>SHARPI Admin Home</h2>
+                    <p>Central control room for payments, affiliates, customer accounts, marketing and access management. Choose a section to open it in the main workspace.</p>
+                    <div class="admin-home-shortcuts">
+                        <button class="admin-home-shortcut" onclick="openAdminSection('quickactions')"><strong>⚡ Quick Actions</strong><span>Review payment requests</span></button>
+                        <button class="admin-home-shortcut" onclick="openAdminSection('receivedpayments')"><strong>📥 Received Payments</strong><span>Review matched Airtel payments</span></button>
+                        <button class="admin-home-shortcut" onclick="openAdminSection('withdrawals')"><strong>💸 Withdrawals</strong><span>Process affiliate payouts</span></button>
+                        <button class="admin-home-shortcut" onclick="openAdminSection('affiliates')"><strong>👥 Affiliates</strong><span>Manage affiliate accounts</span></button>
+                        <button class="admin-home-shortcut" onclick="openAdminSection('linkanalytics')"><strong>🔗 Link Analytics</strong><span>Track marketing performance</span></button>
+                        <button class="admin-home-shortcut" onclick="openAdminSection('predictoraccounts')"><strong>🧾 Predictor Accounts</strong><span>Unlock and manage users</span></button>
+                    </div>
+                </div>
+                <div class="admin-home-section-title">Live operating overview</div>
+                <p style="font-size:12px;color:var(--text-secondary);line-height:1.6">Use the section list to navigate. Each section opens in this full workspace without mixing its controls with other sections.</p>
+            </div>
             <!-- ============================================================
             TAB 0: QUICK ACTIONS (LATEST PAYMENT REQUESTS)
             ============================================================ -->
-            <div class="tab-content active" id="tab-quickactions">
+            <div class="tab-content" id="tab-quickactions">
                 <div class="panel-header">
                     <div class="title">⚡ Quick Actions <span class="badge green" id="quickActionsLiveBadge">● LIVE</span></div>
                     <div class="actions">
@@ -1893,6 +1947,7 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
                 </div>
             </div>
 
+            </main>
         </div>
 
         <div style="text-align:center;padding:16px;color:var(--text-muted);font-size:11px;border-top:1px solid var(--border);margin-top:8px;">
@@ -4587,6 +4642,7 @@ function normalizeWhatsAppDestination(value) {
                 }
                 try { await loadAffiliateAnnouncementsAdmin(); } catch(error) { console.warn('Affiliate announcements refresh skipped:',error); }
                 loadAdminGlobalUniqueClicks();
+                loadAdminSmsReceivedAmount();
 
                 updateTabBadges();
                 const updated = document.getElementById('lastUpdated');
@@ -4603,6 +4659,19 @@ function normalizeWhatsAppDestination(value) {
             const badge=document.getElementById('adminGlobalClicks');if(!badge)return;
             try{const {data,error}=await supabaseClient.rpc('admin_marketing_total_unique_clicks');if(error)throw error;badge.textContent=Number(data||0).toLocaleString('en-US');badge.title='Unique visitors across all tracked SHARPI links, all time';}
             catch(error){console.warn('Global unique click counter unavailable:',error);}
+        }
+        async function loadAdminSmsReceivedAmount(){
+            const badge=document.getElementById('adminSmsReceivedAmount');if(!badge)return;
+            try{
+                const {data,error}=await supabaseClient.from('payment_requests')
+                    .select('paid_amount')
+                    .in('status',['verified','key_generated','forwarded','paid'])
+                    .gt('paid_amount',0);
+                if(error)throw error;
+                const total=(data||[]).reduce((sum,row)=>sum+(Number(row.paid_amount)||0),0);
+                badge.textContent=Math.round(total).toLocaleString('en-US');
+                badge.title='Total recorded on SMS-confirmed payment requests (verified, key generated, forwarded or paid).';
+            }catch(error){console.warn('SMS received amount unavailable:',error);badge.textContent='—';}
         }
         function setAdminAttentionDot(element,active){
             if(!element)return;let dot=element.querySelector('.tab-attention-dot');
@@ -6587,6 +6656,11 @@ function normalizeWhatsAppDestination(value) {
         // ============================================================
         // ============================================================
 
+        function openAdminSection(section) {
+            const tab = document.querySelector('.tab[data-tab="' + section + '"]');
+            if (tab) tab.click();
+        }
+        window.openAdminSection = openAdminSection;
         document.querySelectorAll('.tab').forEach(tab => {
             tab.addEventListener('click', function() {
                 document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
@@ -6594,6 +6668,7 @@ function normalizeWhatsAppDestination(value) {
                 this.classList.add('active');
                 const target = document.getElementById('tab-' + this.dataset.tab);
                 if (target) target.classList.add('active');
+                if (this.dataset.tab === 'home') return;
                 if (this.dataset.tab === 'quickactions') loadReceivedPayments().then(loadQuickActions);
                 if (this.dataset.tab === 'receivedpayments') loadReceivedPayments();
                 if (this.dataset.tab === 'tokens') loadTokens();
@@ -6604,7 +6679,8 @@ function normalizeWhatsAppDestination(value) {
                     document.getElementById('paymentKeyInput').focus();
                     loadPaymentHistory();
                 }
-                // NEW: Gate tabs
+                if (this.dataset.tab === 'predictoraccounts') loadPredictorAccounts();
+                if (this.dataset.tab === 'withdrawals') loadWithdrawalQueue();
                 if (this.dataset.tab === 'gatecontrol') loadGateUsers();
                 if (this.dataset.tab === 'gatesessions') loadGateSessions();
             });
@@ -6775,7 +6851,10 @@ function normalizeWhatsAppDestination(value) {
         window.allGateUsers = allGateUsers;
         window.allGateSessions = allGateSessions;
     </script>
-<div id="adminGlobalClicks" aria-label="All-time unique tracked-link visitors">0</div>
+<div id="adminTopMetrics" aria-label="Admin live metrics">
+        <div class="admin-top-metric"><div class="metric-value" id="adminGlobalClicks">0</div><div class="metric-label">Link clicks</div></div>
+        <div class="admin-top-metric"><div class="metric-value" id="adminSmsReceivedAmount">—</div><div class="metric-label">SMS received · UGX</div></div>
+    </div>
     <nav id="adminFloatingShortcuts" aria-label="Admin quick navigation">
         <button type="button" title="Quick Actions" aria-label="Quick Actions" onclick="document.querySelector('.tab[data-tab=quickactions]')?.click()">⚡</button>
         <button type="button" title="Notifications" aria-label="Notifications" onclick="document.querySelector('.tab[data-tab=notifications]')?.click()">🔔</button>
