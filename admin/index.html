@@ -4185,6 +4185,19 @@ function normalizeWhatsAppDestination(value) {
         // ============================================================
         // LOAD RECEIVED AIRTEL PAYMENTS
         // ============================================================
+        async function manualMatchAirtelPayment(transactionId){
+            const requestId=prompt('Enter the Predictor payment request ID from Quick Actions for the customer who made this Airtel payment:');
+            if(requestId===null)return;
+            if(!/^\\d+$/.test(String(requestId).trim())){showToast('Enter a valid numeric payment request ID.','error');return;}
+            if(!confirm('Manually match this Airtel transaction to Predictor request #'+requestId+'?'))return;
+            try{
+                const {data,error}=await supabaseClient.rpc('admin_manually_match_predictor_airtel',{p_transaction_id:transactionId,p_payment_request_id:Number(requestId)});
+                if(error)throw error;
+                showToast('Payment matched to Predictor request #'+requestId+'. The account will unlock automatically if the received amount meets the Admin minimum.','success');
+                await Promise.all([loadReceivedPayments(),loadQuickActions(),loadPredictorAccounts()]);
+            }catch(error){showToast(error.message||'Could not manually match this Airtel payment.','error');}
+        }
+
         async function loadReceivedPayments() {
             const container = document.getElementById('receivedPaymentsList');
             if (!container) return;
@@ -4231,6 +4244,7 @@ function normalizeWhatsAppDestination(value) {
                     status === 'review' ? '⚠️ Needs review' :
                     status === 'duplicate' ? 'Duplicate' : 'Waiting for Predictor request';
                 const customer = row.predictor_user_name || (row.predictor_payment_request_id ? 'Predictor customer' : 'Not matched yet');
+                const transactionId = String(row.id || '');
                 const phone = row.payer_phone_last9 ? '0' + row.payer_phone_last9 : 'N/A';
                 const when = row.received_at ? new Date(row.received_at).toLocaleString() : 'N/A';
                 return '<tr>' +
@@ -4240,10 +4254,11 @@ function normalizeWhatsAppDestination(value) {
                     '<td>' + gatewayEscapeHtml(row.airtel_reference || '—') + '</td>' +
                     '<td>' + gatewayEscapeHtml(statusLabel) + '</td>' +
                     '<td>' + gatewayEscapeHtml(when) + '</td>' +
+                    '<td>' + (status==='matched' ? '<span style="color:var(--text-green);font-size:11px;font-weight:800">Matched</span>' : '<button class="btn btn-gold btn-xs" onclick="manualMatchAirtelPayment(\\''+gatewayEscapeHtml(transactionId)+'\\')">Manual match</button>') + '</td>' +
                     '</tr>';
             }).join('');
             container.innerHTML = '<div class="table-responsive"><table class="table"><thead><tr>' +
-                '<th>Customer / Phone</th><th>Amount</th><th>Airtel TID</th><th>Reference</th><th>Status</th><th>Received</th>' +
+                '<th>Customer / Phone</th><th>Amount</th><th>Airtel TID</th><th>Reference</th><th>Status</th><th>Received</th><th>Action</th>' +
                 '</tr></thead><tbody>' + body + '</tbody></table></div>';
             const badge = document.getElementById('receivedPaymentsTabBadge');
             if (badge) badge.textContent = rows.length;
@@ -4364,6 +4379,7 @@ function normalizeWhatsAppDestination(value) {
                             <div class="qa-detail">
                                 ${renderAffiliateAttribution(s)}
                                 <span class="tag ref">📋 ${s.ref || 'N/A'}</span>
+                                <span class="tag ref">Request #${s.id}</span>
                                 ${airtelPayment ? `<span class="tag ref">📥 Airtel TID: ${gatewayEscapeHtml(airtelPayment.airtel_tid)}</span>` : ''}
                                 <span>📱 ${s.user_whatsapp || 'N/A'}</span>
                                 <span class="qa-status status-badge ${statusClass}">${statusText}</span>
@@ -6682,6 +6698,7 @@ function normalizeWhatsAppDestination(value) {
         window.generatePredictorAccountAccessCode=generatePredictorAccountAccessCode;
         window.copyPredictorAccessCode=copyPredictorAccessCode;
         window.directUnlockPredictorAccount=directUnlockPredictorAccount;
+        window.manualMatchAirtelPayment=manualMatchAirtelPayment;
         window.loadWhatsAppGroupSettings=loadWhatsAppGroupSettings;
         window.saveWhatsAppGroupSettings=saveWhatsAppGroupSettings;
         window.markAdminMarketingNotificationRead=markAdminMarketingNotificationRead;
