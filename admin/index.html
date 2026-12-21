@@ -4254,7 +4254,7 @@ function normalizeWhatsAppDestination(value) {
                     '<td>' + gatewayEscapeHtml(row.airtel_reference || '—') + '</td>' +
                     '<td>' + gatewayEscapeHtml(statusLabel) + '</td>' +
                     '<td>' + gatewayEscapeHtml(when) + '</td>' +
-                    '<td>' + (status==='matched' ? '<span style="color:var(--text-green);font-size:11px;font-weight:800">Matched</span>' : '<button class="btn btn-gold btn-xs" onclick="manualMatchAirtelPayment(\\''+gatewayEscapeHtml(transactionId)+'\\')">Manual match</button>') + '</td>' +
+                    '<td>' + (status==='matched' ? '<span style="color:var(--text-green);font-size:11px;font-weight:800">Matched</span>' : '<button class="btn btn-gold btn-xs" onclick="manualMatchAirtelPayment(&quot;'+gatewayEscapeHtml(transactionId)+'&quot;)">Manual match</button>') + '</td>' +
                     '</tr>';
             }).join('');
             container.innerHTML = '<div class="table-responsive"><table class="table"><thead><tr>' +
