@@ -12176,6 +12176,73 @@ function closePaymentAwaitingAndScrollToPackages() {
     #root>.page.active{animation:none!important}
     #sharpiBottomNav button{transition:none!important}
   }
+
+  /* SHARPI premium page motion + edge-sealed shell refinement */
+  #root{overflow-x:clip!important;isolation:isolate}
+  #root>.page{backface-visibility:hidden;-webkit-backface-visibility:hidden;transform:translate3d(0,0,0);will-change:auto}
+  html.sharpi-nav-next #root>.page.active{
+    animation:sharpiSlideInFromRight 520ms cubic-bezier(.22,.78,.22,1) both!important;
+    will-change:transform,opacity
+  }
+  html.sharpi-nav-prev #root>.page.active{
+    animation:sharpiSlideInFromLeft 520ms cubic-bezier(.22,.78,.22,1) both!important;
+    will-change:transform,opacity
+  }
+  @keyframes sharpiSlideInFromRight{
+    0%{transform:translate3d(18%,0,0);opacity:.72;filter:brightness(.88)}
+    62%{transform:translate3d(-1.2%,0,0);opacity:1;filter:brightness(1)}
+    100%{transform:translate3d(0,0,0);opacity:1;filter:brightness(1)}
+  }
+  @keyframes sharpiSlideInFromLeft{
+    0%{transform:translate3d(-18%,0,0);opacity:.72;filter:brightness(.88)}
+    62%{transform:translate3d(1.2%,0,0);opacity:1;filter:brightness(1)}
+    100%{transform:translate3d(0,0,0);opacity:1;filter:brightness(1)}
+  }
+  /* Headers and footers are structural bands, not floating cards. */
+  #root>.page>.page-container{width:100%;max-width:100%;min-width:0;overflow:visible}
+  #root .page .header,
+  #root .page .footer,
+  #newFooter,
+  #newFooterPurchase{
+    box-sizing:border-box!important;
+    width:100%!important;
+    max-width:none!important;
+    margin-inline:0!important;
+    border-radius:0!important;
+    position:relative;
+    flex-shrink:0;
+  }
+  #root .page .header{
+    border-top:0!important;
+    border-left:0!important;
+    border-right:0!important;
+    border-bottom:1px solid rgba(255,255,255,.12)!important;
+    box-shadow:0 8px 24px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.035);
+    padding-top:max(14px,env(safe-area-inset-top))!important;
+  }
+  #root .page .footer,
+  #newFooter,
+  #newFooterPurchase{
+    border-left:0!important;
+    border-right:0!important;
+    border-bottom:0!important;
+    border-top:1px solid rgba(255,255,255,.12)!important;
+    box-shadow:0 -8px 24px rgba(0,0,0,.14),inset 0 1px 0 rgba(255,255,255,.025);
+    margin-top:auto;
+    padding-bottom:max(14px,env(safe-area-inset-bottom))!important;
+  }
+  #root .page .page-container,
+  #root .page .page-scroll{box-sizing:border-box}
+  #root .page .page-scroll{overscroll-behavior-y:contain}
+  #sharpiBottomNav{padding-bottom:max(7px,env(safe-area-inset-bottom))!important}
+  @media(max-width:600px){
+    #root .page .header{padding-left:max(16px,env(safe-area-inset-left))!important;padding-right:max(16px,env(safe-area-inset-right))!important}
+    #root .page .footer,#newFooter,#newFooterPurchase{padding-left:max(16px,env(safe-area-inset-left))!important;padding-right:max(16px,env(safe-area-inset-right))!important}
+  }
+  @media(prefers-reduced-motion:reduce){
+    html.sharpi-nav-next #root>.page.active,
+    html.sharpi-nav-prev #root>.page.active{animation:none!important;will-change:auto}
+  }
 </style>
 <nav id="sharpiBottomNav" aria-label="SHARPI app navigation">
   <button type="button" data-page="pageLanding" aria-label="Home"><span class="sharpi-nav-icon" aria-hidden="true">⌂</span><span>Home</span></button>
@@ -12241,7 +12308,7 @@ function closePaymentAwaitingAndScrollToPackages() {
       if(from>=0&&to>=0&&from!==to){
         document.documentElement.classList.add(to>from?'sharpi-nav-next':'sharpi-nav-prev');
         clearTimeout(window._sharpiNavMotionTimer);
-        window._sharpiNavMotionTimer=setTimeout(()=>document.documentElement.classList.remove('sharpi-nav-next','sharpi-nav-prev'),240);
+        window._sharpiNavMotionTimer=setTimeout(()=>document.documentElement.classList.remove('sharpi-nav-next','sharpi-nav-prev'),560);
       }
       const result=originalShowPage.apply(this,arguments);
       if(result!==false)refreshNav();
