@@ -11693,8 +11693,6 @@ async function confirmAirtelPaymentNumber(){
           package:selected.id,
           package_name:selected.name,
           amount:selected.price,
-          promo_code:promoCode||null,
-          marketing_link_code:getFirstTouchMarketingLinkCode()
         })
         .eq('id',request.id)
         .eq('status','pending')
