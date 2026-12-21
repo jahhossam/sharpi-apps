@@ -10135,7 +10135,7 @@ generateRound = function() {
   <script>
   (function() {
     'use strict';
-    
+    window.__sharpiPredictorOpenedAt=window.__sharpiPredictorOpenedAt||Date.now();
     let deferredPrompt = null;
     const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
     const installMedia = window.matchMedia ? window.matchMedia('(display-mode: standalone)') : null;
@@ -12092,13 +12092,48 @@ function closePaymentAwaitingAndScrollToPackages() {
     <h2 id="sharpiAnnouncementTitle"></h2>
     <div id="sharpiAnnouncementMessage" class="sharpi-announcement-message"></div>
     <a id="sharpiAnnouncementAction" href="#" target="_blank" rel="noopener noreferrer" style="display:none"></a>
+    <button type="button" id="sharpiAnnouncementDismiss" class="sharpi-announcement-dismiss">Dismiss</button>
+  </div>
+</div>
+<!-- Independent install shortcut: shown on every browser opening until installed. -->
+<div id="sharpiInstallOverlay" role="dialog" aria-modal="true" aria-label="Install SHARPI Predictor" style="display:none">
+  <div class="sharpi-install-card">
+    <div class="sharpi-announcement-kicker">SHARPI APP</div>
+    <div class="sharpi-install-heading">Get the app for quicker access</div>
     <button type="button" id="sharpiInstallTip" class="sharpi-install-tip" style="display:none" aria-label="Press here to install the App">
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v11m0 0 4-4m-4 4-4-4M5 17v3h14v-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <span>Press here to install the App</span>
     </button>
-    <button type="button" id="sharpiAnnouncementDismiss" class="sharpi-announcement-dismiss">Dismiss</button>
+    <button type="button" id="sharpiInstallDismiss" class="sharpi-announcement-dismiss">Dismiss</button>
   </div>
 </div>
+<style>
+#sharpiInstallOverlay{position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,.82);backdrop-filter:blur(7px);display:none;align-items:center;justify-content:center;padding:20px}
+.sharpi-install-card{position:relative;width:min(100%,440px);background:linear-gradient(145deg,#191919,#080808);border:1px solid rgba(245,200,66,.55);border-radius:22px;padding:30px 24px 22px;box-shadow:0 24px 90px rgba(0,0,0,.65);color:#fff}
+.sharpi-install-heading{font-size:20px;line-height:1.3;font-weight:800;color:#fff}
+.sharpi-install-card .sharpi-install-tip{margin-top:20px}
+.sharpi-install-card .sharpi-announcement-dismiss{margin-top:12px}
+@media(max-width:480px){.sharpi-install-card{padding:27px 19px 18px;border-radius:18px}}
+</style>
+<script>
+(function(){
+  const overlay=document.getElementById('sharpiInstallOverlay');
+  const dismiss=document.getElementById('sharpiInstallDismiss');
+  if(!overlay||!dismiss)return;
+  function closeInstallShortcut(){overlay.style.display='none';}
+  dismiss.addEventListener('click',closeInstallShortcut);
+  window.addEventListener('appinstalled',closeInstallShortcut);
+  function showInstallShortcut(){
+    if(window.SHARPIInstall&&window.SHARPIInstall.isInstalled&&window.SHARPIInstall.isInstalled())return;
+    if(window.SHARPIInstall&&typeof window.SHARPIInstall.render==='function')window.SHARPIInstall.render();
+    const tip=document.getElementById('sharpiInstallTip');
+    if(tip&&tip.style.display==='none')return;
+    overlay.style.display='flex';
+  }
+  const delay=Math.max(0,2500-(Date.now()-(window.__sharpiPredictorOpenedAt||Date.now())));
+  setTimeout(showInstallShortcut,delay);
+})();
+</script>
 <style>
 #sharpiAnnouncementOverlay{position:fixed;inset:0;z-index:2147483646;background:rgba(0,0,0,.82);backdrop-filter:blur(7px);display:none;align-items:center;justify-content:center;padding:20px}
 .sharpi-announcement-card{position:relative;width:min(100%,440px);max-height:85vh;overflow:auto;background:linear-gradient(145deg,#191919,#080808);border:1px solid rgba(245,200,66,.55);border-radius:22px;padding:30px 24px 22px;box-shadow:0 24px 90px rgba(0,0,0,.65);color:#fff}
@@ -12141,7 +12176,6 @@ function closePaymentAwaitingAndScrollToPackages() {
       try{if(localStorage.getItem('sharpi_announcement_dismissed_'+data.id+'_'+version)==='1') return;}catch(storageError){}
       document.getElementById('sharpiAnnouncementTitle').textContent=data.title || '';
       document.getElementById('sharpiAnnouncementMessage').textContent=data.message || '';
-      if(window.SHARPIInstall && typeof window.SHARPIInstall.render==='function') window.SHARPIInstall.render();
       const action=document.getElementById('sharpiAnnouncementAction');
       if(data.button_label && data.button_url && /^https:\/\//i.test(data.button_url)){
         action.textContent=data.button_label;
