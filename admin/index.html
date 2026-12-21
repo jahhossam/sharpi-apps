@@ -1889,6 +1889,7 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
         let allTokens = [];
         let allGeneratedKeys = [];
         let allQuickActions = [];
+        let dismissedQuickActionIds = new Set();
         let allReceivedPayments = [];
         let allPaymentHistory = [];
         let affiliateTreeData = [];
@@ -2948,14 +2949,14 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
             buttonElement.disabled = true;
 
             try {
-                await supabaseClient
+                const { error: rejectError } = await supabaseClient
                     .from('payment_requests')
                     .update({
                         status: 'rejected',
-                        rejected_at: new Date().toISOString(),
                         updated_at: new Date().toISOString()
                     })
                     .eq('id', saleId);
+                if (rejectError) throw rejectError;
 
                 await recordActivity('rejected', `Sale ${saleId} rejected`);
 
@@ -4084,7 +4085,17 @@ function normalizeWhatsAppDestination(value) {
 
                 if (error) throw error;
 
-                allQuickActions = data || [];
+                try {
+                    const dismissedResult = await supabaseClient.rpc('admin_list_quick_action_dismissals');
+                    if (dismissedResult.error) throw dismissedResult.error;
+                    dismissedQuickActionIds = new Set((Array.isArray(dismissedResult.data) ? dismissedResult.data : [])
+                        .map(id => String(id)));
+                } catch (dismissError) {
+                    console.error('Could not load dismissed Quick Actions:', dismissError);
+                    dismissedQuickActionIds = new Set();
+                }
+
+                allQuickActions = (data || []).filter(row => !dismissedQuickActionIds.has(String(row.id)));
                 renderQuickActions(allQuickActions);
                 document.getElementById('quickActionsTabBadge').textContent = allQuickActions.length || 0;
 
@@ -4183,6 +4194,8 @@ function normalizeWhatsAppDestination(value) {
                             ${s.status === 'rejected' ? `<span style="color:var(--text-red);font-size:10px;">❌ Rejected</span>` : ''}
                             ${s.user_whatsapp && !canDispatch && !canForward && s.status !== 'forwarded' ? `<button class="btn btn-whatsapp btn-xs" onclick="openWhatsApp('${s.user_whatsapp}', '${s.user_name}')">💬</button>` : ''}
                             ${s.token ? `<button class="btn btn-outline btn-xs" onclick="copyText('${s.token}')">📋 Unlock Token</button>` : ''}
+                            <button class="btn btn-red btn-xs" type="button" onclick="blockPredictorUserFromQuickAction('${encodeURIComponent(String(s.user_whatsapp || ''))}','${encodeURIComponent(String(s.user_name || 'User'))}')">⛔ Block</button>
+                            <button class="btn btn-outline btn-xs" type="button" onclick="dismissQuickAction('${s.id}', this)">✕ Dismiss</button>
                         </div>
                     </div>
                 `;
@@ -4193,6 +4206,54 @@ function normalizeWhatsAppDestination(value) {
             const visibleCards = container.querySelectorAll('.quick-action-card:not([style*="display: none"])');
             document.getElementById('quickActionsTabBadge').textContent = visibleCards.length || 0;
             updateAdminAttentionIndicators();
+        }
+
+
+        async function blockPredictorUserFromQuickAction(encodedPhone, encodedName) {
+            const phone = decodeURIComponent(String(encodedPhone || '')).replace(/[^0-9]/g, '');
+            const name = decodeURIComponent(String(encodedName || 'User')) || 'User';
+            if (phone.length < 9) {
+                showToast('This request has no valid WhatsApp number. Open Users to block by a known account ID.', 'error');
+                return;
+            }
+            if (!confirm('Block ' + name + ' (' + phone + ') from sending Predictor payment and unlock requests?')) return;
+            const reason = prompt('Optional reason for blocking this user:') || null;
+            try {
+                const result = await supabaseClient.rpc('admin_set_predictor_user_block', {
+                    p_user_id: 'PHONE:' + phone.slice(-9),
+                    p_blocked: true,
+                    p_reason: reason,
+                    p_user_name: name,
+                    p_user_whatsapp: phone
+                });
+                if (result.error) throw result.error;
+                showToast('Predictor user blocked by phone number.', 'success');
+                await loadAppUsers();
+            } catch (error) {
+                console.error('Quick Action block failed:', error);
+                showToast(error.message || 'Could not block this user.', 'error');
+            }
+        }
+
+        async function dismissQuickAction(requestId, buttonElement) {
+            const id = String(requestId || '');
+            if (!id) return;
+            if (!confirm('Dismiss this card from Quick Actions? This will not delete or reject the payment request.')) return;
+            if (buttonElement) { buttonElement.disabled = true; buttonElement.textContent = 'Dismissing...'; }
+            try {
+                const result = await supabaseClient.rpc('admin_dismiss_quick_action', {
+                    p_payment_request_id: Number(id)
+                });
+                if (result.error) throw result.error;
+                dismissedQuickActionIds.add(id);
+                allQuickActions = (allQuickActions || []).filter(row => String(row.id) !== id);
+                renderQuickActions(allQuickActions);
+                showToast('Card dismissed from Quick Actions.', 'success');
+            } catch (error) {
+                console.error('Quick Action dismissal failed:', error);
+                showToast(error.message || 'Could not dismiss this card.', 'error');
+                if (buttonElement) { buttonElement.disabled = false; buttonElement.textContent = '✕ Dismiss'; }
+            }
         }
 
         function getTimeAgo(date) {
@@ -6427,6 +6488,8 @@ function normalizeWhatsAppDestination(value) {
         window.dispatchSale = dispatchSale;
         window.forwardSale = forwardSale;
         window.rejectSale = rejectSale;
+        window.blockPredictorUserFromQuickAction = blockPredictorUserFromQuickAction;
+        window.dismissQuickAction = dismissQuickAction;
         window.payNow = payNow;
         window.openWhatsApp = openWhatsApp;
         window.copyText = copyText;
