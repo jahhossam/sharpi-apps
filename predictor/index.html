@@ -13,7 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="format-detection" content="telephone=no">
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>SHARPI Predictor pro</title>
   <style>
     /* ============================================================
@@ -1356,7 +1356,33 @@
       transition-duration: .01ms !important;
     }
   }
-\n</style>\n</head>
+\n</style>\n
+<!-- SHARPI UI BODY REMODEL -->
+<style id="sharpi-ui-body-remodel">
+:root{color-scheme:dark;--sharpi-bg:#090b10;--sharpi-surface:rgba(20,23,31,.94);--sharpi-border:rgba(255,255,255,.10);--sharpi-red:#ef3038;--sharpi-gold:#f4c84a;--sharpi-muted:#a4a9b4}
+html{min-height:100%;height:auto;scroll-behavior:smooth;scroll-padding-top:12px;background:var(--sharpi-bg)}
+body{min-height:100vh;min-height:100svh;height:auto!important;overflow-x:hidden!important;overflow-y:auto!important;background:var(--sharpi-bg);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility;overscroll-behavior-x:none}
+#root{position:relative;z-index:1;display:block!important;width:100%;min-width:0;min-height:100vh;min-height:100svh;height:auto!important;overflow:visible!important;isolation:isolate}
+#root>.page{display:none!important;width:100%;min-width:0;min-height:100vh;min-height:100svh;height:auto!important;overflow:visible!important;flex:none!important;transform:none;backface-visibility:visible}
+#root>.page.active{display:block!important;animation:sharpiPageReveal .18s ease-out both}
+.page-container{display:flex;flex-direction:column;width:100%;max-width:100%;min-width:0;min-height:100vh;min-height:100svh;height:auto!important;overflow:visible!important;background:transparent}
+.page-scroll{flex:1 0 auto!important;width:100%;min-width:0;height:auto!important;max-height:none!important;overflow:visible!important;padding-bottom:max(32px,env(safe-area-inset-bottom))!important;overscroll-behavior:auto;-webkit-overflow-scrolling:auto;scroll-behavior:auto}
+#pageDashboard .page-container{min-height:100vh;min-height:100svh}
+#root .page h1,#root .page h2,#root .page h3,#root .page p,#root .page li,#root .page label{overflow-wrap:anywhere}
+#root .page img,#root .page svg,#root .page video,#root .page canvas{max-width:100%}
+#root .page input,#root .page select,#root .page textarea{max-width:100%;min-width:0}
+#root .page button,#root .page a{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#root .page button:focus-visible,#root .page a:focus-visible,#root .page input:focus-visible,#root .page select:focus-visible,#root .page textarea:focus-visible{outline:2px solid var(--sharpi-gold);outline-offset:3px}
+.stars-container{position:fixed;inset:0;z-index:0;pointer-events:none}
+#whatsappFloatBtn,#floatingBtn{z-index:1000}
+.toast{z-index:2147483000;max-width:calc(100vw - 28px);overflow-wrap:anywhere}
+#unlockConfirmOverlay,#sharpiAirtelUSSDInstructions,#sharpiAnnouncementOverlay{position:fixed!important;inset:0!important;width:100vw;min-height:100vh;min-height:100dvh;max-height:100dvh;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+@keyframes sharpiPageReveal{from{opacity:.88}to{opacity:1}}
+@media(max-width:600px){.page-container,.page-scroll{width:100%}#root .page{min-height:100svh}#root .page button{max-width:100%}.header{padding-left:16px;padding-right:16px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}#root>.page.active{animation:none!important}*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+</style>
+
+</head>
 <body>
   <script>
     // ============================================================
@@ -5521,6 +5547,8 @@ padding:20px;
     
       </div>
     </div>
+  </div><!-- /#root: all eight page containers end here -->
+
   <!-- ============================================================
        ADMIN TOGGLE
        ============================================================ -->
