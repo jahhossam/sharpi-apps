@@ -9645,35 +9645,40 @@ function handleViewMoreReplies(threadId) {
     showToast('📋 Loading more replies...', 'success');
 }
 
-// Join Group handler
-function handleJoinGroup(platform) {
-    if (!currentUser) {
-        showToast('❌ Please login to join groups', 'error');
-        return;
-    }
-    
-    if (!currentUser.verified) {
-        showToast('⚠️ You must be a verified member to join groups', 'error');
-        return;
-    }
-    
-    // Show popup asking if they want to join new group
-    const joinConfirm = confirm(
-        `Our ${platform} Telegram , X , IG are closed due to suspicious fraud activity , we are currently using Whatsapp Groupchats.\n\nShould we add you to the new group?`
-    );
-    
-    if (joinConfirm) {
-        const name = currentUser.name || 'Affiliate';
-        const contact = currentUser.whatsapp || '';
-        const message = `📱 SHARPI GROUP REQUEST\n\nName: ${name}\nContact: ${contact}\nPlatform: ${platform}\n\nPlease add me to the new ${platform} group.`;
-        
-        // Redirect to WhatsApp admin
-        openSharedWhatsApp(null, message);
-    } else {
-        showToast('👋 No problem! Join later.', '');
-    }
+// SHARPI customer WhatsApp community access.
+let sharpiCustomerGroupUrl = '';
+let sharpiCommunityPromptStarted = false;
+async function loadSharpiCustomerGroupLink() {
+    try { const {data,error}=await supabaseClient.rpc('get_predictor_customer_group_link'); if(error)throw error; sharpiCustomerGroupUrl=String(data?.url||'').trim(); renderSharpiCommunityShortcut(); return sharpiCustomerGroupUrl; }
+    catch(error) { console.warn('Customer group link unavailable:',error); return ''; }
 }
-// ============================================================
+function renderSharpiCommunityShortcut() {
+    if(!currentUser || !currentUser.verified || !sharpiCustomerGroupUrl)return;
+    const key='sharpi_customer_group_dismissed_'+String(currentUser.id||'account'), dismissed=localStorage.getItem(key)==='1';
+    let shortcut=document.getElementById('sharpiCustomerGroupShortcut');
+    if(dismissed&&!shortcut){shortcut=document.createElement('button');shortcut.id='sharpiCustomerGroupShortcut';shortcut.type='button';shortcut.textContent='👥';shortcut.title='Open SHARPI WhatsApp community';shortcut.style.cssText='position:fixed;top:14px;left:12px;z-index:2147482000;width:46px;height:46px;border:0;border-radius:50%;background:#25D366;color:#fff;font-size:22px;box-shadow:0 4px 16px #0005;cursor:pointer';shortcut.onclick=()=>window.open(sharpiCustomerGroupUrl,'_blank','noopener');document.body.appendChild(shortcut);}
+    else if(!dismissed&&shortcut)shortcut.remove();
+}
+function showSharpiCustomerGroupPrompt() {
+    if(!currentUser||!currentUser.verified||!sharpiCustomerGroupUrl)return;
+    const key='sharpi_customer_group_dismissed_'+String(currentUser.id||'account');
+    if(localStorage.getItem(key)==='1'||document.getElementById('sharpiCustomerGroupPrompt')){renderSharpiCommunityShortcut();return;}
+    const overlay=document.createElement('div');overlay.id='sharpiCustomerGroupPrompt';overlay.style.cssText='position:fixed;inset:0;z-index:2147482500;background:#000b;display:flex;align-items:center;justify-content:center;padding:18px;box-sizing:border-box';
+    overlay.innerHTML='<div style="width:100%;max-width:350px;background:#fff;color:#111;border-radius:18px;padding:23px;text-align:center;box-shadow:0 18px 55px #0008"><div style="font-size:36px;margin-bottom:8px">🟢</div><h3 style="margin:0 0 8px;font-size:19px">Join the SHARPI WhatsApp Community</h3><p style="font-size:13px;line-height:1.5;color:#555;margin:0 0 18px">Get community updates and connect with other SHARPI members.</p><button id="sharpiJoinCustomerGroup" style="width:100%;padding:13px;border:0;border-radius:10px;background:#25D366;color:#fff;font-weight:800;font-size:15px">Join WhatsApp Group</button><button id="sharpiDismissCustomerGroup" style="margin-top:10px;padding:10px;border:0;background:transparent;color:#666;font-weight:700">Maybe later</button></div>';
+    document.body.appendChild(overlay);document.getElementById('sharpiJoinCustomerGroup').onclick=()=>window.open(sharpiCustomerGroupUrl,'_blank','noopener');
+    document.getElementById('sharpiDismissCustomerGroup').onclick=()=>{localStorage.setItem(key,'1');overlay.remove();renderSharpiCommunityShortcut();};
+}
+function initSharpiCustomerCommunity() {
+    if(sharpiCommunityPromptStarted)return;sharpiCommunityPromptStarted=true;
+    const timer=setInterval(async()=>{if(!currentUser||!currentUser.verified)return;clearInterval(timer);await loadSharpiCustomerGroupLink();if(sharpiCustomerGroupUrl)setTimeout(showSharpiCustomerGroupPrompt,1000);},700);
+}
+function handleJoinGroup(platform) {
+    if(!currentUser){showToast('Please login to join groups.','error');return;}
+    if(!currentUser.verified){showToast('You must have an active verified account to join the group.','error');return;}
+    if(platform==='WhatsApp'){if(!sharpiCustomerGroupUrl){loadSharpiCustomerGroupLink().then(url=>url?window.open(url,'_blank','noopener'):showToast('The WhatsApp group link has not been configured yet.','warning'));return;}window.open(sharpiCustomerGroupUrl,'_blank','noopener');return;}
+    showToast('SHARPI currently uses its WhatsApp community group.','');
+}
+setTimeout(initSharpiCustomerCommunity,1200);
 // AI LEARNING PROGRESS BAR
 // ============================================================
 
@@ -11674,8 +11679,8 @@ async function launchAirtelMerchantDialer() {
       }
     } catch (e) {}
 
-    // Open the dialer only after Supabase confirms the pending request exists.
-    window.location.href = 'tel:*185*9%23';
+    // Show bilingual instructions after the request is saved; user opens USSD from the CTA.
+    showAirtelUSSDInstructions(merchantCode);
   } catch (error) {
     console.error('Could not prepare Airtel payment:', error);
     showToast('Could not save payment request: ' + (error.message || 'Please try again.'), 'error');
@@ -11691,6 +11696,16 @@ async function launchAirtelMerchantDialer() {
       if (button.dataset.originalText) button.innerHTML = button.dataset.originalText;
     });
   }
+}
+function showAirtelUSSDInstructions(merchantCode) {
+  let overlay=document.getElementById('sharpiAirtelUSSDInstructions');
+  if(!overlay){overlay=document.createElement('div');overlay.id='sharpiAirtelUSSDInstructions';overlay.style.cssText='position:fixed;inset:0;z-index:2147483646;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box';
+    overlay.innerHTML='<div style="width:100%;max-width:390px;max-height:92dvh;overflow:auto;background:#fff;color:#111;border-radius:18px;padding:20px;box-sizing:border-box"><div style="font-size:20px;font-weight:900;text-align:center;margin-bottom:6px">Complete Airtel Money Payment</div><div style="font-size:12px;color:#666;text-align:center;margin-bottom:14px">Follow these steps before opening the USSD menu.</div><div style="background:#fff4d6;border:1px solid #f0d36a;border-radius:12px;padding:12px;text-align:center;margin-bottom:14px"><div style="font-size:11px;font-weight:800;color:#755600">SHARPI MERCHANT CODE</div><div id="sharpiMerchantCodeText" style="font-size:27px;font-weight:900;letter-spacing:2px;margin:4px 0">7331103</div><button id="sharpiCopyMerchantCode" type="button" style="border:1px solid #111;background:#fff;border-radius:8px;padding:7px 14px;font-weight:800">Copy merchant code</button></div><div style="font-size:14px;font-weight:900;margin-bottom:6px">English</div><ol style="font-size:13px;line-height:1.55;padding-left:20px;margin:0 0 13px"><li>A USSD menu will open on your phone. When it appears, tap <b>Send</b>.</li><li>Enter the merchant code above and tap <b>Send</b>.</li><li>Enter your Airtel Money PIN, then tap <b>Send</b> to complete payment to <b>Sharpipay</b>.</li></ol><div style="font-size:14px;font-weight:900;margin-bottom:6px">Luganda</div><p style="font-size:13px;line-height:1.55;margin:0 0 16px">USSD ejja kugguka ku ssimu yo. Bw’egguka, nyiga <b>Send</b>. Yingiza ennamba ya Merchant eri waggulu, onyige <b>Send</b>. Oluvannyuma yingiza PIN yo eya Airtel Money, onyige <b>Send</b> okumaliriza okusasula eri <b>Sharpipay</b>.</p><button id="sharpiOpenUSSD" type="button" style="width:100%;padding:14px;border:0;border-radius:11px;background:#ef1c25;color:#fff;font-size:16px;font-weight:900">Open USSD · Ggulawo USSD</button><button id="sharpiCloseUSSD" type="button" style="display:block;margin:9px auto 0;border:0;background:transparent;padding:8px;color:#666;font-weight:700">Close</button></div>';
+    document.body.appendChild(overlay);
+    document.getElementById('sharpiCopyMerchantCode').onclick=async()=>{try{await navigator.clipboard.writeText(merchantCode);showToast('Merchant code copied.','success');}catch(e){const t=document.createElement('textarea');t.value=merchantCode;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove();showToast('Merchant code copied.','success');}};
+    document.getElementById('sharpiOpenUSSD').onclick=()=>{window.location.href='tel:*185*9%23';};document.getElementById('sharpiCloseUSSD').onclick=()=>overlay.remove();
+  }
+  document.getElementById('sharpiMerchantCodeText').textContent=merchantCode;overlay.style.display='flex';
 }
 function openUnlockConfirmation() {
   const field = document.getElementById('paymentRef');
