@@ -3177,6 +3177,7 @@
                     <button class="withdraw-btn-large" id="withdrawManualAwardsBtn" onclick="openWithdrawalModal('manual')">🎁 Withdraw Admin Awards</button>
                 </div>
 
+                <div id="manualAwardsHistory" style="margin:10px 0 14px"></div>
                 <div id="affiliateWithdrawalStatus" style="display:none;margin:14px 0;padding:16px;border:1px solid var(--border-gold);border-radius:16px;background:var(--bg-input)">
                     <div style="font-weight:800;font-size:14px;margin-bottom:6px">⏳ Withdrawal processing</div>
                     <div id="affiliateWithdrawalStatusText" style="font-size:12px;color:var(--text-secondary)">Your request is being processed.</div>
@@ -5620,6 +5621,21 @@
                 manualBtn.disabled = manualKeyData.count === 0;
                 manualBtn.textContent = manualKeyData.count ? '🎁 Withdraw Admin Awards (' + manualKeyData.count + ')' : '🎁 No Admin Awards';
                 manualBtn.onclick = function() { openWithdrawalModal('manual'); };
+            }
+
+            const manualHistoryEl = document.getElementById('manualAwardsHistory');
+            if (manualHistoryEl) {
+                const recentAwards = (manualAwards || []).slice(0,5);
+                manualHistoryEl.innerHTML = recentAwards.length
+                    ? '<div style="font-size:12px;font-weight:800;margin:8px 0;color:var(--text-primary)">Admin award history</div>' +
+                      recentAwards.map(a => '<div style="padding:9px 10px;margin-bottom:6px;border:1px solid var(--border-glass);border-radius:10px;background:var(--bg-input)">' +
+                        '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><strong>' + Number(a.amount || 0).toLocaleString() + ' UGX</strong>' +
+                        '<span style="font-size:10px;color:' + (a.status === 'paid' ? 'var(--text-green)' : 'var(--text-gold)') + '">' + (a.status === 'paid' ? 'PAID' : 'AVAILABLE') + '</span></div>' +
+                        (a.description ? '<div style="font-size:11px;color:var(--text-secondary);margin-top:4px">' + escapeHtml(a.description) + '</div>' : '') +
+                        '<div style="display:flex;align-items:center;gap:8px;margin-top:5px;flex-wrap:wrap"><code style="font-size:10px;overflow-wrap:anywhere">' + escapeHtml(a.paid_key || '') + '</code>' +
+                        (a.paid_key ? '<button class="btn btn-outline btn-xs" onclick="copyKeyToClipboard(\'' + escapeHtml(a.paid_key) + '\')">Copy key</button>' : '') +
+                        '<span style="font-size:10px;color:var(--text-muted)">' + (a.created_at ? new Date(a.created_at).toLocaleDateString() : '') + '</span></div></div>').join('')
+                    : '';
             }
 
             // ============================================================
