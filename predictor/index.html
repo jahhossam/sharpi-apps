@@ -10183,7 +10183,7 @@ generateRound = function() {
       const tip=document.getElementById('sharpiInstallTip'); if(!tip)return;
       updateInstallTip(); if(tip.dataset.bound!=='1'){tip.dataset.bound='1';tip.addEventListener('click',handleInstallTap);}
     }
-    window.SHARPIInstall={isInstalled:isAppInstalled,render:renderInstallTip};
+    window.SHARPIInstall={isInstalled:isAppInstalled,isKnownInstalled:function(){return isAppInstalled()||hasInstalledPredictorRecord();},render:renderInstallTip};
     window.addEventListener('beforeinstallprompt',function(event){event.preventDefault();deferredPrompt=event;renderInstallTip();});
     window.addEventListener('appinstalled',function(){
       deferredPrompt=null;
@@ -12124,6 +12124,7 @@ function closePaymentAwaitingAndScrollToPackages() {
   dismiss.addEventListener('click',closeInstallShortcut);
   window.addEventListener('appinstalled',closeInstallShortcut);
   function showInstallShortcut(){
+    if(window.SHARPIInstall&&window.SHARPIInstall.isKnownInstalled&&window.SHARPIInstall.isKnownInstalled())return;
     if(window.SHARPIInstall&&window.SHARPIInstall.isInstalled&&window.SHARPIInstall.isInstalled())return;
     if(window.SHARPIInstall&&typeof window.SHARPIInstall.render==='function')window.SHARPIInstall.render();
     const tip=document.getElementById('sharpiInstallTip');
