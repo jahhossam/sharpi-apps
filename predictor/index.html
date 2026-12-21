@@ -6420,7 +6420,7 @@ async function verifyPayment() {
   const ref = refInput ? refInput.value.trim() : '';
   if (!/^07[0-9]{8}$/.test(ref)) {
     finishLoading();
-    if (statusEl) { statusEl.style.display = 'block'; statusEl.textContent = 'Enter a valid 10-digit Sender Number beginning with 07.'; statusEl.style.color = '#ff7777'; }
+    if (statusEl) { statusEl.style.display = 'block'; statusEl.textContent = 'Enter a valid 10-digit number you are using to pay beginning with 07.'; statusEl.style.color = '#ff7777'; }
     return;
   }
 
@@ -7004,7 +7004,7 @@ async function verifyAccessToken() {
 
       const refValue = ref.value.trim();
       if (!/^07[0-9]{8}$/.test(refValue)) {
-        showToast('❌ Enter a valid 10-digit Sender Number beginning with 07', 'error');
+        showToast('❌ Enter a valid 10-digit number you are using to pay beginning with 07', 'error');
         return null;
       }
 
@@ -7067,7 +7067,7 @@ async function verifyAccessToken() {
 
       const ref = refInput.value.trim();
       if (!/^07[0-9]{8}$/.test(ref)) {
-        document.getElementById('paymentStatus').textContent = '❌ Enter a valid 10-digit Sender Number beginning with 07';
+        document.getElementById('paymentStatus').textContent = '❌ Enter a valid 10-digit number you are using to pay beginning with 07';
         document.getElementById('paymentStatus').style.color = '#ff3333';
         return;
       }
@@ -11686,7 +11686,7 @@ function openUnlockConfirmation() {
   const field = document.getElementById('paymentRef');
   const number = field ? field.value.trim() : '';
   if (!/^07[0-9]{8}$/.test(number)) {
-    showToast('Enter a valid 10-digit Sender Number beginning with 07.', 'error');
+    showToast('Enter a valid 10-digit number you are using to pay beginning with 07.', 'error');
     if (field) field.focus();
     return;
   }
