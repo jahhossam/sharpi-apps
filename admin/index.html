@@ -6,7 +6,9 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="SHARPI_ADMIN">
-    <link rel="apple-touch-icon" href="icon-192.png">
+    <link rel="icon" type="image/svg+xml" href="icon.svg">
+    <link rel="apple-touch-icon" href="icon.svg">
+    <meta name="mobile-web-app-capable" content="yes">
     <meta name="theme-color" content="#0d0d0d">
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
@@ -173,6 +175,7 @@
         }
 
         /* BUTTONS */
+        #adminInstallAppButton[hidden] { display: none !important; }
         .btn {
             padding: 8px 16px;
             border: none;
@@ -1440,6 +1443,7 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
             </div>
             <div class="header-actions">
                 <div class="live-badge"><span class="dot"></span> LIVE</div>
+                <button id="adminInstallAppButton" class="btn btn-outline btn-sm" type="button" onclick="installAdminPwa()" hidden>⬇ Install app</button>
                 <div id="adminTopMetrics" aria-label="Admin live metrics">
                     <div class="admin-top-metric"><div class="metric-value" id="adminGlobalClicks">0</div><div class="metric-label">Link clicks</div></div>
                     <div class="admin-top-metric"><div class="metric-value" id="adminSmsReceivedAmount">—</div><div class="metric-label">SMS received · UGX</div></div>
@@ -1791,8 +1795,8 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
             </div>
             <div class="tab-content" id="tab-notifications">
                 <div class="panel-header"><div class="title">🔔 SHARPI Notifications</div><div class="actions"><button class="btn btn-outline btn-sm" onclick="loadAdminMarketingNotifications()">↻ Refresh</button></div></div>
-                <p style="font-size:12px;color:var(--text-secondary);margin-bottom:12px">Persistent operational events and affiliate activity.</p>
-                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><button class="btn btn-green btn-sm" type="button" onclick="enableAdminPushNotifications()">Enable device notifications</button></div><div id="adminMarketingNotificationsList"><div class="loading">Loading notifications...</div></div>
+                <p style="font-size:12px;color:var(--text-secondary);margin-bottom:12px">Get push alerts for every new Quick Action, incoming Airtel payment, withdrawal request or status update, and every Admin notification.</p>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><button class="btn btn-green btn-sm" type="button" onclick="enableAdminPushNotifications()">Enable push on this device</button></div><div id="adminMarketingNotificationsList"><div class="loading">Loading notifications...</div></div>
             </div>
             <!-- ============================================================
             TAB 5: TOKENS
@@ -6785,6 +6789,27 @@ function normalizeWhatsAppDestination(value) {
             setInterval(loadAllData,30000);setInterval(loadPredictorAccounts,30000);setInterval(loadWhatsAppRouting,15000);setInterval(loadAdminMarketingNotifications,30000);
             console.log('SHARPI Admin authenticated and initialized');
         }
+        let deferredAdminInstallPrompt=null;
+        async function installAdminPwa(){
+            if(!deferredAdminInstallPrompt){showToast('If Install app is unavailable, open your browser menu and choose Add to Home screen.','info');return;}
+            deferredAdminInstallPrompt.prompt();
+            const choice=await deferredAdminInstallPrompt.userChoice;
+            deferredAdminInstallPrompt=null;
+            const button=document.getElementById('adminInstallAppButton');
+            if(button)button.hidden=true;
+            if(choice&&choice.outcome==='accepted')showToast('SHARPI Admin installation started.','success');
+        }
+        window.addEventListener('beforeinstallprompt',event=>{
+            event.preventDefault();
+            deferredAdminInstallPrompt=event;
+            const button=document.getElementById('adminInstallAppButton');
+            if(button)button.hidden=false;
+        });
+        window.addEventListener('appinstalled',()=>{
+            deferredAdminInstallPrompt=null;
+            const button=document.getElementById('adminInstallAppButton');
+            if(button)button.hidden=true;
+        });
         document.addEventListener('DOMContentLoaded',function(){initSupabase();bootstrapAdminAuth();if('serviceWorker' in navigator){navigator.serviceWorker.register('./service-worker.js').catch(error=>console.warn('Admin offline cache unavailable:',error));}});
         window.addEventListener('online',()=>{if(!supabaseClient)setAdminAuthMessage('Connection restored. Refresh the page to load secure sign-in.',true);});
         window.addEventListener('offline',()=>setAdminAuthMessage('Offline mode: the cached app shell can open, but password verification and Admin operations require internet.',true));
