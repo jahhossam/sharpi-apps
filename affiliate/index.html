@@ -3958,7 +3958,7 @@
                 referralData.earningsPaid = allEarnings.filter(e => e.status === 'paid');
                 referralData.totalReferrals = referralData.referrals.length;
                 referralData.activeReferrals = referralData.referrals.filter(r => r.status === 'active').length;
-                referralData.pendingEarnings = referralData.earnings.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+                referralData.pendingEarnings = referralData.earnings.filter(e => e.key_withdrawable === true).reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
                 referralData.paidEarnings = referralData.earningsPaid.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
                 referralData.totalReferralEarnings = referralData.pendingEarnings + referralData.paidEarnings;
                 return referralData;
@@ -4044,7 +4044,7 @@
             let totalAmount = 0;
 
             affForwarded.forEach(s => {
-                if (s.paid_key && s.paid_key !== 'null' && s.paid_key !== '') {
+                if (s.key_withdrawable === true && s.paid_key && s.paid_key !== 'null' && s.paid_key !== '') {
                     if (s.splitType === 'child' || s.splitType === '1-party') {
                         if (!pendingWithdrawKeys.has(s.paid_key)) {
                             const keyAmount = Number(s.amount ?? 0);
@@ -4067,7 +4067,7 @@
             let totalAmount = 0;
 
             referralData.earnings.forEach(e => {
-                if (e.paid_key && e.paid_key !== 'null' && e.paid_key !== '') {
+                if (e.key_withdrawable === true && e.paid_key && e.paid_key !== 'null' && e.paid_key !== '') {
                     if (!pendingWithdrawKeys.has(e.paid_key)) {
                         const keyAmount = e.amount || 0;
                         allKeys.push({ key: e.paid_key, amount: keyAmount, status: e.status });
@@ -4378,7 +4378,7 @@
             const manualPendingTotal = (manualAwards || []).filter(a => a.status === 'forwarded').reduce((sum,a) => sum + Number(a.amount || 0),0);
             const manualPaidTotal = (manualAwards || []).filter(a => a.status === 'paid').reduce((sum,a) => sum + Number(a.amount || 0),0);
             const totalEarned = forwardedTotal + paidTotal + manualPendingTotal + manualPaidTotal;
-            const balance = forwardedTotal + referralTotal + manualPendingTotal;
+            const balance = salesData.totalAmount + referralKeyData.totalAmount + manualPendingTotal;
 
             const salesData = getSalesKeys();
             const referralKeyData = getReferralKeys();
