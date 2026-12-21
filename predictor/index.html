@@ -10161,17 +10161,22 @@ generateRound = function() {
       const tip=document.getElementById('sharpiInstallTip'); if(tip)tip.style.display=isAppInstalled()?'none':'flex';
       if(isAppInstalled()){const help=document.getElementById('sharpiInstallHelp');if(help)help.remove();}
     }
-    function notifyOpenInstalledApp(){
+    function hasInstalledPredictorRecord(){
+      try{return localStorage.getItem('sharpi_predictor_installed')==='1';}catch(e){return false;}
+    }
+    function notifyOpenInstalledApp(force){
       if(isAppInstalled())return;
+      if(!force&&!hasInstalledPredictorRecord())return;
       try{if(sessionStorage.getItem('sharpi_open_installed_app_notice')==='1')return;sessionStorage.setItem('sharpi_open_installed_app_notice','1');}catch(e){}
       if(typeof showToast==='function')showToast('Predictor is installed. Open it from your home screen for a better experience.','success');
     }
     async function checkInstalledAppInBrowser(){
       if(isAppInstalled())return;
+      if(hasInstalledPredictorRecord()){notifyOpenInstalledApp(true);return;}
       if(typeof navigator.getInstalledRelatedApps!=='function')return;
       try{
         const apps=await navigator.getInstalledRelatedApps();
-        if(Array.isArray(apps)&&apps.length)notifyOpenInstalledApp();
+        if(Array.isArray(apps)&&apps.length){try{localStorage.setItem('sharpi_predictor_installed','1');}catch(e){}notifyOpenInstalledApp(true);}
       }catch(error){console.debug('Installed Predictor app detection unavailable:',error);}
     }
     function renderInstallTip() {
@@ -10180,7 +10185,12 @@ generateRound = function() {
     }
     window.SHARPIInstall={isInstalled:isAppInstalled,render:renderInstallTip};
     window.addEventListener('beforeinstallprompt',function(event){event.preventDefault();deferredPrompt=event;renderInstallTip();});
-    window.addEventListener('appinstalled',function(){deferredPrompt=null;updateInstallTip();notifyOpenInstalledApp();});
+    window.addEventListener('appinstalled',function(){
+      deferredPrompt=null;
+      try{localStorage.setItem('sharpi_predictor_installed','1');sessionStorage.removeItem('sharpi_open_installed_app_notice');}catch(e){}
+      updateInstallTip();
+      notifyOpenInstalledApp(true);
+    });
     if(installMedia&&installMedia.addEventListener)installMedia.addEventListener('change',updateInstallTip);
     document.addEventListener('DOMContentLoaded',function(){renderInstallTip();checkInstalledAppInBrowser();},{once:true}); renderInstallTip();
     if(document.readyState==='complete'||document.readyState==='interactive')checkInstalledAppInBrowser();
