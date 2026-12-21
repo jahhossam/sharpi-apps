@@ -4302,6 +4302,7 @@ function normalizeWhatsAppDestination(value) {
                 if (!response.ok) throw new Error('Gateway returned HTTP ' + response.status);
                 const result = await response.json();
                 allReceivedPayments = Array.isArray(result.payments) ? result.payments : [];
+                loadAdminSmsReceivedAmount();
                 renderReceivedPayments(allReceivedPayments);
             } catch (error) {
                 console.error('Received Airtel payments load failed:', error);
@@ -4681,10 +4682,14 @@ function normalizeWhatsAppDestination(value) {
         }
         function loadAdminSmsReceivedAmount(){
             const badge=document.getElementById('adminSmsReceivedAmount');if(!badge)return;
-            badge.textContent='—';
-            badge.title='Not tracked: raw incoming Airtel SMS receipts are not stored in a dedicated transaction ledger. Payment-request amounts are not proof of money received.';
+            const total=(Array.isArray(allReceivedPayments)?allReceivedPayments:[]).reduce((sum,row)=>{
+                const amount=Number(row && row.amount_ugx);
+                return Number.isFinite(amount)&&amount>0?sum+amount:sum;
+            },0);
+            badge.textContent=total.toLocaleString('en-US');
+            badge.title='Total of all positive amounts in Received Payments, including matched, unmatched, review and duplicate records. Source: Airtel payment messages only.';
             const label=badge.parentElement?.querySelector('.metric-label');
-            if(label)label.textContent='SMS ledger · UGX';
+            if(label)label.textContent='Received · UGX';
         }
         function setAdminAttentionDot(element,active){
             if(!element)return;let dot=element.querySelector('.tab-attention-dot');
