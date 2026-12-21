@@ -3920,6 +3920,7 @@
                         paid_key: s.paid_key || null,
                         key_used: !!s.key_used,
                         key_status: s.key_status || 'valid',
+                        key_withdrawable: s.key_withdrawable === true,
                         paid_at: s.paid_at || null,
                         token: null,
                         raw: s,
