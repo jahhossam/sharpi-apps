@@ -2290,8 +2290,22 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
             if(!Number.isFinite(actualAmount)||actualAmount<=0){showToast('Enter a valid transferred amount.','error');return;}
             if(!confirm('Confirm that '+actualAmount.toLocaleString()+' UGX was transferred to '+row.recipient_phone+'?'))return;
             const note=prompt('Optional payment reference or note:')||null;
-            try{const result=await supabaseClient.rpc('admin_mark_withdrawal_paid',{p_request_id:id,p_actual_paid_amount:actualAmount,p_admin_note:note});if(result.error)throw result.error;showToast('Withdrawal marked as transferred.','success');await loadWithdrawalQueue();}
-            catch(error){showToast(error.message||'Could not mark withdrawal paid.','error');}
+            try{
+                const {data:sessionData,error:sessionError}=await supabaseClient.auth.getSession();
+                if(sessionError||!sessionData?.session?.access_token){
+                    document.getElementById('adminAuthGate').style.display='flex';
+                    throw new Error('Your Admin session has expired. Sign in again before marking a withdrawal paid.');
+                }
+                const {data:userData,error:userError}=await supabaseClient.auth.getUser();
+                if(userError||(userData?.user?.email||'').toLowerCase()!==AUTHORIZED_ADMIN_EMAIL){
+                    document.getElementById('adminAuthGate').style.display='flex';
+                    throw new Error('Admin identity could not be verified. Sign in again.');
+                }
+                const result=await supabaseClient.rpc('admin_mark_withdrawal_paid',{p_request_id:id,p_actual_paid_amount:actualAmount,p_admin_note:note});
+                if(result.error)throw result.error;
+                showToast('Withdrawal marked as transferred.','success');
+                await loadWithdrawalQueue();
+            }catch(error){showToast(error.message||'Could not mark withdrawal paid.','error');}
         }
         function pushKeyBytes(base64Url){
             const padding='='.repeat((4-base64Url.length%4)%4);
