@@ -1380,6 +1380,47 @@ body{min-height:100vh;min-height:100svh;height:auto!important;overflow-x:hidden!
 @keyframes sharpiPageReveal{from{opacity:.88}to{opacity:1}}
 @media(max-width:600px){.page-container,.page-scroll{width:100%}#root .page{min-height:100svh}#root .page button{max-width:100%}.header{padding-left:16px;padding-right:16px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}#root>.page.active{animation:none!important}*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+/* Final surface and footer refinement */
+.logo-placeholder{
+  background:#151922 url('sharpi-icon.png') center/contain no-repeat!important;
+  border:1px solid rgba(255,255,255,.14);
+  box-shadow:0 8px 24px rgba(0,0,0,.28),0 0 0 5px rgba(239,48,56,.08);
+  overflow:hidden;
+}
+#newFooter,#newFooterPurchase{
+  border-top-color:rgba(255,255,255,.10)!important;
+}
+#newFooter a,#newFooterPurchase a{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:32px;
+  padding:5px 9px;
+  border:1px solid rgba(255,255,255,.08);
+  border-radius:999px;
+  background:rgba(255,255,255,.035);
+  color:#b7bdc8!important;
+  font-size:12px!important;
+  line-height:1.25;
+  text-decoration:none;
+  transition:background-color .16s ease,border-color .16s ease,color .16s ease;
+}
+#newFooter a:hover,#newFooterPurchase a:hover{
+  background:rgba(244,200,74,.09);
+  border-color:rgba(244,200,74,.3);
+  color:var(--sharpi-gold)!important;
+}
+#newFooterPurchase>div:nth-child(3),#newFooter>div:nth-child(3){
+  color:#89909d!important;
+}
+#newFooterPurchase>div:last-child,#newFooter>div:last-child{
+  color:#727987!important;
+}
+@media(max-width:480px){
+  #newFooter a,#newFooterPurchase a{font-size:11px!important;padding:6px 8px}
+}
+
 </style>
 
 </head>
@@ -3102,7 +3143,7 @@ text-align: center;
         transition: color 0.3s ease;
         cursor: pointer;
     " onmouseover="this.style.color='#ffd700'" onmouseout="this.style.color='rgba(255,255,255,0.4)'">Blog</a>
-    <a href="javascript:void(0)" onclick="goToForum()" style="...">Community</a>
+    <a href="javascript:void(0)" onclick="goToForum()" style="color:rgba(255,255,255,0.7);text-decoration:none;font-size:12px;font-weight:500;cursor:pointer;">Community</a>
     <a href="#" onclick="goToSupport()" style="
         color: rgba(255,255,255,0.7);
         text-decoration: none;
@@ -3112,14 +3153,14 @@ text-align: center;
         cursor: pointer;
     " onmouseover="this.style.color='#ffd700'" onmouseout="this.style.color='rgba(255,255,255,0.4)'">Support</a>
     
-    <a href="#" onclick="openWhatsApp()" style="
+    <a href="javascript:void(0)" onclick="openWhatsApp()" style="
         color: rgba(37,211,102,0.5);
         text-decoration: none;
         font-size: 12px;
         font-weight: 600;
         transition: color 0.3s ease;
         cursor: pointer;
-    " onmouseover="this.style.color='#25D366'" onmouseout="this.style.color='rgba(37,211,102,0.5)'"></a>
+    " onmouseover="this.style.color='#25D366'" onmouseout="this.style.color='rgba(37,211,102,0.5)'">WhatsApp</a>
 </div>
 
 <!-- Contact - Compressed Single Line -->
@@ -3742,7 +3783,7 @@ text-align: center;
         <a href="javascript:void(0)" onclick="goToAffiliate()" style="color:rgba(255,255,255,0.4); text-decoration:none; font-size:12px; font-weight:500; transition:color 0.3s ease; cursor:pointer;" onmouseover="this.style.color='#ffd700'" onmouseout="this.style.color='rgba(255,255,255,0.4)'">Affiliate Program</a>
         <a href="javascript:void(0)" onclick="goToFAQ()" style="color:rgba(255,255,255,0.4); text-decoration:none; font-size:12px; font-weight:500; transition:color 0.3s ease; cursor:pointer;" onmouseover="this.style.color='#ffd700'" onmouseout="this.style.color='rgba(255,255,255,0.4)'">FAQ</a>
         <a href="javascript:void(0)" onclick="goToBlog()" style="color:rgba(255,255,255,0.4); text-decoration:none; font-size:12px; font-weight:500; transition:color 0.3s ease; cursor:pointer;" onmouseover="this.style.color='#ffd700'" onmouseout="this.style.color='rgba(255,255,255,0.4)'">Blog</a>
-        <a href="javascript:void(0)" onclick="goToForum()" style="...">Community</a>
+        <a href="javascript:void(0)" onclick="goToForum()" style="color:rgba(255,255,255,0.7);text-decoration:none;font-size:14px;font-weight:500;cursor:pointer;">Community</a>
         <a href="javascript:void(0)" onclick="goToSupport()" style="color:rgba(255,255,255,0.4); text-decoration:none; font-size:12px; font-weight:500; transition:color 0.3s ease; cursor:pointer;" onmouseover="this.style.color='#ffd700'" onmouseout="this.style.color='rgba(255,255,255,0.4)'">Support</a>
         <a href="javascript:void(0)" onclick="openWhatsApp()" style="color:rgba(37,211,102,0.5); text-decoration:none; font-size:12px; font-weight:600; transition:color 0.3s ease; cursor:pointer;" onmouseover="this.style.color='#25D366'" onmouseout="this.style.color='rgba(37,211,102,0.5)'"></a>
         </div>
