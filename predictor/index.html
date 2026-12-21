@@ -3532,13 +3532,14 @@ text-align: center;
            <div class="sharpi-payment-code-row"><strong id="sharpiMerchantCodeText">7331103</strong><button id="sharpiCopyMerchantCode" type="button" onclick="copyMerchantCode()">Copy</button></div>
          </div>
          <div class="sharpi-payment-note">Have your Airtel Money balance ready. Use the same Airtel number you enter below.</div>
-         <label class="sharpi-payment-label" for="sharpiPaymentPhone">Airtel number you will pay with</label>
+         <label class="sharpi-payment-label" for="sharpiPaymentPhone">Enter the airtel number you are using to Pay</label>
          <input id="sharpiPaymentPhone" class="sharpi-payment-phone" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="10" placeholder="07XXXXXXXX" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,10);updateAirtelPaymentReadiness()">
          <button id="sharpiConfirmPaymentNumber" type="button" class="sharpi-payment-confirm" onclick="confirmAirtelPaymentNumber()">Confirm number</button>
          <div id="sharpiPaymentReadyMessage" class="sharpi-payment-ready">Enter your number, confirm it, then start the USSD payment.</div>
          <button id="sharpiOpenUSSD" type="button" class="sharpi-payment-start" onclick="openAirtelUSSD()">Press to start USSD</button>
          <div class="sharpi-payment-instruction">In the USSD menu, paste merchant code <strong>7331103</strong>, enter the amount and your Airtel Money PIN.</div>
        </div>
+       <a class="sharpi-payment-telegram-link" href="https://t.me/emergencycocks" target="_blank" rel="noopener noreferrer">Business auto-merchant payment handler · Telegram ↗</a>
      </div>
    </div>
    <!-- ============================================================
@@ -12396,4 +12397,35 @@ function closePaymentAwaitingAndScrollToPackages() {
  .sharpi-payment-note{font-size:11px}
 }
 @media(prefers-reduced-motion:reduce){#sharpiAirtelUSSDInstructions *{transition:none!important}}
+</style>
+
+<style id="sharpi-payment-screen-refinements">
+/* Keep the payment content airy while reducing the merchant-code block. */
+#sharpiAirtelUSSDInstructions .sharpi-payment-merchant{
+  padding:7px 12px!important;border-radius:10px!important;background:#fff9e9!important;
+  border-color:#f1df9e!important;
+}
+#sharpiAirtelUSSDInstructions .sharpi-payment-eyebrow{font-size:8px!important;letter-spacing:1px!important}
+#sharpiAirtelUSSDInstructions .sharpi-payment-code-row{gap:12px!important;margin-top:2px!important}
+#sharpiAirtelUSSDInstructions .sharpi-payment-code-row strong{font-size:23px!important;letter-spacing:2px!important}
+#sharpiAirtelUSSDInstructions .sharpi-payment-code-row button{padding:6px 12px!important;border-radius:7px!important;font-size:12px!important}
+#sharpiAirtelUSSDInstructions .sharpi-payment-label{
+  font-size:14px!important;font-weight:900!important;line-height:1.35!important;
+  color:#17191d!important;letter-spacing:.05px!important;margin-bottom:-3px!important;
+}
+#sharpiAirtelUSSDInstructions .sharpi-payment-screen-inner{padding-bottom:25px!important}
+.sharpi-payment-telegram-link{
+  position:absolute;right:14px;bottom:max(7px,env(safe-area-inset-bottom));
+  max-width:calc(100vw - 28px);font-size:8px;line-height:1.2;font-weight:600;
+  color:rgba(35,43,55,.42)!important;text-decoration:none!important;
+  letter-spacing:.05px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.sharpi-payment-telegram-link:active{color:rgba(35,43,55,.75)!important}
+@media(max-height:680px){
+ #sharpiAirtelUSSDInstructions .sharpi-payment-merchant{padding:5px 10px!important}
+ #sharpiAirtelUSSDInstructions .sharpi-payment-code-row strong{font-size:21px!important}
+ #sharpiAirtelUSSDInstructions .sharpi-payment-label{font-size:13px!important}
+ #sharpiAirtelUSSDInstructions .sharpi-payment-screen-inner{padding-bottom:22px!important}
+ .sharpi-payment-telegram-link{font-size:7px}
+}
 </style>
