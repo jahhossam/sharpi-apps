@@ -2958,6 +2958,59 @@
             overflow-wrap:anywhere!important;
         }
         #withdrawManualAwardsCard{margin-top:0!important}
+
+        /* Withdrawal cards: prevent vertical clipping and keep actions tappable */
+        .withdraw-card{
+            display:flex!important;
+            flex:0 0 auto!important;
+            flex-direction:column!important;
+            align-items:stretch!important;
+            justify-content:flex-start!important;
+            width:100%!important;
+            height:auto!important;
+            min-height:190px!important;
+            max-height:none!important;
+            overflow:visible!important;
+            padding:20px 18px 22px!important;
+            gap:12px!important;
+            box-sizing:border-box!important;
+        }
+        .withdraw-card > .withdraw-info{
+            display:flex!important;
+            flex:0 0 auto!important;
+            flex-direction:column!important;
+            width:100%!important;
+            min-height:0!important;
+            height:auto!important;
+            overflow:visible!important;
+            gap:5px!important;
+        }
+        .withdraw-card > .withdraw-info > .label,
+        .withdraw-card > .withdraw-info > .amount,
+        .withdraw-card > .withdraw-info > .keys-count{
+            display:block!important;
+            flex:0 0 auto!important;
+            height:auto!important;
+            max-height:none!important;
+            overflow:visible!important;
+            white-space:normal!important;
+            line-height:1.4!important;
+        }
+        .withdraw-card > .withdraw-btn-large{
+            display:flex!important;
+            flex:0 0 auto!important;
+            position:relative!important;
+            z-index:2!important;
+            width:100%!important;
+            min-height:60px!important;
+            height:auto!important;
+            max-height:none!important;
+            padding:16px!important;
+            white-space:normal!important;
+            overflow:visible!important;
+            pointer-events:auto!important;
+            touch-action:manipulation!important;
+        }
 </style>
 </head>
 <body>
@@ -5751,14 +5804,11 @@
             if (withdrawSalesAmount) withdrawSalesAmount.textContent = totalSalesAmount.toLocaleString() + ' UGX';
             if (withdrawSalesKeys) withdrawSalesKeys.textContent = availableSalesKeys.length + ' keys pending';
             if (withdrawSalesBtn) {
-                if (availableSalesKeys.length === 0) {
-                    withdrawSalesBtn.disabled = true;
-                    withdrawSalesBtn.textContent = '💰 No Sales Keys';
-                } else {
-                    withdrawSalesBtn.disabled = false;
-                    withdrawSalesBtn.textContent = `💰 Withdraw Sales (${availableSalesKeys.length})`;
-                    withdrawSalesBtn.onclick = function() { openWithdrawalModal('sales'); };
-                }
+                withdrawSalesBtn.disabled = false;
+                withdrawSalesBtn.textContent = availableSalesKeys.length
+                    ? `💰 Withdraw Sales (${availableSalesKeys.length})`
+                    : '💰 Check Sales Withdrawals';
+                withdrawSalesBtn.onclick = function() { openWithdrawalModal('sales'); };
             }
 
             // ============================================================
@@ -5774,14 +5824,11 @@
             if (withdrawReferralsAmount) withdrawReferralsAmount.textContent = totalReferralAmount.toLocaleString() + ' UGX';
             if (withdrawReferralsKeys) withdrawReferralsKeys.textContent = availableReferralKeys.length + ' keys pending';
             if (withdrawReferralsBtn) {
-                if (availableReferralKeys.length === 0) {
-                    withdrawReferralsBtn.disabled = true;
-                    withdrawReferralsBtn.textContent = '🤝 No Referral Keys';
-                } else {
-                    withdrawReferralsBtn.disabled = false;
-                    withdrawReferralsBtn.textContent = `🤝 Withdraw Referrals (${availableReferralKeys.length})`;
-                    withdrawReferralsBtn.onclick = function() { openWithdrawalModal('referrals'); };
-                }
+                withdrawReferralsBtn.disabled = false;
+                withdrawReferralsBtn.textContent = availableReferralKeys.length
+                    ? `🤝 Withdraw Referrals (${availableReferralKeys.length})`
+                    : '🤝 Check Referral Withdrawals';
+                withdrawReferralsBtn.onclick = function() { openWithdrawalModal('referrals'); };
             }
 
             // ============================================================
@@ -5794,8 +5841,10 @@
             if (manualAmountEl) manualAmountEl.textContent = manualKeyData.totalAmount.toLocaleString() + ' UGX';
             if (manualKeysEl) manualKeysEl.textContent = manualKeyData.count + ' keys pending';
             if (manualBtn) {
-                manualBtn.disabled = manualKeyData.count === 0;
-                manualBtn.textContent = manualKeyData.count ? '🎁 Withdraw Admin Awards (' + manualKeyData.count + ')' : '🎁 No Admin Awards';
+                manualBtn.disabled = false;
+                manualBtn.textContent = manualKeyData.count
+                    ? '🎁 Withdraw Admin Awards (' + manualKeyData.count + ')'
+                    : '🎁 Check Admin Awards';
                 manualBtn.onclick = function() { openWithdrawalModal('manual'); };
             }
 
