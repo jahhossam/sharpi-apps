@@ -1576,6 +1576,19 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
             TAB 1: AFFILIATES
             ============================================================ -->
             <div class="tab-content" id="tab-affiliates">
+                <div class="panel" style="background:#080d16;border:1px solid rgba(251,191,36,.25);margin-bottom:16px">
+                    <div class="panel-header"><div class="title">🎁 Issue Manual Affiliate Earning</div></div>
+                    <p style="font-size:12px;color:#aab5c6;line-height:1.55;margin:-5px 0 14px">Create a payable earning without a sale. SHARPI generates one unique payment key and permanently binds it to this affiliate and amount. This credits the affiliate's withdrawable balance; it does not send mobile money immediately.</p>
+                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px">
+                        <select id="manualAwardAffiliate" class="form-control" style="min-width:0"><option value="">Select affiliate…</option></select>
+                        <input id="manualAwardAmount" type="number" min="1" step="1" placeholder="Amount in UGX" class="form-control">
+                        <input id="manualAwardDescription" type="text" maxlength="300" placeholder="Reason / description (optional)" class="form-control">
+                    </div>
+                    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px">
+                        <button class="btn btn-gold" id="issueManualAwardButton" onclick="issueManualAffiliateAward()">Generate Payment Key & Credit</button>
+                        <div id="manualAwardResult" style="font-size:12px;color:#dbe4ef;overflow-wrap:anywhere"></div>
+                    </div>
+                </div>
                 <div class="filters">
                     <input type="text" id="affiliateSearch" placeholder="🔍 Search affiliates..." oninput="filterAffiliates()" />
                     <select id="affiliateStatusFilter" onchange="filterAffiliates()">
@@ -2354,7 +2367,7 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
                 const keyDetails=Array.isArray(r.payment_key_details)?r.payment_key_details:keys.map(key=>({key,amount:0}));
                 const keyHtml=keyDetails.map(item=>'<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--border-light)"><div style="min-width:0"><code style="font-family:monospace;font-size:11px;overflow-wrap:anywhere">'+marketingEscapeHtml(item.key)+'</code><div style="font-size:10px;color:var(--text-secondary);margin-top:2px">'+Number(item.amount||0).toLocaleString()+' UGX</div></div><button class="btn btn-outline btn-xs" type="button" onclick="copyWithdrawalKey(this)" data-key="'+marketingEscapeHtml(item.key)+'">Copy</button></div>').join('');
                 const allKeysEncoded=encodeURIComponent(keys.join('\n'));
-                return '<div class="quick-action-card" style="display:block;margin-bottom:12px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><div class="qa-name"><span class="admin-attention-dot"></span>'+affiliateTierDotHtml(r.affiliate_code)+marketingEscapeHtml(r.affiliate_name||'Affiliate')+' · '+marketingEscapeHtml(r.affiliate_code||'')+'</div><div class="qa-detail">'+(r.withdrawal_type==='sales'?'Sales withdrawal':'Referral withdrawal')+' · '+keys.length+' payment key(s)</div></div><div style="font-size:18px;font-weight:800">'+Number(r.amount||0).toLocaleString()+' UGX</div></div><div style="margin-top:10px;font-size:12px;line-height:1.8"><strong>Network:</strong> '+marketingEscapeHtml(r.network)+'<br><strong>Recipient phone:</strong> '+marketingEscapeHtml(r.recipient_phone)+'<br><strong>Registered name:</strong> '+marketingEscapeHtml(r.recipient_name)+'<br><strong>Affiliate contact:</strong> '+marketingEscapeHtml(r.affiliate_contact||'')+'<br><strong>Submitted:</strong> '+marketingEscapeHtml(new Date(r.requested_at).toLocaleString())+'</div><details style="margin-top:9px"><summary style="cursor:pointer;font-size:12px">Payment keys ('+keys.length+') · copyable</summary><div style="margin-top:7px"><button class="btn btn-outline btn-xs" onclick="copyWithdrawalKeys(\''+allKeysEncoded+'\')">Copy all keys</button></div>'+keyHtml+'</details><div style="margin-top:12px"><button class="btn btn-gold btn-sm" onclick="markWithdrawalPaid(\''+marketingEscapeHtml(r.id)+'\')">Mark as paid</button></div></div>';
+                return '<div class="quick-action-card" style="display:block;margin-bottom:12px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><div class="qa-name"><span class="admin-attention-dot"></span>'+affiliateTierDotHtml(r.affiliate_code)+marketingEscapeHtml(r.affiliate_name||'Affiliate')+' · '+marketingEscapeHtml(r.affiliate_code||'')+'</div><div class="qa-detail">'+(r.withdrawal_type==='sales'?'Sales withdrawal':(r.withdrawal_type==='manual'?'Admin award withdrawal':'Referral withdrawal'))+' · '+keys.length+' payment key(s)</div></div><div style="font-size:18px;font-weight:800">'+Number(r.amount||0).toLocaleString()+' UGX</div></div><div style="margin-top:10px;font-size:12px;line-height:1.8"><strong>Network:</strong> '+marketingEscapeHtml(r.network)+'<br><strong>Recipient phone:</strong> '+marketingEscapeHtml(r.recipient_phone)+'<br><strong>Registered name:</strong> '+marketingEscapeHtml(r.recipient_name)+'<br><strong>Affiliate contact:</strong> '+marketingEscapeHtml(r.affiliate_contact||'')+'<br><strong>Submitted:</strong> '+marketingEscapeHtml(new Date(r.requested_at).toLocaleString())+'</div><details style="margin-top:9px"><summary style="cursor:pointer;font-size:12px">Payment keys ('+keys.length+') · copyable</summary><div style="margin-top:7px"><button class="btn btn-outline btn-xs" onclick="copyWithdrawalKeys(\''+allKeysEncoded+'\')">Copy all keys</button></div>'+keyHtml+'</details><div style="margin-top:12px"><button class="btn btn-gold btn-sm" onclick="markWithdrawalPaid(\''+marketingEscapeHtml(r.id)+'\')">Mark as paid</button></div></div>';
             }).join('');
         }
         function copyWithdrawalKey(button){copyText(button?.dataset?.key||'');}
@@ -4428,6 +4441,7 @@ function normalizeWhatsAppDestination(value) {
                     .order('created_at', { ascending: false });
                 if (error) throw error;
                 allAffiliates = data || [];
+                populateManualAwardAffiliateOptions();
             } catch (e) {
                 console.error('❌ Base affiliates query failed:', e);
                 if (list) list.innerHTML =
@@ -4449,6 +4463,56 @@ function normalizeWhatsAppDestination(value) {
             }
             await loadAffiliatePerformanceScores();
             renderAffiliates(allAffiliates);
+        }
+
+        function populateManualAwardAffiliateOptions() {
+            const select = document.getElementById('manualAwardAffiliate');
+            if (!select) return;
+            const previous = select.value;
+            const active = (allAffiliates || []).filter(a => a.active !== false);
+            select.innerHTML = '<option value="">Select affiliate…</option>' + active.map(a =>
+                '<option value="' + marketingEscapeHtml(a.code) + '">' +
+                marketingEscapeHtml(a.name) + ' · ' + marketingEscapeHtml(a.code) + '</option>'
+            ).join('');
+            if (active.some(a => a.code === previous)) select.value = previous;
+        }
+
+        async function issueManualAffiliateAward() {
+            const select = document.getElementById('manualAwardAffiliate');
+            const amountInput = document.getElementById('manualAwardAmount');
+            const descriptionInput = document.getElementById('manualAwardDescription');
+            const button = document.getElementById('issueManualAwardButton');
+            const resultEl = document.getElementById('manualAwardResult');
+            const code = String(select?.value || '').trim();
+            const amount = Number(amountInput?.value);
+            const description = String(descriptionInput?.value || '').trim();
+            if (!code) { showToast('Select an affiliate first.', 'error'); return; }
+            if (!Number.isSafeInteger(amount) || amount <= 0) { showToast('Enter a positive whole UGX amount.', 'error'); return; }
+            if (button?.dataset.busy === 'true') return;
+            if (button) { button.dataset.busy = 'true'; button.disabled = true; button.textContent = 'Generating…'; }
+            if (resultEl) resultEl.textContent = '';
+            try {
+                const { data, error } = await supabaseClient.rpc('admin_issue_affiliate_manual_award', {
+                    p_affiliate_code: code, p_amount: amount, p_description: description || null
+                });
+                if (error) throw error;
+                if (!data?.success || !data.payment_key) throw new Error('The database did not confirm the award.');
+                if (resultEl) resultEl.innerHTML = 'Issued <strong>' + Number(data.amount).toLocaleString() +
+                    ' UGX</strong> to <strong>' + marketingEscapeHtml(data.affiliate_name) +
+                    '</strong><br>Payment key: <code>' + marketingEscapeHtml(data.payment_key) +
+                    '</code> <button class="btn btn-outline btn-xs" onclick="copyText(\'' +
+                    marketingEscapeHtml(data.payment_key) + '\')">Copy key</button>';
+                amountInput.value = '';
+                descriptionInput.value = '';
+                showToast('Manual earning credited. Unique payment key generated.', 'success');
+                await recordActivity('manual_affiliate_award',
+                    'Manual award ' + data.amount + ' UGX to ' + data.affiliate_code + ' | Key: ' + data.payment_key);
+            } catch (error) {
+                console.error('Manual affiliate award failed:', error);
+                showToast(error.message || 'Could not issue manual affiliate earning.', 'error');
+            } finally {
+                if (button) { button.dataset.busy = 'false'; button.disabled = false; button.textContent = 'Generate Payment Key & Credit'; }
+            }
         }
 
         let marketingContactRequests = [];
