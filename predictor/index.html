@@ -10139,122 +10139,40 @@ generateRound = function() {
   (function() {
     'use strict';
     
-    let deferredPrompt;
+    let deferredPrompt = null;
     const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
-    
-    // Android Install Prompt
-    window.addEventListener('beforeinstallprompt', function(e) {
-      e.preventDefault();
-      deferredPrompt = e;
-      
-      setTimeout(function() {
-        showInstallButton();
-      }, 3000);
-    });
-    
-    function showInstallButton() {
-      var existingBtn = document.getElementById('installBtn');
-      if (existingBtn) existingBtn.remove();
-      
-      var installBtn = document.createElement('button');
-      installBtn.id = 'installBtn';
-      installBtn.textContent = '📲 Install App';
-      installBtn.style.cssText = `
-        position: fixed;
-        bottom: 20px;
-        left: 50%;
-        transform: translateX(-50%);
-        background: #28a71d;
-        color: white;
-        padding: 14px 28px;
-        border-radius: 30px;
-        font-weight: 700;
-        font-size: 16px;
-        z-index: 99999;
-        cursor: pointer;
-        border: none;
-        box-shadow: 0 4px 20px rgba(40, 167, 29, 0.4);
-        font-family: system-ui, -apple-system, sans-serif;
-        animation: fadeInUp 0.5s ease;
-      `;
-      
-      installBtn.onclick = async function() {
-        if (deferredPrompt) {
-          deferredPrompt.prompt();
-          var result = await deferredPrompt.userChoice;
-          if (result.outcome === 'accepted') {
-            console.log('✅ User installed the app');
-          } else {
-            console.log('❌ User dismissed install');
-          }
-          deferredPrompt = null;
-          this.remove();
-        }
-      };
-      
-      document.body.appendChild(installBtn);
+    const installMedia = window.matchMedia ? window.matchMedia('(display-mode: standalone)') : null;
+    function isAppInstalled() {
+      return !!((installMedia && installMedia.matches) || navigator.standalone === true || document.referrer.startsWith('android-app://'));
     }
-    
-    // iOS Install Instructions
-    if (isIOS) {
-      setTimeout(function() {
-        showIOSInstructions();
-      }, 4000);
+    function showInstallHelp() {
+      const oldHelp=document.getElementById('sharpiInstallHelp'); if(oldHelp) oldHelp.remove();
+      const help=document.createElement('div'); help.id='sharpiInstallHelp'; help.setAttribute('role','status');
+      help.style.cssText='margin-top:10px;padding:10px 12px;border-radius:10px;background:rgba(245,200,66,.10);border:1px solid rgba(245,200,66,.28);color:#f2e6bd;font-size:12px;line-height:1.5;text-align:left;';
+      help.textContent=isIOS?'To install: tap the Share icon in Safari, then choose “Add to Home Screen”.':'To install: open your browser menu (⋮) and choose “Install app” or “Add to Home screen”.';
+      const tip=document.getElementById('sharpiInstallTip'); if(tip&&tip.parentNode) tip.parentNode.insertBefore(help,tip.nextSibling);
     }
-    
-    function showIOSInstructions() {
-      var existingMsg = document.getElementById('iosMsg');
-      if (existingMsg) existingMsg.remove();
-      
-      var iosMsg = document.createElement('div');
-      iosMsg.id = 'iosMsg';
-      iosMsg.style.cssText = `
-        position: fixed;
-        bottom: 80px;
-        left: 50%;
-        transform: translateX(-50%);
-        background: rgba(0,0,0,0.92);
-        color: white;
-        padding: 16px 20px;
-        border-radius: 14px;
-        font-size: 14px;
-        z-index: 99999;
-        text-align: center;
-        max-width: 85%;
-        backdrop-filter: blur(10px);
-        -webkit-backdrop-filter: blur(10px);
-        border: 1px solid rgba(255,255,255,0.1);
-        font-family: system-ui, -apple-system, sans-serif;
-        animation: fadeInUp 0.5s ease;
-        line-height: 1.6;
-      `;
-      
-      iosMsg.innerHTML = `
-        <div style="font-size:28px;margin-bottom:4px;">📱</div>
-        <div style="font-weight:600;margin-bottom:4px;">Install on iOS</div>
-        <div style="font-size:13px;color:rgba(255,255,255,0.8);">
-          Tap <span style="display:inline-block;background:rgba(255,255,255,0.15);padding:2px 10px;border-radius:4px;font-weight:600;">Share</span>
-          then <span style="display:inline-block;background:rgba(255,255,255,0.15);padding:2px 10px;border-radius:4px;font-weight:600;">Add to Home Screen</span>
-        </div>
-        <button onclick="this.parentElement.remove()" style="
-          margin-top:10px;
-          background:#28a71d;
-          color:white;
-          border:none;
-          padding:6px 24px;
-          border-radius:20px;
-          font-weight:600;
-          font-size:14px;
-          cursor:pointer;
-        ">Got it!</button>
-      `;
-      
-      document.body.appendChild(iosMsg);
-      
-      setTimeout(function() {
-        if (iosMsg.parentNode) iosMsg.remove();
-      }, 12000);
+    async function handleInstallTap() {
+      if(isAppInstalled()){updateInstallTip();return;}
+      if(deferredPrompt){
+        const promptEvent=deferredPrompt; deferredPrompt=null;
+        try{await promptEvent.prompt();const choice=await promptEvent.userChoice;if(choice&&choice.outcome==='accepted'){const tip=document.getElementById('sharpiInstallTip');if(tip)tip.remove();}}
+        catch(error){console.warn('SHARPI install prompt could not be opened:',error);showInstallHelp();}
+      }else showInstallHelp();
     }
+    function updateInstallTip() {
+      const tip=document.getElementById('sharpiInstallTip'); if(tip)tip.style.display=isAppInstalled()?'none':'flex';
+      if(isAppInstalled()){const help=document.getElementById('sharpiInstallHelp');if(help)help.remove();}
+    }
+    function renderInstallTip() {
+      const tip=document.getElementById('sharpiInstallTip'); if(!tip)return;
+      updateInstallTip(); if(tip.dataset.bound!=='1'){tip.dataset.bound='1';tip.addEventListener('click',handleInstallTap);}
+    }
+    window.SHARPIInstall={isInstalled:isAppInstalled,render:renderInstallTip};
+    window.addEventListener('beforeinstallprompt',function(event){event.preventDefault();deferredPrompt=event;renderInstallTip();});
+    window.addEventListener('appinstalled',function(){deferredPrompt=null;updateInstallTip();});
+    if(installMedia&&installMedia.addEventListener)installMedia.addEventListener('change',updateInstallTip);
+    document.addEventListener('DOMContentLoaded',renderInstallTip,{once:true}); renderInstallTip();
   })();
   // ============================================================
 // ✅ NEW: RECORD SALE AFTER TOKEN VERIFICATION
@@ -12141,6 +12059,10 @@ function closePaymentAwaitingAndScrollToPackages() {
     <h2 id="sharpiAnnouncementTitle"></h2>
     <div id="sharpiAnnouncementMessage" class="sharpi-announcement-message"></div>
     <a id="sharpiAnnouncementAction" href="#" target="_blank" rel="noopener noreferrer" style="display:none"></a>
+    <button type="button" id="sharpiInstallTip" class="sharpi-install-tip" style="display:none" aria-label="Press here to install the App">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v11m0 0 4-4m-4 4-4-4M5 17v3h14v-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>Press here to install the App</span>
+    </button>
     <button type="button" id="sharpiAnnouncementDismiss" class="sharpi-announcement-dismiss">Dismiss</button>
   </div>
 </div>
@@ -12153,6 +12075,9 @@ function closePaymentAwaitingAndScrollToPackages() {
 .sharpi-announcement-close{position:absolute;right:14px;top:10px;border:0;background:transparent;color:#aaa;font-size:30px;line-height:1;cursor:pointer;padding:4px 8px}
 #sharpiAnnouncementAction{margin-top:20px;background:#f5c842;color:#111;text-decoration:none;text-align:center;font-weight:800;padding:12px 16px;border-radius:12px}
 .sharpi-announcement-dismiss{display:block;width:100%;margin-top:12px;padding:11px 14px;border:1px solid #555;border-radius:12px;background:transparent;color:#ddd;font-weight:700;cursor:pointer}
+.sharpi-install-tip{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;margin-top:20px;padding:13px 14px;border:1px solid rgba(40,167,29,.65);border-radius:12px;background:linear-gradient(135deg,#238b20,#176d18);color:#fff;font:700 14px/1.3 system-ui,-apple-system,sans-serif;cursor:pointer;box-shadow:0 5px 16px rgba(30,130,30,.22);touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.sharpi-install-tip svg{width:20px;height:20px;flex:0 0 20px}
+.sharpi-install-tip:active{transform:scale(.985)}
 @media(max-width:480px){.sharpi-announcement-card{padding:27px 19px 18px;border-radius:18px}#sharpiAnnouncementTitle{font-size:21px}}
 </style>
 <script>
@@ -12182,6 +12107,7 @@ function closePaymentAwaitingAndScrollToPackages() {
       try{if(localStorage.getItem('sharpi_announcement_dismissed_'+data.id+'_'+version)==='1') return;}catch(storageError){}
       document.getElementById('sharpiAnnouncementTitle').textContent=data.title || '';
       document.getElementById('sharpiAnnouncementMessage').textContent=data.message || '';
+      if(window.SHARPIInstall && typeof window.SHARPIInstall.render==='function') window.SHARPIInstall.render();
       const action=document.getElementById('sharpiAnnouncementAction');
       if(data.button_label && data.button_url && /^https:\/\//i.test(data.button_url)){
         action.textContent=data.button_label;
