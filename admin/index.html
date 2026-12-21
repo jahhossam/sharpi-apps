@@ -2804,8 +2804,8 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
             return;
         }
         const commission = Number(commissionInput);
-        if (!Number.isSafeInteger(commission) || commission < 0) {
-            throw new Error('Invalid commission amount.');
+        if (!Number.isSafeInteger(commission) || commission < 1) {
+            throw new Error('Enter a positive whole-UGX commission amount.');
         }
 
         const { data: childAffiliate, error: childError } = await supabaseClient
