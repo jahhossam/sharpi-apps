@@ -2096,7 +2096,7 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
             if(!confirm('Unlock this Predictor account permanently?'))return;
             try{
                 const {error}=await supabaseClient.rpc('admin_unlock_predictor_account',{p_user_id:userId});
-                if(error)throw error;showToast('Predictor account permanently unlocked.','success');await loadPredictorAccounts();
+                if(error)throw error;showToast('Predictor account permanently unlocked.','success');await loadPredictorAccounts();await loadQuickActions();
             }catch(error){showToast(error.message||'Could not unlock this account.','error');}
         }
 
