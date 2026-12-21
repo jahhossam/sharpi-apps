@@ -9725,7 +9725,7 @@ async function loadSharpiCustomerGroupLink() {
 function showSharpiCommunityCard() {
   if(!currentUser || !sharpiCustomerGroupUrl) return;
   const card=document.getElementById('sharpiCommunityCard'); if(!card) return;
-  const key='sharpi_customer_group_dismissed_'+String(currentUser.id||'account');
+  const key='sharpi_customer_group_card_dismissed_v1_'+String(currentUser.id||'account');
   if(localStorage.getItem(key)==='1') { card.style.display='none'; showSharpiCommunityCube(); return; }
   card.style.display='block'; card.style.position='relative'; card.style.transform=''; card.style.opacity='1'; card.style.transition='';
   const cube=document.getElementById('sharpiCommunityCube'); if(cube) cube.remove();
@@ -9739,14 +9739,14 @@ function showSharpiCommunityCube() {
 }
 function minimizeSharpiCommunityCard() {
   const card=document.getElementById('sharpiCommunityCard'); if(!card || card.style.display==='none') return;
-  localStorage.setItem('sharpi_customer_group_dismissed_'+String(currentUser?.id||'account'),'1');
+  localStorage.setItem('sharpi_customer_group_card_dismissed_v1_'+String(currentUser?.id||'account'),'1');
   const rect=card.getBoundingClientRect();
   card.style.position='fixed'; card.style.left=rect.left+'px'; card.style.top=rect.top+'px'; card.style.width=rect.width+'px'; card.style.margin='0'; card.style.zIndex='2147481900'; card.style.transformOrigin='top left'; card.style.transition='transform .48s cubic-bezier(.2,.8,.2,1),opacity .48s ease';
   requestAnimationFrame(()=>{card.style.transform='translate(-'+Math.max(0,rect.left-14)+'px,-'+Math.max(0,rect.top-16)+'px) scale(.08)'; card.style.opacity='.15';});
   setTimeout(()=>{card.style.display='none';card.style.position='relative';card.style.left='';card.style.top='';card.style.width='';card.style.margin='';card.style.zIndex='';card.style.transform='';card.style.opacity='1';card.style.transition='';showSharpiCommunityCube();},500);
 }
 function restoreSharpiCommunityCard() {
-  localStorage.removeItem('sharpi_customer_group_dismissed_'+String(currentUser?.id||'account'));
+  localStorage.removeItem('sharpi_customer_group_card_dismissed_v1_'+String(currentUser?.id||'account'));
   const cube=document.getElementById('sharpiCommunityCube'); if(cube) cube.remove();
   const card=document.getElementById('sharpiCommunityCard'); if(!card) return;
   card.style.display='block'; card.style.opacity='0'; card.style.transform='scale(.08) translate(-40vw,-40vh)'; card.style.transformOrigin='top left'; card.style.transition='transform .48s cubic-bezier(.2,.8,.2,1),opacity .48s ease';
