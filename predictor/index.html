@@ -5589,14 +5589,12 @@ function getActivePaymentRequestId() {
 // created for this account and confirmed to be in an approved dispatch state.
 async function authorizeAndUnlockDispatchedToken(requestRow) {
     if (!currentUser || currentUser.verified || !supabaseClient || !requestRow || !requestRow.id || !requestRow.token) return false;
-    const activeRequestId = getActivePaymentRequestId();
-    if (!activeRequestId || String(requestRow.id) !== activeRequestId) return false;
-
     try {
         const { data, error } = await supabaseClient
             .from('payment_requests')
             .select('id, token, status, user_id, user_whatsapp, user_email')
             .eq('id', requestRow.id)
+            .eq('user_id', currentUser.id)
             .eq('user_whatsapp', currentUser.whatsapp)
             .eq('user_email', currentUser.email)
             .eq('token', requestRow.token)
@@ -5605,8 +5603,9 @@ async function authorizeAndUnlockDispatchedToken(requestRow) {
             .maybeSingle();
 
         if (error) throw error;
-        if (!data || !data.token || String(data.id) !== activeRequestId) return false;
-
+        if (!data || !data.token) return false;
+        window._sharpiActivePaymentRequestId=String(data.id);
+        try{localStorage.setItem('sharpi_active_payment_request_'+currentUser.id,String(data.id));}catch(e){}
         window._sharpiUnlockAuthorization = { token: data.token, requestId: String(data.id) };
         autoUnlockApp(data.token);
         return true;
@@ -5618,18 +5617,12 @@ async function authorizeAndUnlockDispatchedToken(requestRow) {
 
 async function checkForMissedToken() {
     if (!currentUser || currentUser.verified || !supabaseClient) return false;
-    const activeRequestId = getActivePaymentRequestId();
-    if (!activeRequestId) return false;
-
     try {
-        console.log('🔍 Checking for a dispatched token for user:', currentUser.id);
-
-        // Filter out pending rows before limiting. This safely handles users
-        // who have more than one payment request.
+        console.log('🔍 Checking for an automatically generated access token for:', currentUser.id);
         const { data, error } = await supabaseClient
             .from('payment_requests')
-            .select('id, token, status, updated_at, created_at')
-            .eq('id', activeRequestId)
+            .select('id, token, status, user_id, user_whatsapp, user_email, updated_at, created_at')
+            .eq('user_id', currentUser.id)
             .eq('user_whatsapp', currentUser.whatsapp)
             .eq('user_email', currentUser.email)
             .not('token', 'is', null)
@@ -5645,7 +5638,7 @@ async function checkForMissedToken() {
 
         const dispatchedRequest = Array.isArray(data) ? data[0] : null;
         if (dispatchedRequest?.token) {
-            console.log('✅ Dispatched token found for the active payment request. Status:', dispatchedRequest.status);
+            console.log('✅ Automatically generated token found. Status:', dispatchedRequest.status);
             return await authorizeAndUnlockDispatchedToken(dispatchedRequest);
         }
 
@@ -5828,15 +5821,15 @@ function listenForAdminDispatch(userId) {
                     return;
                 }
                 
-                const activeRequestId = getActivePaymentRequestId();
-                if (!activeRequestId || String(newData.id) !== activeRequestId) {
-                    console.log('⏭️ Dispatch belongs to a different or older payment request; ignoring.');
+                if (newData.user_id !== currentUser?.id) {
+                    console.log('⏭️ Payment event belongs to another Predictor account.');
                     return;
                 }
-
                 if (newData && newData.token && ['key_generated', 'forwarded'].includes(newData.status)) {
-                    console.log('✅ Dispatch event received for the active request. Rechecking its token in the database...');
+                    console.log('✅ Automatic payment access event received. Rechecking the payment row...');
                     authorizeAndUnlockDispatchedToken(newData);
+                } else if (newData && newData.status === 'verified') {
+                    syncPredictorAccountAccess();
                 }
             }
         );
@@ -6227,6 +6220,8 @@ function normalizeWhatsAppForRedirect(value) {
           return;
         }
         currentUser = existing;
+        await syncPredictorAccountRecord();
+        await syncPredictorAccountAccess();
         showUserDashboard();
         return;
       }
@@ -6246,6 +6241,8 @@ function normalizeWhatsAppForRedirect(value) {
       appData.users.push(user);
       saveData();
       currentUser = user;
+      await syncPredictorAccountRecord();
+      await syncPredictorAccountAccess();
 
       document.getElementById('accountPanel').style.display = 'none';
       document.getElementById('userIdPanel').style.display = 'block';
@@ -6273,9 +6270,11 @@ if (currentUser) {
       document.getElementById('accountPanel').style.display = 'none';
       document.getElementById('userIdPanel').style.display = 'block';
       document.getElementById('userIdDisplay').textContent = currentUser.id;
-      // Start listening for admin dispatch
+      // Listen for automatic payment matching and recover access after reconnecting.
 if (currentUser) {
     listenForAdminDispatch(currentUser.id);
+    startPredictorAccountAccessPolling();
+    startTokenRecoveryPolling();
 }
 
       if (currentUser.verified) {
