@@ -5509,7 +5509,7 @@ function normalizeWhatsAppDestination(value) {
                     'pending';
                 const hasKey = s.paid_key || false;
                 const hasToken = s.token || false;
-                const canDispatch = s.status === 'pending' || s.status === 'verified';
+                const canReject = s.status === 'pending' || s.status === 'verified';
                 const canForward = s.status === 'key_generated';
                 const isSplit = s.is_referral === true;
                 const commissionBase = Number(s.commission ?? s.seller_amount ?? (Number(s.child_amount || 0) + Number(s.parent_amount || 0)));
@@ -5545,9 +5545,8 @@ function normalizeWhatsAppDestination(value) {
                         <td style="font-size:9px;color:var(--text-secondary);">${splitInfo}</td>
                         <td>${s.created_at ? new Date(s.created_at).toLocaleDateString() : 'N/A'}</td>
                         <td>
-                            ${canDispatch ? `
-                                <button class="btn btn-green btn-xs" onclick="dispatchSale('${s.id}', '${s.user_id || s.id}', ${userDataJson}, this)">🚀 Dispatch</button>
-                                <button class="btn btn-red btn-xs" onclick="rejectSale('${s.id}', this)">🗑️</button>
+                            ${canReject ? `
+                                <button class="btn btn-red btn-xs" onclick="rejectSale('${s.id}', this)">🗑️ Reject</button>
                             ` : ''}
                             ${canForward ? `
                                 <button class="btn btn-blue btn-xs" onclick="forwardSale('${s.id}', '${s.user_id || s.id}', ${userDataJson}, this)">📤 Forward</button>
