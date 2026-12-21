@@ -2873,7 +2873,7 @@
                     </defs>
                     <path d="M30 3 L55 15 L51 43 L30 59 L9 43 L5 15 Z" fill="url(#certifiedBadgeGold)" stroke="#111111" stroke-width="2.6" stroke-linejoin="round"/>
                     <path d="M30 7 L51 17 L47 40 L30 53 L13 40 L9 17 Z" fill="none" stroke="#fff4bd" stroke-width="1" opacity=".8"/>
-                    <text id="certifiedScoreBadgeText" x="30" y="34" text-anchor="middle" dominant-baseline="middle" fill="#111111" font-family="Georgia, 'Times New Roman', serif" font-size="13" font-weight="900" font-style="italic" textLength="43" lengthAdjust="spacingAndGlyphs">+0.0</text>
+                    <text id="certifiedScoreBadgeText" x="30" y="31" text-anchor="middle" dominant-baseline="central" fill="#111111" font-family="Georgia, 'Times New Roman', serif" font-size="15" font-weight="900" font-style="italic" textLength="43" lengthAdjust="spacingAndGlyphs">+0</text>
                 </svg>
             </div>
             <div class="header-actions">
@@ -5257,11 +5257,12 @@
                 const result = await callAffiliateAuth('badge_stats', {}, authToken);
                 const stats = result.badge || {};
                 if (!stats.is_certified) return;
-                const score = Number(stats.score);
-                if (!Number.isFinite(score)) return;
-                scoreText.textContent = '+' + score.toFixed(1);
-                badge.title = 'Certified affiliate score · ' + stats.sales + ' sales · ' + stats.clicks + ' clicks';
-                badge.setAttribute('aria-label', 'Certified affiliate score +' + score.toFixed(1));
+                const sales = Number(stats.sales);
+                if (!Number.isFinite(sales) || sales < 0) return;
+                const badgeNumber = Math.trunc(sales);
+                scoreText.textContent = '+' + badgeNumber;
+                badge.title = 'Certified affiliate sales · ' + badgeNumber + ' sales · ' + Number(stats.clicks || 0) + ' clicks';
+                badge.setAttribute('aria-label', 'Certified affiliate sales +' + badgeNumber);
                 badge.style.display = 'flex';
             } catch (error) {
                 console.warn('Certified affiliate badge could not be loaded:', error);
