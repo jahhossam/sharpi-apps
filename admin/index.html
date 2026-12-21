@@ -4120,9 +4120,12 @@ function normalizeWhatsAppDestination(value) {
                 container.innerHTML = `
                     <div class="empty-state">
                         <div class="icon">📭</div>
-                        <p style="color:var(--text-secondary);">No payment requests yet. Sales will appear here when customers purchase.</p>
+                        <p style="color:var(--text-secondary);">No active Quick Action cards. New requests will appear here.</p>
                     </div>
                 `;
+                const badge = document.getElementById('quickActionsTabBadge');
+                if (badge) badge.textContent = '0';
+                updateAdminAttentionIndicators();
                 return;
             }
 
@@ -4199,7 +4202,7 @@ function normalizeWhatsAppDestination(value) {
                             ${s.status === 'rejected' ? `<span style="color:var(--text-red);font-size:10px;">❌ Rejected</span>` : ''}
                             ${s.user_whatsapp && !canDispatch && !canForward && s.status !== 'forwarded' ? `<button class="btn btn-whatsapp btn-xs" onclick="openWhatsApp('${s.user_whatsapp}', '${s.user_name}')">💬</button>` : ''}
                             ${s.token ? `<button class="btn btn-outline btn-xs" onclick="copyText('${s.token}')">📋 Unlock Token</button>` : ''}
-                            <button class="btn btn-red btn-xs" type="button" onclick="blockPredictorUserFromQuickAction('${encodeURIComponent(String(s.user_whatsapp || ''))}')">⛔ Block</button>
+                            <button class="btn btn-red btn-xs" type="button" onclick="blockPredictorUserFromQuickAction('${encodeURIComponent(String(s.user_id || ''))}','${encodeURIComponent(String(s.user_whatsapp || ''))}')">⛔ Block</button>
                             <button class="btn btn-outline btn-xs" type="button" onclick="dismissQuickAction('${s.id}', this)">✕ Dismiss</button>
                         </div>
                     </div>
@@ -4214,22 +4217,22 @@ function normalizeWhatsAppDestination(value) {
         }
 
 
-        async function blockPredictorUserFromQuickAction(encodedPhone) {
+        async function blockPredictorUserFromQuickAction(encodedUserId, encodedPhone) {
+            const userId = decodeURIComponent(String(encodedUserId || ''));
             const phone = decodeURIComponent(String(encodedPhone || '')).replace(/[^0-9]/g, '');
-            const name = 'this customer';
-            if (phone.length < 9) {
-                showToast('This request has no valid WhatsApp number. Open Users to block by a known account ID.', 'error');
+            if (!userId && phone.length < 9) {
+                showToast('This request has no usable Predictor identity or WhatsApp number.', 'error');
                 return;
             }
-            if (!confirm('Block ' + name + ' (' + phone + ') from sending Predictor payment and unlock requests?')) return;
+            if (!confirm('Block this Predictor customer from sending payment and unlock requests?')) return;
             const reason = prompt('Optional reason for blocking this user:') || null;
             try {
                 const result = await supabaseClient.rpc('admin_set_predictor_user_block', {
-                    p_user_id: 'PHONE:' + phone.slice(-9),
+                    p_user_id: userId || null,
                     p_blocked: true,
                     p_reason: reason,
-                    p_user_name: name,
-                    p_user_whatsapp: phone
+                    p_user_name: null,
+                    p_user_whatsapp: phone || null
                 });
                 if (result.error) throw result.error;
                 showToast('Predictor user blocked by phone number.', 'success');
