@@ -2068,7 +2068,7 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
             finally{button.disabled=false;}
         }
         async function requestAdminPasswordLogin(event){event.preventDefault();const password=document.getElementById('adminAuthPassword')?.value||'';const button=document.getElementById('adminPasswordSubmit');if(!navigator.onLine){setAdminAuthMessage('You are offline. Connect to the internet to verify your Admin password.',true);return;}if(!supabaseClient){setAdminAuthMessage('Secure sign-in service is unavailable. Refresh when connected.',true);return;}if(!password){setAdminAuthMessage('Enter your Admin password.',true);return;}button.disabled=true;setAdminAuthMessage('Verifying password...');try{const {data,error}=await supabaseClient.auth.signInWithPassword({email:AUTHORIZED_ADMIN_EMAIL,password});if(error)throw error;const ok=await acceptAdminSession(data.session);if(!ok)throw new Error('This account is not authorized for Admin access.');}catch(error){setAdminAuthMessage(error.message||'Password sign-in failed. Check the password and connection.',true);}finally{button.disabled=false;}}
-        async function acceptAdminSession(session){if(!session?.access_token)return false;const {data,error}=await supabaseClient.auth.getUser();const email=(data?.user?.email||'').toLowerCase();if(error||email!==AUTHORIZED_ADMIN_EMAIL||!data?.user?.email_confirmed_at){await supabaseClient.auth.signOut();document.body.classList.remove('admin-authenticated');setAdminAuthMessage('This account is not authorized or its email is not verified.',true);return false;}document.body.classList.add('admin-authenticated');document.getElementById('adminAuthGate').style.display='none';if(!adminDashboardStarted){adminDashboardStarted=true;startAdminDashboard();}return true;}
+        async function acceptAdminSession(session){if(!session?.access_token)return false;const {data,error}=await supabaseClient.auth.getUser();const email=(data?.user?.email||'').toLowerCase();if(error||email!==AUTHORIZED_ADMIN_EMAIL||!data?.user?.email_confirmed_at){await supabaseClient.auth.signOut();document.body.classList.remove('admin-authenticated');setAdminAuthMessage('This account is not authorized or its email is not verified.',true);return false;}document.body.classList.add('admin-authenticated');document.getElementById('adminAuthGate').style.display='none';if(!adminDashboardStarted){adminDashboardStarted=true;startAdminDashboard();}if('Notification' in window&&Notification.permission==='granted')setTimeout(()=>enableAdminPushNotifications(false),700);return true;}
         async function bootstrapAdminAuth(){if(!supabaseClient){setAdminAuthMessage(navigator.onLine?'Secure sign-in service unavailable. Refresh and try again.':'Offline. The cached Admin app shell is available; connect to verify your password.',true);return;}const {data,error}=await supabaseClient.auth.getSession();if(error)setAdminAuthMessage('Could not verify session. Please sign in again.',true);if(data?.session)await acceptAdminSession(data.session);supabaseClient.auth.onAuthStateChange((event,session)=>{if(session){setTimeout(()=>acceptAdminSession(session),0);}else{document.body.classList.remove('admin-authenticated');const gate=document.getElementById('adminAuthGate');if(gate)gate.style.display='flex';}});}
         async function changeAdminPassword(){const password=window.prompt('Enter a new private Admin password (at least 10 characters):');if(password===null)return;if(password.length<10){showToast('Use at least 10 characters.','error');return;}const confirmation=window.prompt('Re-enter the new password to confirm:');if(confirmation===null)return;if(password!==confirmation){showToast('Passwords do not match. No changes made.','error');return;}try{const {error}=await supabaseClient.auth.updateUser({password});if(error)throw error;showToast('Admin password changed successfully.','success');}catch(error){showToast(error.message||'Could not change Admin password.','error');}}
         async function adminSignOut(){if(supabaseClient)await supabaseClient.auth.signOut();document.body.classList.remove('admin-authenticated');const gate=document.getElementById('adminAuthGate');if(gate)gate.style.display='flex';setAdminAuthMessage('You have signed out.');}
@@ -2403,19 +2403,32 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
             const base64=(base64Url+padding).replace(/-/g,'+').replace(/_/g,'/');
             const raw=atob(base64);return Uint8Array.from(raw,c=>c.charCodeAt(0));
         }
-        async function enableAdminPushNotifications(){
+        let adminPushRegistrationInProgress=false;
+        async function enableAdminPushNotifications(requestPermission=true){
+            if(adminPushRegistrationInProgress)return false;
+            adminPushRegistrationInProgress=true;
             try{
                 if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window))throw new Error('This browser does not support device notifications.');
-                const permission=await Notification.requestPermission();
-                if(permission!=='granted')throw new Error('Notification permission was not granted. Enable it in browser settings and try again.');
+                const permission=requestPermission?await Notification.requestPermission():Notification.permission;
+                if(permission!=='granted'){
+                    if(requestPermission)throw new Error('Notification permission was not granted. Enable it in browser settings and try again.');
+                    return false;
+                }
                 const response=await fetch(SUPABASE_URL+'/functions/v1/marketing-push',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_ANON_KEY},body:JSON.stringify({action:'public-key'})});
                 const config=await response.json();if(!response.ok||!config.success||!config.publicKey)throw new Error(config.message||'Push service is unavailable.');
                 const registration=await navigator.serviceWorker.ready;
                 let subscription=await registration.pushManager.getSubscription();
                 if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:pushKeyBytes(config.publicKey)});
                 const {error}=await supabaseClient.rpc('register_marketing_push_subscription',{p_recipient_type:'admin',p_token_hash:null,p_subscription:subscription.toJSON(),p_user_agent:navigator.userAgent});
-                if(error)throw error;showToast('Device notifications enabled.','success');
-            }catch(error){showToast(error.message||'Could not enable device notifications.','error');}
+                if(error)throw error;
+                if(requestPermission)showToast('Device notifications enabled.','success');
+                else console.log('Admin push subscription restored on this device.');
+                return true;
+            }catch(error){
+                if(requestPermission)showToast(error.message||'Could not enable device notifications.','error');
+                else console.warn('Admin push re-registration could not complete:',error);
+                return false;
+            }finally{adminPushRegistrationInProgress=false;}
         }
         let adminMarketingNotifications=[];
         async function loadAdminMarketingNotifications(){
