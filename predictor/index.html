@@ -8623,7 +8623,7 @@ async function recordSaleWithAffiliate(userData, promoCode) {
         // Find the affiliate
         const { data: affiliate, error: affError } = await supabaseClient
             .from('affiliates')
-            .select('*')
+            .select('code,name')
             .eq('code', promoCode)
             .maybeSingle();
         
