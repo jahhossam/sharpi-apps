@@ -1451,6 +1451,7 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
                 <button class="tab" data-tab="campaigns">📣 Campaigns <span class="tab-badge" id="campaignTabBadge">0</span></button>
                 <button class="tab" data-tab="linkanalytics">🔗 Link Analytics <span class="tab-badge" id="trackedLinkBadge">0</span></button>
                 <button class="tab" data-tab="announcements">📢 Announcements</button>
+                <button class="tab" data-tab="whatsappgroups">👥 WhatsApp Groups</button>
                 <button class="tab" data-tab="tree">🌳 Tree <span class="tab-badge" id="treeTabBadge">0</span></button>
                 <button class="tab" data-tab="users">📱 Users <span class="tab-badge" id="userTabBadge">0</span></button>
                 <button class="tab" data-tab="sales">💰 Sales <span class="tab-badge" id="salesTabBadge">0</span></button>
@@ -1612,6 +1613,20 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
                     <div id="affiliateAnnouncementsAdminList" style="margin-top:16px"><div class="loading">Loading affiliate broadcasts...</div></div>
                 </div>
             </div>
+            <div class="tab-content" id="tab-whatsappgroups">
+                <div class="panel-header"><div class="title">👥 WhatsApp Group Setup</div><div class="actions"><button class="btn btn-outline btn-sm" onclick="loadWhatsAppGroupSettings()">↻ Refresh</button></div></div>
+                <p style="font-size:12px;color:var(--text-secondary);margin-bottom:14px">Configure the real group invite links used by Predictor customers and certified affiliates. These links are separate from the Admin support WhatsApp standby numbers.</p>
+                <div class="panel" style="max-width:760px">
+                    <label style="display:block;font-size:12px;font-weight:700;margin-bottom:6px">Predictor customer WhatsApp group invite</label>
+                    <input id="customerWhatsAppGroupUrl" type="url" placeholder="https://chat.whatsapp.com/..." style="width:100%;box-sizing:border-box;margin-bottom:16px">
+                    <label style="display:block;font-size:12px;font-weight:700;margin-bottom:6px">Certified affiliate private WhatsApp group invite</label>
+                    <input id="affiliateWhatsAppGroupUrl" type="url" placeholder="https://chat.whatsapp.com/..." style="width:100%;box-sizing:border-box;margin-bottom:14px">
+                    <div style="font-size:11px;color:var(--text-secondary);margin-bottom:14px">The affiliate invite is only returned to an active certified affiliate account. Predictor customers cannot retrieve it.</div>
+                    <button class="btn btn-gold" type="button" onclick="saveWhatsAppGroupSettings()">Save group links</button>
+                    <div id="whatsappGroupSettingsStatus" style="font-size:12px;margin-top:10px;color:var(--text-secondary)"></div>
+                </div>
+            </div>
+
             <!-- ============================================================
             TAB 2: TREE (AFFILIATE HIERARCHY)
             ============================================================ -->
@@ -1965,6 +1980,32 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
         async function disconnectWhatsAppNumber(){if(await saveWhatsAppRouting(whatsappRoutingState.numbers,null))showToast('WhatsApp redirections disconnected.','success');}
         async function removeWhatsAppNumber(number){const numbers=(whatsappRoutingState.numbers||[]).filter(n=>n!==number);const active=whatsappRoutingState.active_number===number?null:whatsappRoutingState.active_number;if(await saveWhatsAppRouting(numbers,active))showToast('Number removed from standby list.','success');}
 
+
+        // CUSTOMER + CERTIFIED AFFILIATE WHATSAPP GROUP LINKS (separate from support routing).
+        async function loadWhatsAppGroupSettings(){
+            const status=document.getElementById('whatsappGroupSettingsStatus');
+            try{
+                const {data,error}=await supabaseClient.rpc('admin_get_whatsapp_group_settings');
+                if(error)throw error;
+                document.getElementById('customerWhatsAppGroupUrl').value=String(data?.customer_url||'');
+                document.getElementById('affiliateWhatsAppGroupUrl').value=String(data?.affiliate_url||'');
+                if(status)status.textContent='Group settings loaded.';
+            }catch(error){if(status)status.textContent='Could not load group settings: '+(error.message||'Unknown error');}
+        }
+        async function saveWhatsAppGroupSettings(){
+            const customer=document.getElementById('customerWhatsAppGroupUrl').value.trim();
+            const affiliate=document.getElementById('affiliateWhatsAppGroupUrl').value.trim();
+            const status=document.getElementById('whatsappGroupSettingsStatus');
+            if((customer&&!/^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9]+$/.test(customer))||(affiliate&&!/^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9]+$/.test(affiliate))){
+                showToast('Enter valid WhatsApp invite links beginning with https://chat.whatsapp.com/','error');return;
+            }
+            try{
+                const {error}=await supabaseClient.rpc('admin_save_whatsapp_group_settings',{p_customer_url:customer,p_affiliate_url:affiliate});
+                if(error)throw error;
+                if(status)status.textContent='Saved. Predictor and certified affiliates will use the updated links.';
+                showToast('WhatsApp group links saved.','success');
+            }catch(error){if(status)status.textContent='Save failed: '+(error.message||'Unknown error');showToast(error.message||'Could not save group links.','error');}
+        }
 
         // PREDICTOR ANNOUNCEMENT MANAGEMENT
         let predictorAnnouncements = [];
@@ -6465,6 +6506,7 @@ function normalizeWhatsAppDestination(value) {
             document.getElementById('gateUsersList').innerHTML='<div class="loading">🛡️ Loading gate users...</div>';
             document.getElementById('gateSessionsList').innerHTML='<div class="loading">👥 Loading sessions...</div>';
             loadWhatsAppRouting();
+            loadWhatsAppGroupSettings();
             loadPredictorAnnouncements();
             loadAdminMarketingNotifications();
             setTimeout(()=>{loadAllData();setupAdminRealtime();},500);
@@ -6481,6 +6523,8 @@ function normalizeWhatsAppDestination(value) {
         window.adminSignOut=adminSignOut;window.addWhatsAppStandbyNumber=addWhatsAppStandbyNumber;window.activateWhatsAppNumber=activateWhatsAppNumber;window.disconnectWhatsAppNumber=disconnectWhatsAppNumber;window.removeWhatsAppNumber=removeWhatsAppNumber;
         window.loadWithdrawalQueue=loadWithdrawalQueue;window.markWithdrawalPaid=markWithdrawalPaid;
         window.loadAdminMarketingNotifications=loadAdminMarketingNotifications;
+        window.loadWhatsAppGroupSettings=loadWhatsAppGroupSettings;
+        window.saveWhatsAppGroupSettings=saveWhatsAppGroupSettings;
         window.markAdminMarketingNotificationRead=markAdminMarketingNotificationRead;
          window.loadAllData = loadAllData;
         window.loadQuickActions = loadQuickActions;
