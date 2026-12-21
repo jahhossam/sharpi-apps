@@ -11447,6 +11447,7 @@ let _sharpiPreparingPayment = false;
 
 let _sharpiMerchantCopied=false;
 let _sharpiPaymentRequestReady=false;
+let _sharpiConfirmedPhone='';
 let _sharpiPreparedRequestId=null;
 
 function launchAirtelMerchantDialer(){
@@ -11454,6 +11455,7 @@ function launchAirtelMerchantDialer(){
   if(currentUser.verified){goToDashboard();return;}
   _sharpiMerchantCopied=false;
   _sharpiPaymentRequestReady=false;
+  _sharpiConfirmedPhone='';
   _sharpiPreparedRequestId=null;
   const phone=document.getElementById('sharpiPaymentPhone');
   if(phone)phone.value='';
@@ -11491,7 +11493,10 @@ function updateAirtelPaymentReadiness(){
   const readyText=document.getElementById('sharpiPaymentReadyMessage');
   const phone=document.getElementById('sharpiPaymentPhone');
   const validPhone=!!phone&&/^07[0-9]{8}$/.test(phone.value.trim());
-  const ready=_sharpiMerchantCopied&&_sharpiPaymentRequestReady&&validPhone;
+  if(_sharpiPaymentRequestReady&&phone&&phone.value.trim()!==_sharpiConfirmedPhone){
+    _sharpiPaymentRequestReady=false;_sharpiPreparedRequestId=null;
+  }
+  const ready=_sharpiMerchantCopied&&_sharpiPaymentRequestReady&&validPhone&&phone.value.trim()===_sharpiConfirmedPhone;
   if(button){
     button.disabled=!ready;
     button.style.background=ready?'#ef1c25':'#dedede';
@@ -11528,6 +11533,8 @@ async function confirmAirtelPaymentNumber(){
   if(confirmButton){confirmButton.disabled=true;confirmButton.textContent='Preparing matching…';}
   try{
     await syncPredictorAccountRecord();
+    await syncPredictorAccountAccess();
+    if(currentUser.verified){closeAirtelUSSDInstructions();goToDashboard();return;}
     const phoneInternational='256'+phone.slice(1);
     const promoCode=typeof detectAffiliatePromoCode==='function'?detectAffiliatePromoCode():null;
     const {data:existingRows,error:lookupError}=await supabaseClient
@@ -11557,6 +11564,7 @@ async function confirmAirtelPaymentNumber(){
       requestId=String(data.id);
     }
     _sharpiPreparedRequestId=requestId;
+    _sharpiConfirmedPhone=phone;
     _sharpiPaymentRequestReady=true;
     window._sharpiActivePaymentRequestId=requestId;
     try{localStorage.setItem('sharpi_active_payment_request_'+currentUser.id,requestId);}catch(e){}
