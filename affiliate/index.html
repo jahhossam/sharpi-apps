@@ -4037,11 +4037,13 @@
         }
         function renderAffiliateNotifications(){
             const panel=document.getElementById('affiliateNotificationsList');if(!panel)return;
+            affiliateNotifications=affiliateNotifications.filter(n=>!['verified_sale','dispatch_update'].includes(n.event_type));
             if(!affiliateNotifications.length){panel.innerHTML='<div style="opacity:.7;padding:10px 0;">You are all caught up. New account activity will appear here.</div>';return;}
             panel.innerHTML=affiliateNotifications.map(n=>{
                 const unread=!n.read_at,p=n.payload||{},visual=affiliateNotificationVisual(n.event_type);
                 const detail=[p.amount?Number(p.amount).toLocaleString()+' UGX':null,p.requested_quantity?p.requested_quantity+' contacts':null].filter(Boolean).join(' · ');
-                return '<div class="affiliate-notification-card"><div class="affiliate-notification-icon '+visual.tone+'">'+visual.icon+'</div><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><strong><span class="affiliate-notification-state '+(unread?'':'read')+'"></span>'+escapeHtml(n.title)+'</strong><span style="font-size:9px;opacity:.62;white-space:nowrap">'+escapeHtml(new Date(n.created_at).toLocaleString())+'</span></div><div style="margin-top:5px;line-height:1.5">'+escapeHtml(n.message)+'</div>'+(detail?'<div style="margin-top:5px;opacity:.72;font-size:10px">'+escapeHtml(detail)+'</div>':'')+(unread?'<button type="button" onclick="markAffiliateNotificationRead(\''+escapeHtml(n.id)+'\')" style="margin-top:7px;border:0;background:transparent;color:var(--text-primary);text-decoration:underline;font-size:11px;padding:0;">Mark seen</button>':'')+'</div></div>';
+                const safeId=escapeHtml(n.id);
+                return '<div class="affiliate-notification-card"><div class="affiliate-notification-icon '+visual.tone+'">'+visual.icon+'</div><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><strong><span class="affiliate-notification-state '+(unread?'':'read')+'"></span>'+escapeHtml(n.title)+'</strong><div style="display:flex;align-items:center;gap:9px;flex-shrink:0"><span style="font-size:9px;opacity:.62;white-space:nowrap">'+escapeHtml(new Date(n.created_at).toLocaleString())+'</span><button type="button" aria-label="Dismiss notification permanently" title="Dismiss forever" onclick="dismissAffiliateNotification(\''+safeId+'\')" style="border:0;background:transparent;color:var(--text-muted);font-size:19px;line-height:1;padding:0 2px;cursor:pointer">×</button></div></div><div style="margin-top:5px;line-height:1.5">'+escapeHtml(n.message)+'</div>'+(detail?'<div style="margin-top:5px;opacity:.72;font-size:10px">'+escapeHtml(detail)+'</div>':'')+(unread?'<button type="button" onclick="markAffiliateNotificationRead(\''+safeId+'\')" style="margin-top:7px;border:0;background:transparent;color:var(--text-primary);text-decoration:underline;font-size:11px;padding:0;">Mark seen</button>':'')+'</div></div>';
             }).join('');
         }
         let affiliatePrivateGroupUrl='';
@@ -4116,6 +4118,18 @@
                 if(result.error)throw result.error;
                 await loadAffiliateNotifications();
             }catch(error){showToast(error.message||'Could not update notification.','error');}
+        }
+        async function dismissAffiliateNotification(id){
+            const token=localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN)||'';
+            if(!token||!id)return;
+            try{
+                const tokenHash=await hashAffiliateSessionToken(token);
+                const result=await supabaseClient.rpc('affiliate_dismiss_marketing_notification',{p_token_hash:tokenHash,p_notification_id:id});
+                if(result.error)throw result.error;
+                if(!result.data?.ok)throw new Error('This notification could not be dismissed.');
+                affiliateNotifications=affiliateNotifications.filter(n=>String(n.id)!==String(id));
+                await loadAffiliateNotifications();
+            }catch(error){showToast(error.message||'Could not dismiss notification.','error');}
         }
         async function hashAffiliateSessionToken(token){const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token));return Array.from(new Uint8Array(d)).map(b=>b.toString(16).padStart(2,'0')).join('');}
         async function loadAffiliateWithdrawals(){const token=localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN)||'';if(!token||!supabaseClient)return;try{const h=await hashAffiliateSessionToken(token);const r=await supabaseClient.rpc('affiliate_list_withdrawals',{p_token_hash:h});if(r.error)throw r.error;affiliateWithdrawalRows=Array.isArray(r.data)?r.data:[];pendingWithdrawKeys.clear();affiliateWithdrawalRows.filter(x=>x.status==='pending').forEach(x=>(x.payment_keys||[]).forEach(k=>pendingWithdrawKeys.add(k)));renderAffiliateWithdrawalStatus();}catch(e){console.warn('Withdrawal status load failed',e);}}
