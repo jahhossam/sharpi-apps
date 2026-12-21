@@ -11459,6 +11459,8 @@ function launchAirtelMerchantDialer(){
   _sharpiPreparedRequestId=null;
   const phone=document.getElementById('sharpiPaymentPhone');
   if(phone)phone.value='';
+  const copyButton=document.getElementById('sharpiCopyMerchantCode');if(copyButton)copyButton.textContent='Copy';
+  const confirmButton=document.getElementById('sharpiConfirmPaymentNumber');if(confirmButton){confirmButton.disabled=false;confirmButton.textContent='Confirm number';}
   const ready=document.getElementById('sharpiPaymentReadyMessage');
   if(ready)ready.textContent='Enter your number and confirm it. Copy the merchant code to prepare payment matching.';
   const overlay=document.getElementById('sharpiAirtelUSSDInstructions');
