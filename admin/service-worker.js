@@ -58,6 +58,7 @@ self.addEventListener('push', event => {
     tag: payload.tag || 'sharpi-update',
     data: { url: payload.url || './' },
     requireInteraction: true,
+    silent: false,
     vibrate: Array.isArray(payload.vibrate) ? payload.vibrate : [250, 100, 250]
   };
   event.waitUntil(self.registration.showNotification(title, options));
