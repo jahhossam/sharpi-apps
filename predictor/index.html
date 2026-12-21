@@ -1293,7 +1293,70 @@
 
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-</head>
+<style id="sharpi-ui-polish">\n
+  /* ============================================================
+     SHARPI PREDICTOR UI POLISH — responsive, smooth, accessible
+     ============================================================ */
+  html { scroll-behavior: smooth; }
+  body {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+  .page {
+    backface-visibility: hidden;
+    transform-origin: top center;
+  }
+  .page.active {
+    animation: sharpiPageEnter .24s cubic-bezier(.2,.75,.25,1) both;
+  }
+  @keyframes sharpiPageEnter {
+    from { opacity: 0; transform: translateY(7px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .page-container { width: 100%; min-width: 0; }
+  .page-scroll {
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
+    scroll-behavior: smooth;
+  }
+  button, a, input, select, textarea {
+    -webkit-tap-highlight-color: transparent;
+  }
+  button:not(:disabled) {
+    transition: transform .16s ease, box-shadow .18s ease, filter .18s ease, background-color .18s ease;
+  }
+  button:not(:disabled):active { transform: translateY(1px) scale(.99); }
+  button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+    outline: 2px solid rgba(255, 212, 0, .9);
+    outline-offset: 3px;
+  }
+  input, select, textarea {
+    transition: border-color .18s ease, box-shadow .18s ease, background-color .18s ease;
+  }
+  input:focus, select:focus, textarea:focus {
+    border-color: #ef1c25 !important;
+    box-shadow: 0 0 0 3px rgba(239, 28, 37, .12);
+  }
+  #sharpiOpenUSSD {
+    letter-spacing: .1px;
+    min-height: 50px;
+  }
+  #sharpiPaymentReadyMessage {
+    border-radius: 9px;
+    padding: 9px 11px;
+    background: rgba(0,0,0,.035);
+    min-height: 38px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html, .page-scroll { scroll-behavior: auto; }
+    *, *::before, *::after {
+      animation-duration: .01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: .01ms !important;
+    }
+  }
+\n</style>\n</head>
 <body>
   <script>
     // ============================================================
@@ -3395,9 +3458,8 @@ text-align: center;
          <input id="sharpiPaymentPhone" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="10" placeholder="07XXXXXXXX" style="width:100%;box-sizing:border-box;padding:15px 13px;border:1.5px solid #bbb;border-radius:10px;font-size:19px;letter-spacing:1px;font-weight:800;margin-bottom:9px;" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,10);updateAirtelPaymentReadiness()">
          <button id="sharpiConfirmPaymentNumber" type="button" onclick="confirmAirtelPaymentNumber()" style="width:100%;padding:13px;border:0;border-radius:10px;background:#111;color:#fff;font-weight:900;font-size:15px;margin-bottom:12px;">Confirm number</button>
          <div id="sharpiPaymentReadyMessage" style="font-size:12px;color:#666;line-height:1.5;margin:0 0 14px;">Enter your number and confirm it. Copy the merchant code to prepare payment matching.</div>
-         <button id="sharpiOpenUSSD" type="button" onclick="openAirtelUSSD()" disabled style="width:100%;padding:15px;border:0;border-radius:11px;background:#ddd;color:#888;font-size:16px;font-weight:950;cursor:not-allowed;margin-bottom:12px;">
-           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;margin-right:7px;"><path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M7 7h2m3 0h2m3 0h1M7 11h2m3 0h2m3 0h1M7 15h2m3 0h2m3 0h1M7 19h10"/></svg>
-           Press here to run USSD · 📞 Send
+         <button id="sharpiOpenUSSD" type="button" onclick="openAirtelUSSD()" style="width:100%;padding:15px;border:0;border-radius:12px;background:#ef1c25;color:#fff;font-size:16px;font-weight:900;cursor:pointer;margin-bottom:12px;box-shadow:0 5px 16px rgba(239,28,37,.22);">
+           Press to start USSD
          </button>
          <div style="font-size:13px;line-height:1.55;color:#333;margin-bottom:18px;">Paste the merchant code, enter the amount, and enter your PIN to confirm 👍</div>
          <div style="font-size:9px;color:#c7c7c7;text-align:right;">_Powered by_ : <a href="https://t.me/emergencycocks" target="_blank" rel="noopener noreferrer" style="color:#c7c7c7;text-decoration:none;">Automatic merchant payment verification ⤵️ (click here to get yours)</a></div>
@@ -3668,6 +3730,7 @@ text-align: center;
         </div>
         </div>
         </div> <!-- Closes pagePurchase -->
+        </div> <!-- Close pagePurchase wrapper; keep all following pages as siblings. -->
         
       <!-- ==========================================================
            PAGE 4: AFFILIATE ORIENTATION
@@ -6088,14 +6151,23 @@ setTimeout(() => {
     // PAGE NAVIGATION
     // ============================================================
     function showPage(pageId) {
-      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
       const target = document.getElementById(pageId);
-      if (target) {
-        target.classList.add('active');
-        console.log('📄 Page shown:', pageId);
-      } else {
-        console.log('❌ Page not found:', pageId);
+      if (!target || !target.classList.contains('page')) {
+        console.warn('Predictor navigation target is missing or invalid:', pageId);
+        showToast('This page is temporarily unavailable. Please return to the home page.','error');
+        return false;
       }
+      document.querySelectorAll('#root .page').forEach(page => {
+        page.classList.remove('active');
+        page.setAttribute('aria-hidden','true');
+      });
+      target.classList.add('active');
+      target.setAttribute('aria-hidden','false');
+      target.scrollTop=0;
+      const scroller=target.querySelector('.page-scroll');
+      if(scroller)scroller.scrollTop=0;
+      console.log('📄 Page shown:',pageId);
+      return true;
     }
 
     function goToPurchase() {
@@ -11473,21 +11545,43 @@ function closeAirtelUSSDInstructions(){
   if(overlay)overlay.style.display='none';
 }
 
-async function copyMerchantCode(){
+function copyMerchantCode(showFeedback=true){
   const code='7331103';
+  const fallbackCopy=()=>{
+    const area=document.createElement('textarea');
+    area.value=code;area.setAttribute('readonly','');
+    area.style.position='fixed';area.style.opacity='0';area.style.pointerEvents='none';
+    document.body.appendChild(area);area.select();
+    let copied=false;
+    try{copied=document.execCommand('copy');}catch(error){copied=false;}
+    area.remove();
+    return copied;
+  };
+  let copyTask;
   try{
-    if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(code);
-    else{
-      const area=document.createElement('textarea');area.value=code;area.style.position='fixed';area.style.opacity='0';
-      document.body.appendChild(area);area.select();const ok=document.execCommand('copy');area.remove();
-      if(!ok)throw new Error('Copy was blocked by this browser.');
+    if(navigator.clipboard&&window.isSecureContext){
+      copyTask=navigator.clipboard.writeText(code).catch(()=>{
+        if(!fallbackCopy())throw new Error('Clipboard access was blocked.');
+      });
+    }else{
+      if(!fallbackCopy())throw new Error('Clipboard access was blocked.');
+      copyTask=Promise.resolve();
     }
+  }catch(error){
+    if(showFeedback)showToast('Copy merchant code 7331103 manually, then press to start USSD.','warning');
+    return Promise.resolve(false);
+  }
+  return copyTask.then(()=>{
     _sharpiMerchantCopied=true;
     const button=document.getElementById('sharpiCopyMerchantCode');
     if(button)button.textContent='✓ Copied';
     updateAirtelPaymentReadiness();
-    showToast('Merchant code copied.','success');
-  }catch(error){showToast('Please copy merchant code 7331103 manually.','error');}
+    if(showFeedback)showToast('Merchant code 7331103 copied.','success');
+    return true;
+  }).catch(error=>{
+    if(showFeedback)showToast('Copy merchant code 7331103 manually before continuing.','warning');
+    return false;
+  });
 }
 
 function updateAirtelPaymentReadiness(){
@@ -11498,22 +11592,23 @@ function updateAirtelPaymentReadiness(){
   if(_sharpiPaymentRequestReady&&phone&&phone.value.trim()!==_sharpiConfirmedPhone){
     _sharpiPaymentRequestReady=false;_sharpiPreparedRequestId=null;
   }
-  const ready=_sharpiMerchantCopied&&_sharpiPaymentRequestReady&&validPhone&&phone.value.trim()===_sharpiConfirmedPhone;
+  const requestReady=_sharpiPaymentRequestReady&&validPhone&&phone.value.trim()===_sharpiConfirmedPhone;
   if(button){
-    button.disabled=!ready;
-    button.style.background=ready?'#ef1c25':'#dedede';
-    button.style.color=ready?'#fff':'#888';
-    button.style.cursor=ready?'pointer':'not-allowed';
-    button.style.boxShadow=ready?'0 4px 15px rgba(239,28,37,.25)':'none';
+    button.disabled=false;
+    button.style.background='#ef1c25';
+    button.style.color='#fff';
+    button.style.cursor='pointer';
+    button.style.boxShadow='0 5px 16px rgba(239,28,37,.22)';
   }
-  if(readyText&&ready){
-    readyText.style.color='#16803d';
-    readyText.textContent='Ready. Payment matching is standing by for this number. After paying, return here; your account will unlock automatically when the payment is matched.';
-  }else if(readyText){
-    readyText.style.color='#666';
-    if(!validPhone)readyText.textContent='Enter a valid 10-digit Airtel number beginning with 07, then confirm it.';
-    else if(!_sharpiMerchantCopied)readyText.textContent='Copy merchant code 7331103 to enable the USSD button.';
-    else readyText.textContent='Confirm your number to start automatic payment matching.';
+  if(readyText){
+    readyText.style.color=requestReady?'#16803d':'#666';
+    if(!validPhone){
+      readyText.textContent='Step 1: Enter a valid 10-digit Airtel number beginning with 07.';
+    }else if(!requestReady){
+      readyText.textContent='Step 2: Tap Confirm number to prepare payment matching. You can press the USSD button to see what is still missing.';
+    }else{
+      readyText.textContent='Ready. Press to start USSD. Merchant code 7331103 is copied automatically; paste it into Airtel Money, enter the amount and your PIN, then confirm.';
+    }
   }
 }
 
@@ -11617,14 +11712,39 @@ async function confirmAirtelPaymentNumber(){
 }
 
 function openAirtelUSSD(){
-  if(!_sharpiMerchantCopied||!_sharpiPaymentRequestReady){
-    showToast('Copy merchant code and confirm your Airtel number first.','warning');return;
-  }
+  // Always refresh the clipboard on every tap, even if the user copied the code earlier.
+  // Start the clipboard operation immediately within the button's user gesture.
+  const copyTask=copyMerchantCode(false);
   const phone=document.getElementById('sharpiPaymentPhone');
-  if(!phone||!/^07[0-9]{8}$/.test(phone.value.trim())){
-    showToast('Enter and confirm the number you are using to pay.','error');return;
+  const phoneValue=phone?phone.value.trim():'';
+  const validPhone=/^07[0-9]{8}$/.test(phoneValue);
+  const numberConfirmed=_sharpiPaymentRequestReady&&validPhone&&phoneValue===_sharpiConfirmedPhone;
+  const readyText=document.getElementById('sharpiPaymentReadyMessage');
+
+  if(!validPhone||!numberConfirmed){
+    let message;
+    if(!validPhone){
+      message='Missing step: enter a valid 10-digit Airtel number beginning with 07.';
+    }else{
+      message='Missing step: tap Confirm number first so your payment can be matched to your Predictor account.';
+    }
+    if(readyText){
+      readyText.style.color='#b45309';
+      readyText.textContent=message;
+    }
+    showToast(message,'warning');
+    copyTask.then(copied=>{
+      if(!copied&&readyText)readyText.textContent=message+' If the code was not copied, copy 7331103 manually.';
+    });
+    return;
   }
+
+  // Keep the tel: navigation synchronous so Android opens the real dialer.
   window.location.href='tel:*185*9%23';
+  copyTask.then(copied=>{
+    if(copied)showToast('Merchant code 7331103 copied. Paste it into the USSD menu.','success');
+    else showToast('USSD opened. Copy merchant code 7331103 manually before entering the amount.','warning');
+  });
 }
 
 async function redeemPredictorManualAccessCode(){
