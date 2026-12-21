@@ -2862,7 +2862,7 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
     } catch (error) {
         console.error('Affiliate commission forwarding blocked/failed:', error);
         const message = error?.message || 'Unknown forwarding error';
-        if (/already|not ready|processed/i.test(message)) {
+        if (/already|not ready|not eligible|processed|affiliate_commission_forwarding_pkey/i.test(message)) {
             buttonElement.innerHTML = '🔒 Already processed';
             buttonElement.className = 'btn btn-outline btn-xs';
             buttonElement.disabled = true;
