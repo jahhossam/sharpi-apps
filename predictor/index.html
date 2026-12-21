@@ -11830,13 +11830,17 @@ async function redeemPredictorManualAccessCode(){
 
 async function syncPredictorAccountRecord(){
   if(!currentUser||!supabaseClient)return false;
-  if(window._sharpiAccountSyncedFor===String(currentUser.id))return true;
-  const {error}=await supabaseClient.rpc('predictor_register_account',{
+  const marketingLinkCode=typeof getFirstTouchMarketingLinkCode==='function'?(getFirstTouchMarketingLinkCode()||''):'';
+  const affiliateCode=typeof detectAffiliatePromoCode==='function'?(detectAffiliatePromoCode()||''):'';
+  const syncKey=[String(currentUser.id),marketingLinkCode,affiliateCode].join('|');
+  if(window._sharpiAccountSyncedFor===syncKey)return true;
+  const {error}=await supabaseClient.rpc('predictor_register_account_with_attribution',{
     p_user_id:String(currentUser.id),p_user_name:String(currentUser.name||'Predictor customer'),
-    p_user_email:String(currentUser.email||''),p_user_whatsapp:String(currentUser.whatsapp||'')
+    p_user_email:String(currentUser.email||''),p_user_whatsapp:String(currentUser.whatsapp||''),
+    p_marketing_link_code:marketingLinkCode,p_affiliate_code:affiliateCode
   });
-  if(error){console.warn('Predictor account sync will retry:',error.message);return false;}
-  window._sharpiAccountSyncedFor=String(currentUser.id);
+  if(error){console.warn('Predictor account and affiliate attribution sync will retry:',error.message);return false;}
+  window._sharpiAccountSyncedFor=syncKey;
   return true;
 }
 
