@@ -1,21 +1,19 @@
 {
   "name": "SHARPI Admin",
-  "short_name": "Admin",
-  "start_url": ".",
+  "short_name": "SHARPI Admin",
+  "description": "SHARPI Admin operations dashboard and live alerts.",
+  "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
+  "orientation": "any",
   "background_color": "#070b14",
   "theme_color": "#070b14",
-  "description": "SHARPI Admin Dashboard.",
   "icons": [
     {
-      "src": "icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png"
-    },
-    {
-      "src": "icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png"
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
     }
   ]
 }
