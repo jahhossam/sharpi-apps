@@ -4430,13 +4430,11 @@ function normalizeWhatsAppDestination(value) {
                     }
                 }
 
-                // Do not allow a slow Airtel reconciliation or an earlier refresh
-                // to prevent the other Admin sections from loading.
-                try {
-                    await loadReceivedPayments();
-                } catch (error) {
-                    console.warn('Received-payment reconciliation skipped during Admin refresh:', error);
-                }
+                // Start received-payment reconciliation in parallel. A slow Airtel
+                // response must not delay Affiliates, Users, Sales or Quick Actions.
+                const receivedPaymentsTask = Promise.resolve()
+                    .then(loadReceivedPayments)
+                    .catch(error => console.warn('Received-payment reconciliation skipped during Admin refresh:', error));
 
                 const tasks = [
                     ['Affiliates', loadAffiliates],
@@ -4466,11 +4464,9 @@ function normalizeWhatsAppDestination(value) {
                     }
                 });
 
-                try {
-                    await loadMarketingCampaigns();
-                } catch (error) {
-                    console.warn('Campaign form refresh skipped:', error);
-                }
+                // Refresh Quick Actions once the received-payment match data is ready.
+                await receivedPaymentsTask;
+                try { await loadQuickActions(); } catch (error) { console.warn('Quick Actions follow-up refresh skipped:', error); }
                 try {
                     await loadMarketingLinkAnalytics();
                 } catch (error) {
