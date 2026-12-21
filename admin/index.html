@@ -1454,6 +1454,7 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
                 <button class="tab" data-tab="whatsappgroups">👥 WhatsApp Groups</button>
                 <button class="tab" data-tab="tree">🌳 Tree <span class="tab-badge" id="treeTabBadge">0</span></button>
                 <button class="tab" data-tab="users">📱 Users <span class="tab-badge" id="userTabBadge">0</span></button>
+                <button class="tab" data-tab="blockedusers">⛔ Blocked Users</button>
                 <button class="tab" data-tab="sales">💰 Sales <span class="tab-badge" id="salesTabBadge">0</span></button>
                 <button class="tab" data-tab="withdrawals" onclick="loadWithdrawalQueue()">💸 Withdrawals <span class="tab-badge" id="withdrawalQueueBadge">0</span></button>
                 <button class="tab" data-tab="notifications" onclick="loadAdminMarketingNotifications()">🔔 Notifications <span class="tab-badge" id="adminMarketingNotificationBadge">0</span></button>
@@ -1706,6 +1707,16 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
 <p style="font-size:12px;color:var(--text-secondary);margin-bottom:12px">Review payout details, make the mobile-money transfer externally, then mark the request as paid.</p>
 <div id="withdrawalQueueList"><div class="loading">Loading withdrawal requests...</div></div>
 </div>
+            <div class="tab-content" id="tab-blockedusers">
+                <div class="panel-header"><div class="title">⛔ Predictor User Blocks</div><div class="actions"><button class="btn btn-outline btn-sm" onclick="loadPredictorUserBlocks()">↻ Refresh</button></div></div>
+                <p style="font-size:12px;color:var(--text-secondary);margin-bottom:12px">Block a Predictor account by its unique SP ID or WhatsApp number. Old shared numeric IDs must be paired with a WhatsApp number. Blocked users are silently prevented from sending new payment and unlock requests.</p>
+                <div class="panel" style="max-width:760px;margin-bottom:14px">
+                    <div class="filters"><input id="manualBlockUserId" type="text" placeholder="Unique Predictor ID (optional)" style="flex:1;min-width:180px"><input id="manualBlockPhone" type="tel" placeholder="WhatsApp number (07... or +256...)" style="flex:1;min-width:180px"></div>
+                    <div class="filters"><input id="manualBlockName" type="text" placeholder="Customer name (optional)" style="flex:1;min-width:180px"><input id="manualBlockReason" type="text" placeholder="Reason (optional)" style="flex:1;min-width:180px"></div>
+                    <button class="btn btn-red" type="button" onclick="blockPredictorUserManually()">Block Predictor account</button>
+                </div>
+                <div id="predictorBlockedUsersList"><div class="loading">Loading blocked accounts...</div></div>
+            </div>
             <div class="tab-content" id="tab-notifications">
                 <div class="panel-header"><div class="title">🔔 SHARPI Notifications</div><div class="actions"><button class="btn btn-outline btn-sm" onclick="loadAdminMarketingNotifications()">↻ Refresh</button></div></div>
                 <p style="font-size:12px;color:var(--text-secondary);margin-bottom:12px">Persistent operational events and affiliate activity.</p>
@@ -2005,6 +2016,41 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
                 if(status)status.textContent='Saved. Predictor and certified affiliates will use the updated links.';
                 showToast('WhatsApp group links saved.','success');
             }catch(error){if(status)status.textContent='Save failed: '+(error.message||'Unknown error');showToast(error.message||'Could not save group links.','error');}
+        }
+
+        let predictorBlockedUsers=[];
+        async function loadPredictorUserBlocks(){
+            const target=document.getElementById('predictorBlockedUsersList');
+            try{
+                const {data,error}=await supabaseClient.rpc('admin_list_predictor_user_blocks');
+                if(error)throw error;
+                predictorBlockedUsers=Array.isArray(data)?data:[];
+                if(!target)return;
+                if(!predictorBlockedUsers.length){target.innerHTML='<div class="empty-state">No Predictor accounts are currently blocked.</div>';return;}
+                target.innerHTML=predictorBlockedUsers.map(row=>{
+                    const id=String(row.user_id||''),phone=String(row.user_whatsapp||''),name=String(row.user_name||'Predictor customer'),reason=String(row.reason||'No reason recorded');
+                    return '<div class="quick-action-card" style="margin-bottom:9px"><div class="qa-info" style="display:block"><div class="qa-name">'+marketingEscapeHtml(name)+'</div><div class="qa-detail">ID: '+marketingEscapeHtml(id)+' · WhatsApp: '+marketingEscapeHtml(phone)+'</div><div class="qa-time">'+marketingEscapeHtml(reason)+' · Blocked '+marketingEscapeHtml(row.blocked_at?new Date(row.blocked_at).toLocaleString():'')+'</div></div><div class="qa-actions"><button class="btn btn-green btn-sm" onclick="unblockPredictorUserManually(\''+encodeURIComponent(id)+'\',\''+encodeURIComponent(phone)+'\')">Unblock</button></div></div>';
+                }).join('');
+            }catch(error){if(target)target.innerHTML='<div class="empty-state">Could not load blocked accounts: '+marketingEscapeHtml(error.message||'Unknown error')+'</div>';}
+        }
+        async function blockPredictorUserManually(){
+            const userId=document.getElementById('manualBlockUserId').value.trim();
+            const phone=document.getElementById('manualBlockPhone').value.trim();
+            const name=document.getElementById('manualBlockName').value.trim();
+            const reason=document.getElementById('manualBlockReason').value.trim();
+            if(!userId&&!phone){showToast('Enter a unique Predictor ID or WhatsApp number.','error');return;}
+            try{
+                const {error}=await supabaseClient.rpc('admin_set_predictor_user_block',{p_user_id:userId||null,p_blocked:true,p_reason:reason||null,p_user_name:name||null,p_user_whatsapp:phone||null});
+                if(error)throw error;
+                ['manualBlockUserId','manualBlockPhone','manualBlockName','manualBlockReason'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+                showToast('Predictor account blocked.','success');await loadPredictorUserBlocks();
+            }catch(error){showToast(error.message||'Could not block Predictor account.','error');}
+        }
+        async function unblockPredictorUserManually(encodedId,encodedPhone){
+            try{
+                const {error}=await supabaseClient.rpc('admin_set_predictor_user_block',{p_user_id:decodeURIComponent(encodedId)||null,p_blocked:false,p_reason:null,p_user_name:null,p_user_whatsapp:decodeURIComponent(encodedPhone)||null});
+                if(error)throw error;showToast('Predictor account unblocked.','success');await loadPredictorUserBlocks();
+            }catch(error){showToast(error.message||'Could not unblock Predictor account.','error');}
         }
 
         // PREDICTOR ANNOUNCEMENT MANAGEMENT
@@ -6527,6 +6573,7 @@ function normalizeWhatsAppDestination(value) {
             document.getElementById('gateUsersList').innerHTML='<div class="loading">🛡️ Loading gate users...</div>';
             document.getElementById('gateSessionsList').innerHTML='<div class="loading">👥 Loading sessions...</div>';
             loadWhatsAppRouting();
+            loadPredictorUserBlocks();
             loadWhatsAppGroupSettings();
             loadPredictorAnnouncements();
             loadAdminMarketingNotifications();
@@ -6545,6 +6592,9 @@ function normalizeWhatsAppDestination(value) {
         window.loadWithdrawalQueue=loadWithdrawalQueue;window.markWithdrawalPaid=markWithdrawalPaid;
         window.loadAdminMarketingNotifications=loadAdminMarketingNotifications;
         window.enableAdminPushNotifications=enableAdminPushNotifications;
+        window.loadPredictorUserBlocks=loadPredictorUserBlocks;
+        window.blockPredictorUserManually=blockPredictorUserManually;
+        window.unblockPredictorUserManually=unblockPredictorUserManually;
         window.loadWhatsAppGroupSettings=loadWhatsAppGroupSettings;
         window.saveWhatsAppGroupSettings=saveWhatsAppGroupSettings;
         window.markAdminMarketingNotificationRead=markAdminMarketingNotificationRead;
