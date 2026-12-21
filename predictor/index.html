@@ -12603,3 +12603,38 @@ function closePaymentAwaitingAndScrollToPackages() {
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncStartVisibility();});
 })();
 </script>
+
+<style id="sharpi-content-height-and-selector-repair">
+html,body{height:auto!important;min-height:100%!important;overflow-x:hidden!important;overflow-y:auto!important}
+body{min-height:100svh!important;height:auto!important}
+#root{display:block!important;width:100%!important;min-height:100svh!important;height:auto!important;overflow:visible!important}
+#root>.page,#root>.page.active{display:block!important;flex:none!important;width:100%!important;min-height:0!important;height:auto!important;padding-bottom:0!important;overflow:visible!important}
+#root>.page:not(.active){display:none!important}
+#root>.page>.page-container,#root .page .page-container{display:flex!important;flex:0 0 auto!important;flex-direction:column!important;width:100%!important;min-height:0!important;height:auto!important;overflow:visible!important}
+#root .page .page-scroll{display:block!important;flex:0 0 auto!important;width:100%!important;min-height:0!important;height:auto!important;max-height:none!important;overflow:visible!important;padding-bottom:20px!important}
+#pageDashboard,#pageDashboard>.page-container,#pageDashboard .dashboard-content{min-height:0!important;height:auto!important}
+#pageDashboard>.page-container{display:flex!important}
+#pageDashboard .dashboard-content{flex:0 0 auto!important}
+.stars-container{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;max-height:100dvh!important;overflow:hidden!important;pointer-events:none!important}
+#countrySelector,#deviceSelector{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;max-height:100dvh!important;margin:0!important;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))!important;box-sizing:border-box!important;align-items:center!important;justify-content:center!important;overflow-y:auto!important;overscroll-behavior:contain!important;z-index:2147483646!important;background:rgba(0,0,0,.82)!important}
+#countrySelector>div,#deviceSelector>div{width:min(100%,360px)!important;max-width:360px!important;max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;min-height:0!important;margin:auto!important;box-sizing:border-box!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;flex:0 1 auto!important}
+#countrySelector button,#deviceSelector button,#countrySelector [onclick],#deviceSelector [onclick]{touch-action:manipulation!important;pointer-events:auto!important}
+@media(prefers-reduced-motion:reduce){#countrySelector *,#deviceSelector *{transition:none!important}}
+</style>
+<script id="sharpi-selector-layer-repair">
+(function(){
+ 'use strict';
+ const country=document.getElementById('countrySelector');
+ const device=document.getElementById('deviceSelector');
+ [country,device].forEach(node=>{if(node&&node.parentElement!==document.body)document.body.appendChild(node);});
+ const originalOpenCountry=window.openCountrySelector;
+ const originalCloseCountry=window.closeCountrySelector;
+ const originalOpenDevice=window.openDeviceSelector;
+ const originalCloseDevice=window.closeDeviceSelector;
+ if(typeof originalOpenCountry==='function')window.openCountrySelector=function(){const result=originalOpenCountry.apply(this,arguments);if(country)country.style.setProperty('display','flex','important');return result;};
+ if(typeof originalCloseCountry==='function')window.closeCountrySelector=function(){const result=originalCloseCountry.apply(this,arguments);if(country)country.style.setProperty('display','none','important');return result;};
+ if(typeof originalOpenDevice==='function')window.openDeviceSelector=function(){const result=originalOpenDevice.apply(this,arguments);if(device)device.style.setProperty('display','flex','important');return result;};
+ if(typeof originalCloseDevice==='function')window.closeDeviceSelector=function(){const result=originalCloseDevice.apply(this,arguments);if(device)device.style.setProperty('display','none','important');return result;};
+ [country,device].forEach((overlay,index)=>{if(!overlay)return;overlay.addEventListener('click',event=>{if(event.target!==overlay)return;if(index===0&&typeof window.closeCountrySelector==='function')window.closeCountrySelector();if(index===1&&typeof window.closeDeviceSelector==='function')window.closeDeviceSelector();});});
+})();
+</script>
