@@ -18,7 +18,7 @@
     </script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js">
     </script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz@14..32&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz@14..32&family=Luckiest+Guy&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0,0" />
     <style>
         /* ===== PRESERVED STYLES ===== */
@@ -1267,6 +1267,22 @@
             border: 1px solid var(--border-glass-light);
             flex-shrink: 0
         }
+        .primary-affiliate-link {
+            background:linear-gradient(145deg,#f52235 0%,#c90020 100%) !important;
+            border:2px solid #8f0018 !important;border-radius:20px !important;
+            padding:17px 15px !important;box-shadow:0 12px 26px rgba(190,0,28,.28),inset 0 1px 0 rgba(255,255,255,.22);color:#fff !important;
+        }
+        .primary-affiliate-link .your-link-title {
+            font-family:'Luckiest Guy',cursive;font-size:clamp(34px,10vw,44px);line-height:1.05;letter-spacing:1px;text-align:center;margin:0 0 12px;
+            background:linear-gradient(90deg,#fff36b 0%,#fff 34%,#7ff7ff 67%,#ffe36e 100%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:1px rgba(80,0,12,.35);filter:drop-shadow(0 3px 0 rgba(70,0,12,.45));
+        }
+        .primary-affiliate-link > div:first-of-type{color:#fff !important;font-size:12px !important;font-weight:800 !important;}
+        .primary-affiliate-link .link-box{background:rgba(70,0,12,.25) !important;border:1px solid rgba(255,255,255,.45) !important;border-radius:13px;}
+        .primary-affiliate-link .link-box .link-text{color:#fff !important;font-weight:700;}
+        .primary-affiliate-link .copy-btn{background:#fff !important;color:#c90020 !important;border:1px solid #fff;font-weight:900;}
+        .primary-affiliate-link .earn-notice{color:#fff !important;background:rgba(70,0,12,.18);border-radius:10px;padding:9px 10px;margin-top:10px;}
+        .affiliate-notification-bell{width:58px;height:54px;min-width:58px;display:flex;align-items:center;justify-content:center;gap:5px;padding:5px 7px !important;border-radius:16px !important;font-size:27px !important;box-shadow:0 6px 16px rgba(11,30,51,.16);touch-action:manipulation;}
+        .affiliate-notification-bell #affiliateNotificationBadge{font-size:11px !important;min-width:20px;min-height:20px;display:inline-flex;align-items:center;justify-content:center;padding:2px 5px !important;margin:0 !important;}
         .status-badge {
             display: inline-block;
             padding: 2px 10px;
@@ -3008,12 +3024,15 @@
                         <div class="username" id="dashboardUsername">@username</div>
                         <div class="email" id="dashboardName">Affiliate Name</div>
                     </div>
-                    <button type="button" onclick="toggleAffiliateNotifications()" style="margin-left:auto;align-self:center;border:1px solid var(--border-glass-dark);background:var(--bg-input);color:var(--text-primary);border-radius:12px;padding:9px 12px;font-weight:700;position:relative;">🔔 <span id="affiliateNotificationBadge" style="display:none;background:#ef4444;color:#fff;border-radius:20px;padding:2px 6px;font-size:10px;margin-left:3px;">0</span></button>
+                    <button type="button" class="affiliate-notification-bell" aria-label="Open notifications" onclick="toggleAffiliateNotifications()" style="margin-left:auto;align-self:center;border:1px solid var(--border-glass-dark);background:var(--bg-input);color:var(--text-primary);font-weight:800;position:relative;">🔔 <span id="affiliateNotificationBadge" style="display:none;background:#ef4444;color:#fff;border-radius:20px;padding:2px 6px;font-size:10px;margin-left:3px;">0</span></button>
                 </div>
                 <section id="affiliateNotificationsPanel" class="balance-card" style="display:none;margin:12px 0;padding:16px;">
                     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
                         <strong>🔔 Notifications</strong>
-                        <button type="button" onclick="loadAffiliateNotifications()" style="border:0;background:transparent;color:var(--text-primary);font-size:12px;">Refresh</button>
+                        <div style="display:flex;align-items:center;gap:12px;">
+                            <button type="button" onclick="clearAffiliateNotifications()" style="border:0;border-radius:9px;background:#fee2e2;color:#b91c1c;padding:7px 10px;font-size:11px;font-weight:800;">Clear all</button>
+                            <button type="button" onclick="loadAffiliateNotifications()" style="border:0;background:transparent;color:var(--text-primary);font-size:12px;">Refresh</button>
+                        </div>
                     </div>
                     <button type="button" onclick="enableAffiliatePushNotifications()" style="margin-bottom:10px;padding:9px 13px;border:0;border-radius:9px;background:#22a06b;color:#fff;font-weight:800">Enable device notifications</button><div id="affiliateNotificationsList" style="font-size:12px;">Loading notifications...</div>
                 </section>
@@ -3155,8 +3174,9 @@
                     <div id="affiliateWithdrawalTimer" style="font-size:22px;font-weight:800;color:var(--text-gold);margin-top:8px;font-variant-numeric:tabular-nums">00:00:00</div>
                 </div>
                 <div id="affiliateWithdrawalHistory" style="margin:12px 0"></div>
-                <div class="link-section">
-                    <div style="font-size:12px;font-weight:600;color:var(--text-primary);margin-bottom:4px;">Your Affiliate Link</div>
+                <div class="link-section primary-affiliate-link" id="primaryAffiliateLinkCard">
+                    <div class="your-link-title">✨ Your Link ✨</div>
+                    <div style="font-size:12px;font-weight:800;color:#fff;margin-bottom:4px;text-align:center;">YOUR PRODUCT LINK · SHARE TO GET SALES</div>
                     <div class="link-box"><span class="link-text" id="affiliateLinkDisplay">Loading...</span><button class="copy-btn" id="copyLinkBtn" onclick="copyAffiliateLink()">Copy</button></div>
                     <div class="earn-notice">💰 Every verified sale earns the commission amount set by Admin. Your allocated commission reflects the applicable referral arrangement.</div>
                 </div>
@@ -4166,6 +4186,35 @@
                 affiliateNotifications=affiliateNotifications.filter(n=>String(n.id)!==String(id));
                 await loadAffiliateNotifications();
             }catch(error){showToast(error.message||'Could not dismiss notification.','error');}
+        }
+        async function clearAffiliateNotifications(){
+            const token=localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN)||'';
+            if(!token)return;
+            if(!affiliateNotifications.length){showToast('There are no notifications to clear.');return;}
+            if(!confirm('Clear all current notifications? New notifications will still appear.'))return;
+            try{
+                const tokenHash=await hashAffiliateSessionToken(token);
+                const result=await supabaseClient.rpc('affiliate_clear_marketing_notifications',{p_token_hash:tokenHash});
+                if(result.error)throw result.error;
+                if(!result.data?.ok)throw new Error('Notifications could not be cleared.');
+                affiliateNotifications=[];
+                await loadAffiliateNotifications();
+                showToast('All current notifications cleared.','success');
+            }catch(error){showToast(error.message||'Could not clear notifications.','error');}
+        }
+        async function clearMarketingContactHistory(requestId=null){
+            const token=localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN)||'';
+            if(!token)return;
+            const all=!requestId;
+            if(!confirm(all?'Clear all completed and rejected contact batches from your history?':'Clear this contact batch from your history?'))return;
+            try{
+                const tokenHash=await hashAffiliateSessionToken(token);
+                const result=await supabaseClient.rpc('affiliate_clear_marketing_contact_history',{p_token_hash:tokenHash,p_request_id:requestId||null});
+                if(result.error)throw result.error;
+                if(!result.data?.ok)throw new Error('Contact history could not be cleared.');
+                await loadMarketingContactAccess();
+                showToast(all?'Contact batch history cleared.':'Contact batch removed from history.','success');
+            }catch(error){showToast(error.message||'Could not clear contact history.','error');}
         }
         async function hashAffiliateSessionToken(token){const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token));return Array.from(new Uint8Array(d)).map(b=>b.toString(16).padStart(2,'0')).join('');}
         async function loadAffiliateWithdrawals(){const token=localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN)||'';if(!token||!supabaseClient)return;try{const h=await hashAffiliateSessionToken(token);const r=await supabaseClient.rpc('affiliate_list_withdrawals',{p_token_hash:h});if(r.error)throw r.error;affiliateWithdrawalRows=Array.isArray(r.data)?r.data:[];pendingWithdrawKeys.clear();affiliateWithdrawalRows.filter(x=>x.status==='pending').forEach(x=>(x.payment_keys||[]).forEach(k=>pendingWithdrawKeys.add(k)));renderAffiliateWithdrawalStatus();}catch(e){console.warn('Withdrawal status load failed',e);}}
@@ -5313,18 +5362,21 @@
                     }).join('') + '</div>'
                     : '<div style="margin-top:8px;opacity:.7;">No active batch.</div>';
                 const historyHtml = historyItems.length
-                    ? '<strong style="display:block;margin-top:12px;">Batch history</strong><div style="display:grid;gap:6px;margin-top:6px;">' + historyItems.map(r => {
+                    ? '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px;"><strong>Batch history</strong><button type="button" onclick="clearMarketingContactHistory()" style="border:0;border-radius:8px;background:#fee2e2;color:#b91c1c;padding:6px 9px;font-size:10px;font-weight:800;">Clear all</button></div><div style="display:grid;gap:6px;margin-top:6px;">' + historyItems.map(r => {
                         const done = !!r.copied_at;
                         const label = done ? 'Done' : (r.status === 'rejected' ? 'Rejected' : (r.status === 'revoked' ? 'Revoked' : r.status));
                         const style = done || ['rejected','revoked','failed','cancelled'].includes(r.status)
                             ? 'background:#fee2e2;color:#b91c1c;'
                             : 'background:var(--bg-input);';
-                        return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;' + style + '"><span>' + Number(r.requested_quantity) + ' contacts · ' + escapeHtml(label) + '</span><small>' + (r.created_at ? new Date(r.created_at).toLocaleDateString() : '') + '</small></div>';
+                        return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;' + style + '"><span>' + Number(r.requested_quantity) + ' contacts · ' + escapeHtml(label) + '<small style="display:block;opacity:.7;">' + (r.created_at ? new Date(r.created_at).toLocaleDateString() : '') + '</small></span><button type="button" data-clear-marketing-request="' + escapeHtml(r.id) + '" style="border:0;border-radius:7px;background:#b91c1c;color:#fff;padding:5px 8px;font-size:10px;font-weight:800;">Clear</button></div>';
                     }).join('') + '</div>'
                     : '';
                 history.innerHTML = activeHtml + historyHtml;
                 history.querySelectorAll('[data-copy-marketing-request]').forEach(button => {
                     button.addEventListener('click', () => copyMarketingContactBatch(button.dataset.copyMarketingRequest));
+                });
+                history.querySelectorAll('[data-clear-marketing-request]').forEach(button => {
+                    button.addEventListener('click', () => clearMarketingContactHistory(button.dataset.clearMarketingRequest));
                 });
                 marketingContactStatusLoaded = true;
             } catch (error) {
