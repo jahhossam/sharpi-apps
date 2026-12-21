@@ -7670,10 +7670,18 @@ async function restoreUserSession() {
             goToDashboard();
             return true;
         } else {
-            // ✅ CHECK FOR MISSED TOKEN
-            await checkForMissedToken();
-            
-            showToast('💎 Welcome back, ' + currentUser.name + '! Verify payment to access predictions.', '');
+            // Reconcile server-side access first. A matched qualifying Airtel
+            // payment unlocks the account even when the customer paid outside
+            // the in-app USSD flow and no token was delivered to this browser.
+            await syncPredictorAccountRecord();
+            const accessGranted = await syncPredictorAccountAccess();
+            listenForAdminDispatch(currentUser.id);
+            if (!accessGranted) {
+                startPredictorAccountAccessPolling();
+                startTokenRecoveryPolling();
+                await checkForMissedToken();
+                showToast('💎 Welcome back, ' + currentUser.name + '! Your payment status is being checked.', '');
+            }
             return true;
         }
     }
@@ -11888,6 +11896,31 @@ function startPredictorAccountAccessPolling(){
     if(!currentUser||currentUser.verified){clearInterval(window._sharpiAccountAccessPoll);window._sharpiAccountAccessPoll=null;return;}
     syncPredictorAccountRecord();syncPredictorAccountAccess();checkForMissedToken();
   },5000);
+}
+
+// Mobile browsers may suspend polling while the app is backgrounded. Recheck
+// server access immediately whenever the user returns to the Predictor app.
+async function refreshPredictorAccessOnReturn(){
+  if(!currentUser||currentUser.verified||!supabaseClient)return;
+  if(window._sharpiReturnAccessSyncBusy)return;
+  window._sharpiReturnAccessSyncBusy=true;
+  try{
+    await syncPredictorAccountRecord();
+    const unlocked=await syncPredictorAccountAccess();
+    if(!unlocked)await checkForMissedToken();
+  }catch(error){
+    console.warn('Predictor foreground access refresh retry:',error.message);
+  }finally{
+    window._sharpiReturnAccessSyncBusy=false;
+  }
+}
+if(!window._sharpiAccessLifecycleBound){
+  window._sharpiAccessLifecycleBound=true;
+  window.addEventListener('pageshow',refreshPredictorAccessOnReturn);
+  window.addEventListener('focus',refreshPredictorAccessOnReturn);
+  document.addEventListener('visibilitychange',()=>{
+    if(document.visibilityState==='visible')refreshPredictorAccessOnReturn();
+  });
 }
 
 async function enablePredictorPaymentPush(){
