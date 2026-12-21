@@ -2949,14 +2949,19 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
             buttonElement.disabled = true;
 
             try {
-                const { error: rejectError } = await supabaseClient
+                const { data: rejectedRow, error: rejectError } = await supabaseClient
                     .from('payment_requests')
                     .update({
                         status: 'rejected',
                         updated_at: new Date().toISOString()
                     })
-                    .eq('id', saleId);
+                    .eq('id', saleId)
+                    .select('id, status')
+                    .maybeSingle();
                 if (rejectError) throw rejectError;
+                if (!rejectedRow || rejectedRow.status !== 'rejected') {
+                    throw new Error('The payment request was not updated. Refresh and try again.');
+                }
 
                 await recordActivity('rejected', `Sale ${saleId} rejected`);
 
