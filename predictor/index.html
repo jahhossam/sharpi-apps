@@ -12115,6 +12115,7 @@ function closePaymentAwaitingAndScrollToPackages() {
 </style>
 <script>
 (function(){
+  const announcementOpenTime=Date.now();
   const overlay=document.getElementById('sharpiAnnouncementOverlay');
   if(!overlay) return;
   let activeAnnouncement=null;
@@ -12152,7 +12153,8 @@ function closePaymentAwaitingAndScrollToPackages() {
         action.removeAttribute('href');
         action.onclick=null;
       }
-      setTimeout(function(){overlay.style.display='flex';},650);
+      const remainingDelay=Math.max(0,2500-(Date.now()-announcementOpenTime));
+      setTimeout(function(){overlay.style.display='flex';},remainingDelay);
     }catch(error){
       console.warn('Predictor announcement could not be loaded:',error);
     }
