@@ -3168,6 +3168,15 @@
                     </button>
                 </div>
 
+                <div class="withdraw-card" id="withdrawManualAwardsCard" style="margin-top:12px">
+                    <div class="withdraw-info">
+                        <div class="label">🎁 Admin Awards</div>
+                        <div class="amount" id="withdrawManualAwardsAmount">0 UGX</div>
+                        <div class="keys-count" id="withdrawManualAwardsKeys">0 keys pending</div>
+                    </div>
+                    <button class="withdraw-btn-large" id="withdrawManualAwardsBtn" onclick="openWithdrawalModal('manual')">🎁 Withdraw Admin Awards</button>
+                </div>
+
                 <div id="affiliateWithdrawalStatus" style="display:none;margin:14px 0;padding:16px;border:1px solid var(--border-gold);border-radius:16px;background:var(--bg-input)">
                     <div style="font-weight:800;font-size:14px;margin-bottom:6px">⏳ Withdrawal processing</div>
                     <div id="affiliateWithdrawalStatusText" style="font-size:12px;color:var(--text-secondary)">Your request is being processed.</div>
@@ -3466,6 +3475,7 @@
         let currentAffiliate = null;
         let affForwarded = [];
         let affPaid = [];
+        let manualAwards = [];
         let chartInstance = null;
         let profileImageFile = null;
         let realtimeChannel = null;
@@ -3892,6 +3902,7 @@
                 if (!authToken) throw new Error('Please log in again.');
                 const result = await callAffiliateAuth('sales', {}, authToken);
                 const allData = result.sales || [];
+                manualAwards = Array.isArray(result.manual_awards) ? result.manual_awards : [];
                 affForwarded = [];
                 affPaid = [];
                 allData.forEach(s => {
@@ -4035,7 +4046,8 @@
                 if (s.paid_key && s.paid_key !== 'null' && s.paid_key !== '') {
                     if (s.splitType === 'child' || s.splitType === '1-party') {
                         if (!pendingWithdrawKeys.has(s.paid_key)) {
-                            const keyAmount = s.amount || 20000;
+                            const keyAmount = Number(s.amount ?? 0);
+                            if (!Number.isSafeInteger(keyAmount) || keyAmount <= 0) return;
                             allKeys.push({ key: s.paid_key, amount: keyAmount, status: s.status });
                             totalAmount += keyAmount;
                         }
@@ -4064,6 +4076,22 @@
             });
 
             return { keys: allKeys, totalAmount, count: allKeys.length };
+        }
+
+        function getManualAwardKeys() {
+            const keys = [];
+            let totalAmount = 0;
+            (manualAwards || []).forEach(award => {
+                if (award.status === 'forwarded' && award.key_status === 'valid' &&
+                    award.paid_key && !pendingWithdrawKeys.has(award.paid_key)) {
+                    const amount = Number(award.amount ?? 0);
+                    if (Number.isSafeInteger(amount) && amount > 0) {
+                        keys.push({ key: award.paid_key, amount, status: award.status, description: award.description || '' });
+                        totalAmount += amount;
+                    }
+                }
+            });
+            return { keys, totalAmount, count: keys.length };
         }
 
         let affiliateWithdrawalRows=[]; let affiliateWithdrawalTimerHandle=null;
@@ -4218,7 +4246,7 @@
         }
         async function hashAffiliateSessionToken(token){const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token));return Array.from(new Uint8Array(d)).map(b=>b.toString(16).padStart(2,'0')).join('');}
         async function loadAffiliateWithdrawals(){const token=localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN)||'';if(!token||!supabaseClient)return;try{const h=await hashAffiliateSessionToken(token);const r=await supabaseClient.rpc('affiliate_list_withdrawals',{p_token_hash:h});if(r.error)throw r.error;affiliateWithdrawalRows=Array.isArray(r.data)?r.data:[];pendingWithdrawKeys.clear();affiliateWithdrawalRows.filter(x=>x.status==='pending').forEach(x=>(x.payment_keys||[]).forEach(k=>pendingWithdrawKeys.add(k)));renderAffiliateWithdrawalStatus();}catch(e){console.warn('Withdrawal status load failed',e);}}
-        function renderAffiliateWithdrawalStatus(){const active=affiliateWithdrawalRows.find(x=>x.status==='pending');const panel=document.getElementById('affiliateWithdrawalStatus');const history=document.getElementById('affiliateWithdrawalHistory');if(panel)panel.style.display=active?'block':'none';if(active){const t=document.getElementById('affiliateWithdrawalStatusText');if(t)t.textContent=(active.withdrawal_type==='sales'?'Sales':'Referral')+' withdrawal request · '+active.network+' · '+active.recipient_phone;const tick=()=>{const n=Math.max(0,Math.floor((Date.now()-new Date(active.requested_at).getTime())/1000));const d=Math.floor(n/86400),h=Math.floor(n%86400/3600),m=Math.floor(n%3600/60),s=n%60;const el=document.getElementById('affiliateWithdrawalTimer');if(el)el.textContent=(d?d+'d ':'')+[h,m,s].map(v=>String(v).padStart(2,'0')).join(':');};tick();if(affiliateWithdrawalTimerHandle)clearInterval(affiliateWithdrawalTimerHandle);affiliateWithdrawalTimerHandle=setInterval(tick,1000);}else if(affiliateWithdrawalTimerHandle){clearInterval(affiliateWithdrawalTimerHandle);affiliateWithdrawalTimerHandle=null;}if(history){const rows=affiliateWithdrawalRows.filter(x=>x.status!=='pending').slice(0,5);history.innerHTML=rows.length?'<div style="font-size:12px;font-weight:700;margin-bottom:7px">Withdrawal history</div>'+rows.map(x=>{const payout=x.status==='paid'&&x.actual_paid_amount!==null&&x.actual_paid_amount!==undefined?Number(x.actual_paid_amount).toLocaleString()+' UGX transferred':(x.status==='paid'?'Paid · amount not recorded':'Cancelled');return '<div style="padding:9px 0;border-bottom:1px solid var(--border-glass);font-size:11px">'+(x.withdrawal_type==='sales'?'Sales':'Referral')+' · '+payout+' · '+new Date(x.requested_at).toLocaleString()+'</div>';}).join(''):'';}}
+        function renderAffiliateWithdrawalStatus(){const active=affiliateWithdrawalRows.find(x=>x.status==='pending');const panel=document.getElementById('affiliateWithdrawalStatus');const history=document.getElementById('affiliateWithdrawalHistory');if(panel)panel.style.display=active?'block':'none';if(active){const t=document.getElementById('affiliateWithdrawalStatusText');if(t)t.textContent=(active.withdrawal_type==='sales'?'Sales':'Referral')+' withdrawal request · '+active.network+' · '+active.recipient_phone;const tick=()=>{const n=Math.max(0,Math.floor((Date.now()-new Date(active.requested_at).getTime())/1000));const d=Math.floor(n/86400),h=Math.floor(n%86400/3600),m=Math.floor(n%3600/60),s=n%60;const el=document.getElementById('affiliateWithdrawalTimer');if(el)el.textContent=(d?d+'d ':'')+[h,m,s].map(v=>String(v).padStart(2,'0')).join(':');};tick();if(affiliateWithdrawalTimerHandle)clearInterval(affiliateWithdrawalTimerHandle);affiliateWithdrawalTimerHandle=setInterval(tick,1000);}else if(affiliateWithdrawalTimerHandle){clearInterval(affiliateWithdrawalTimerHandle);affiliateWithdrawalTimerHandle=null;}if(history){const rows=affiliateWithdrawalRows.filter(x=>x.status!=='pending').slice(0,5);history.innerHTML=rows.length?'<div style="font-size:12px;font-weight:700;margin-bottom:7px">Withdrawal history</div>'+rows.map(x=>{const payout=x.status==='paid'&&x.actual_paid_amount!==null&&x.actual_paid_amount!==undefined?Number(x.actual_paid_amount).toLocaleString()+' UGX transferred':(x.status==='paid'?'Paid · amount not recorded':'Cancelled');return '<div style="padding:9px 0;border-bottom:1px solid var(--border-glass);font-size:11px">'+(x.withdrawal_type==='sales'?'Sales':(x.withdrawal_type==='manual'?'Admin award':'Referral'))+' · '+payout+' · '+new Date(x.requested_at).toLocaleString()+'</div>';}).join(''):'';}}
         // ============================================================
         // WITHDRAWAL MODAL FUNCTIONS
         // ============================================================
@@ -4232,9 +4260,12 @@
             if (type === 'sales') {
                 keysData = getSalesKeys();
                 typeLabel = 'Sales Earnings';
-            } else {
+            } else if (type === 'referrals') {
                 keysData = getReferralKeys();
                 typeLabel = 'Referral Earnings';
+            } else {
+                keysData = getManualAwardKeys();
+                typeLabel = 'Admin Awards';
             }
 
             const availableKeys = keysData.keys.filter(k => !pendingWithdrawKeys.has(k.key));
@@ -4313,7 +4344,7 @@
             if(phone!==phoneConfirm){document.getElementById('phoneMatchError').classList.add('show');bad=true;}else document.getElementById('phoneMatchError').classList.remove('show');
             if(!name||name.length<2){document.getElementById('nameError').classList.add('show');bad=true;}else document.getElementById('nameError').classList.remove('show');
             if(bad)return;
-            const data=currentWithdrawType==='sales'?getSalesKeys():getReferralKeys();
+            const data=currentWithdrawType==='sales'?getSalesKeys():(currentWithdrawType==='referrals'?getReferralKeys():getManualAwardKeys());
             const available=data.keys.filter(k=>!pendingWithdrawKeys.has(k.key));
             if(!available.length){showToast('No available keys to withdraw','error');return;}
             btn.disabled=true;btn.textContent='Submitting...';
@@ -4340,14 +4371,17 @@
 
             const forwardedTotal = affForwarded.reduce((sum, s) => sum + (s.amount || 0), 0);
             const paidTotal = affPaid.reduce((sum, s) => sum + (s.amount || 0), 0);
-            const totalEarned = forwardedTotal + paidTotal;
+            const totalEarned = forwardedTotal + paidTotal + manualPendingTotal + manualPaidTotal;
             const totalSales = affForwarded.length + affPaid.length;
 
             const referralTotal = referralData.pendingEarnings || 0;
-            const balance = forwardedTotal + referralTotal;
+            const manualPendingTotal = (manualAwards || []).filter(a => a.status === 'forwarded').reduce((sum,a) => sum + Number(a.amount || 0),0);
+            const manualPaidTotal = (manualAwards || []).filter(a => a.status === 'paid').reduce((sum,a) => sum + Number(a.amount || 0),0);
+            const balance = forwardedTotal + referralTotal + manualPendingTotal;
 
             const salesData = getSalesKeys();
             const referralKeyData = getReferralKeys();
+            const manualKeyData = getManualAwardKeys();
 
             return {
                 totalSales,
@@ -4367,7 +4401,9 @@
                 salesKeys: salesData.count,
                 salesTotal: salesData.totalAmount,
                 referralKeys: referralKeyData.count,
-                referralTotal: referralKeyData.totalAmount
+                referralTotal: referralKeyData.totalAmount,
+                manualAwardTotal: manualKeyData.totalAmount,
+                manualAwardKeys: manualKeyData.count
             };
         }
 
@@ -5569,6 +5605,21 @@
                     withdrawReferralsBtn.textContent = `🤝 Withdraw Referrals (${availableReferralKeys.length})`;
                     withdrawReferralsBtn.onclick = function() { openWithdrawalModal('referrals'); };
                 }
+            }
+
+            // ============================================================
+            // WITHDRAW ADMIN AWARDS CARD
+            // ============================================================
+            const manualKeyData = getManualAwardKeys();
+            const manualAmountEl = document.getElementById('withdrawManualAwardsAmount');
+            const manualKeysEl = document.getElementById('withdrawManualAwardsKeys');
+            const manualBtn = document.getElementById('withdrawManualAwardsBtn');
+            if (manualAmountEl) manualAmountEl.textContent = manualKeyData.totalAmount.toLocaleString() + ' UGX';
+            if (manualKeysEl) manualKeysEl.textContent = manualKeyData.count + ' keys pending';
+            if (manualBtn) {
+                manualBtn.disabled = manualKeyData.count === 0;
+                manualBtn.textContent = manualKeyData.count ? '🎁 Withdraw Admin Awards (' + manualKeyData.count + ')' : '🎁 No Admin Awards';
+                manualBtn.onclick = function() { openWithdrawalModal('manual'); };
             }
 
             // ============================================================
