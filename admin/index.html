@@ -4194,7 +4194,7 @@ function normalizeWhatsAppDestination(value) {
                             ${s.status === 'rejected' ? `<span style="color:var(--text-red);font-size:10px;">❌ Rejected</span>` : ''}
                             ${s.user_whatsapp && !canDispatch && !canForward && s.status !== 'forwarded' ? `<button class="btn btn-whatsapp btn-xs" onclick="openWhatsApp('${s.user_whatsapp}', '${s.user_name}')">💬</button>` : ''}
                             ${s.token ? `<button class="btn btn-outline btn-xs" onclick="copyText('${s.token}')">📋 Unlock Token</button>` : ''}
-                            <button class="btn btn-red btn-xs" type="button" onclick="blockPredictorUserFromQuickAction('${encodeURIComponent(String(s.user_whatsapp || ''))}','${encodeURIComponent(String(s.user_name || 'User'))}')">⛔ Block</button>
+                            <button class="btn btn-red btn-xs" type="button" onclick="blockPredictorUserFromQuickAction('${encodeURIComponent(String(s.user_whatsapp || ''))}')">⛔ Block</button>
                             <button class="btn btn-outline btn-xs" type="button" onclick="dismissQuickAction('${s.id}', this)">✕ Dismiss</button>
                         </div>
                     </div>
@@ -4209,9 +4209,9 @@ function normalizeWhatsAppDestination(value) {
         }
 
 
-        async function blockPredictorUserFromQuickAction(encodedPhone, encodedName) {
+        async function blockPredictorUserFromQuickAction(encodedPhone) {
             const phone = decodeURIComponent(String(encodedPhone || '')).replace(/[^0-9]/g, '');
-            const name = decodeURIComponent(String(encodedName || 'User')) || 'User';
+            const name = 'this customer';
             if (phone.length < 9) {
                 showToast('This request has no valid WhatsApp number. Open Users to block by a known account ID.', 'error');
                 return;
