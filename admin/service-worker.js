@@ -1,6 +1,6 @@
 // SHARPI Admin offline app-shell cache. Never cache Supabase/API responses.
-const CACHE_NAME = 'sharpi-admin-v6';
-const APP_SHELL = ['./index.html', './manifest.json'];
+const CACHE_NAME = 'sharpi-admin-v7';
+const APP_SHELL = ['./index.html', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', event => {
   event.waitUntil(
