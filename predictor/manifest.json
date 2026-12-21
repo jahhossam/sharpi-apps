@@ -17,5 +17,12 @@
       "sizes": "512x512",
       "type": "image/png"
     }
-  ]
+  ],
+  "related_applications": [
+    {
+      "platform": "webapp",
+      "url": "https://jahhossam.github.io/sharpi-apps/predictor/manifest.json"
+    }
+  ],
+  "prefer_related_applications": false
 }
