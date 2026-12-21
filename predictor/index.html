@@ -6263,6 +6263,8 @@ function normalizeWhatsAppForRedirect(value) {
       // Start listening for admin dispatch
 if (currentUser) {
     listenForAdminDispatch(currentUser.id);
+    startPredictorAccountAccessPolling();
+    startTokenRecoveryPolling();
 }
     }
 
