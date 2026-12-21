@@ -1394,12 +1394,12 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
         .admin-notification-icon.withdrawal{background:rgba(245,158,11,.14);color:#fbbf24}.admin-notification-icon.payment{background:rgba(34,197,94,.14);color:#4ade80}.admin-notification-icon.dispatch{background:rgba(59,130,246,.14);color:#60a5fa}.admin-notification-icon.affiliate{background:rgba(168,85,247,.14);color:#c084fc}.admin-notification-icon.campaign{background:rgba(236,72,153,.14);color:#f472b6}.admin-notification-icon.contacts{background:rgba(20,184,166,.14);color:#2dd4bf}
         #adminFloatingShortcuts{position:fixed;z-index:9998;left:9px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:8px;padding:7px;border:1px solid var(--border);border-radius:15px;background:rgba(12,18,30,.86);backdrop-filter:blur(12px);box-shadow:0 8px 28px rgba(0,0,0,.22)}
         #adminFloatingShortcuts button{width:38px;height:38px;border:1px solid rgba(148,163,184,.18);border-radius:11px;background:var(--bg-card);color:var(--text-primary);font-size:17px;cursor:pointer;position:relative}#adminFloatingShortcuts button:hover{border-color:var(--text-gold);transform:translateX(2px)}#adminFloatingShortcuts .shortcut-dot{position:absolute;right:-3px;top:-3px;width:9px;height:9px;border-radius:50%;background:#22c55e;border:2px solid #0c121e}
-        #adminTopMetrics{position:fixed;z-index:9997;top:10px;right:12px;display:flex;gap:5px;pointer-events:none}
+        #adminTopMetrics{position:static;display:flex;gap:5px;pointer-events:none;align-items:center}
         .admin-top-metric{min-width:76px;padding:5px 9px 4px;background:#fff;color:#090d14;border:1px solid rgba(0,0,0,.12);border-radius:8px;box-shadow:0 3px 12px rgba(0,0,0,.22);text-align:center}
         .admin-top-metric .metric-value{font-size:12px;font-weight:900;line-height:1.15;font-variant-numeric:tabular-nums;color:#05070a}
         .admin-top-metric .metric-label{font-size:7px;line-height:1.2;font-weight:800;letter-spacing:.35px;color:#4b5563;text-transform:uppercase;white-space:nowrap}
         #adminGlobalClicks{color:#05070a;text-shadow:none;pointer-events:none}
-        @media(max-width:600px){#adminFloatingShortcuts{display:none}#adminTopMetrics{top:7px;right:7px;gap:4px}.admin-top-metric{min-width:65px;padding:4px 6px}.admin-top-metric .metric-value{font-size:10px}.admin-top-metric .metric-label{font-size:6px}}
+        @media(max-width:600px){#adminTopMetrics{gap:4px}.admin-top-metric{min-width:65px;padding:4px 6px}.admin-top-metric .metric-value{font-size:10px}.admin-top-metric .metric-label{font-size:6px}}
 </style>
 </head>
 <body>
@@ -1439,6 +1439,10 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
             </div>
             <div class="header-actions">
                 <div class="live-badge"><span class="dot"></span> LIVE</div>
+                <div id="adminTopMetrics" aria-label="Admin live metrics">
+                    <div class="admin-top-metric"><div class="metric-value" id="adminGlobalClicks">0</div><div class="metric-label">Link clicks</div></div>
+                    <div class="admin-top-metric"><div class="metric-value" id="adminSmsReceivedAmount">—</div><div class="metric-label">SMS received · UGX</div></div>
+                </div>
                 <button class="btn btn-gold btn-sm" onclick="loadAllData()">🔄 Refresh</button>
                 <button class="btn btn-outline btn-sm" onclick="exportData()">📤 Export</button><button class="btn btn-outline btn-sm" onclick="changeAdminPassword()">Change password</button><button class="btn btn-outline btn-sm" onclick="adminSignOut()">Sign out</button>
             </div>
@@ -6854,9 +6858,6 @@ function normalizeWhatsAppDestination(value) {
         window.allGateUsers = allGateUsers;
         window.allGateSessions = allGateSessions;
     </script>
-<div id="adminTopMetrics" aria-label="Admin live metrics">
-        <div class="admin-top-metric"><div class="metric-value" id="adminGlobalClicks">0</div><div class="metric-label">Link clicks</div></div>
-        <div class="admin-top-metric"><div class="metric-value" id="adminSmsReceivedAmount">—</div><div class="metric-label">SMS received · UGX</div></div>
-    </div>
+<!-- Admin metrics are displayed in the header -->
 remove floating shortcuts</body>
 </html>
