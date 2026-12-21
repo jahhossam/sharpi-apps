@@ -6515,6 +6515,8 @@ function normalizeWhatsAppDestination(value) {
         // ============================================================
 
         function startAdminDashboard(){
+            const requestedTab=new URLSearchParams(window.location.search).get('tab');
+            if(requestedTab)setTimeout(()=>{const target=Array.from(document.querySelectorAll('.tab')).find(item=>item.dataset.tab===requestedTab);if(target)target.click();},900);
             document.getElementById('quickActionsList').innerHTML='<div class="loading">🔄 Loading payment requests...</div>';
             document.getElementById('affiliatesList').innerHTML='<div class="loading">🔄 Loading affiliates...</div>';
             document.getElementById('appUsersList').innerHTML='<div class="loading">🔄 Loading users...</div>';
