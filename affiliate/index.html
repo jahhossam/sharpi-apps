@@ -2985,6 +2985,11 @@
                     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;"><strong>📣 SHARPI Announcements</strong><button type="button" onclick="loadAffiliateAnnouncements()" style="border:0;background:transparent;color:var(--text-primary);font-size:12px;">Refresh</button></div>
                     <div id="affiliateAnnouncementsList" style="font-size:12px;">Loading announcements...</div>
                 </section>
+                <section id="affiliatePrivateGroupCard" class="balance-card" style="display:none;margin:12px 0;padding:16px;">
+                    <strong style="display:block;margin-bottom:7px">🔒 Certified Affiliate WhatsApp Group</strong>
+                    <div id="affiliatePrivateGroupMessage" style="font-size:12px;opacity:.8;margin-bottom:10px">Checking group access...</div>
+                    <button id="affiliatePrivateGroupButton" type="button" style="display:none;padding:11px 16px;border:0;border-radius:10px;background:#25D366;color:#fff;font-weight:800" onclick="openAffiliatePrivateWhatsAppGroup()">Join Private Group</button>
+                </section>
                 <input type="file" id="dashboardProfilePicInput" accept="image/*" style="display:none;" onchange="handleDashboardProfileUpload(event)" />
                 <section id="marketingContactCard" class="balance-card" style="display:none;margin:14px 0;padding:18px;">
                     <div style="font-weight:700;font-size:16px;margin-bottom:6px;">📇 Marketing Contacts</div>
@@ -4039,8 +4044,31 @@
                 return '<div class="affiliate-notification-card"><div class="affiliate-notification-icon '+visual.tone+'">'+visual.icon+'</div><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><strong><span class="affiliate-notification-state '+(unread?'':'read')+'"></span>'+escapeHtml(n.title)+'</strong><span style="font-size:9px;opacity:.62;white-space:nowrap">'+escapeHtml(new Date(n.created_at).toLocaleString())+'</span></div><div style="margin-top:5px;line-height:1.5">'+escapeHtml(n.message)+'</div>'+(detail?'<div style="margin-top:5px;opacity:.72;font-size:10px">'+escapeHtml(detail)+'</div>':'')+(unread?'<button type="button" onclick="markAffiliateNotificationRead(\''+escapeHtml(n.id)+'\')" style="margin-top:7px;border:0;background:transparent;color:var(--text-primary);text-decoration:underline;font-size:11px;padding:0;">Mark seen</button>':'')+'</div></div>';
             }).join('');
         }
+        let affiliatePrivateGroupUrl='';
+        async function loadAffiliatePrivateGroupLink(){
+            const card=document.getElementById('affiliatePrivateGroupCard');
+            const message=document.getElementById('affiliatePrivateGroupMessage');
+            const button=document.getElementById('affiliatePrivateGroupButton');
+            const token=localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN)||'';
+            if(!card||!token||!supabaseClient)return;
+            try{
+                const tokenHash=await hashAffiliateSessionToken(token);
+                const {data,error}=await supabaseClient.rpc('affiliate_get_private_group_link',{p_token_hash:tokenHash});
+                if(error)throw error;
+                if(data?.ok&&data.url){
+                    affiliatePrivateGroupUrl=String(data.url);
+                    card.style.display='block';message.textContent='Your certified affiliate access is active. Join the private SHARPI group below.';button.style.display='inline-block';
+                }else{
+                    affiliatePrivateGroupUrl='';card.style.display='none';
+                }
+            }catch(error){console.warn('Private affiliate group access unavailable:',error);card.style.display='none';}
+        }
+        function openAffiliatePrivateWhatsAppGroup(){
+            if(affiliatePrivateGroupUrl)window.open(affiliatePrivateGroupUrl,'_blank','noopener');
+        }
         let affiliateAnnouncements=[];
         async function loadAffiliateAnnouncements(){
+            loadAffiliatePrivateGroupLink();
             const token=localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN)||'';
             const panel=document.getElementById('affiliateAnnouncementsPanel'),list=document.getElementById('affiliateAnnouncementsList');
             if(!token||!supabaseClient)return;
