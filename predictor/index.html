@@ -5631,7 +5631,6 @@ async function authorizeAndUnlockDispatchedToken(requestRow) {
             .from('payment_requests')
             .select('id, token, status, user_id, user_whatsapp, user_email')
             .eq('id', requestRow.id)
-            .eq('user_id', currentUser.id)
             .eq('user_whatsapp', currentUser.whatsapp)
             .eq('user_email', currentUser.email)
             .eq('token', requestRow.token)
@@ -5665,7 +5664,6 @@ async function checkForMissedToken() {
             .from('payment_requests')
             .select('id, token, status, updated_at, created_at')
             .eq('id', activeRequestId)
-            .eq('user_id', currentUser.id)
             .eq('user_whatsapp', currentUser.whatsapp)
             .eq('user_email', currentUser.email)
             .not('token', 'is', null)
@@ -5857,7 +5855,6 @@ function listenForAdminDispatch(userId) {
                 const newData = payload.new;
                 
                 if (
-                    newData.user_id !== userId ||
                     newData.user_whatsapp !== currentUser?.whatsapp ||
                     newData.user_email !== currentUser?.email
                 ) {
@@ -6012,32 +6009,27 @@ setTimeout(hidePackagesForVerified, 300);
       return 'SP-' + hash.toString(36).toUpperCase().padStart(13, '0');
     }
 
-    async function upgradeLegacyPredictorUserId(user) {
+    function upgradeLegacyPredictorUserId(user) {
       if (!user || !user.whatsapp) return user;
       const stableId = makePredictorStableUserId(user.whatsapp);
       const oldId = String(user.id || '');
       if (oldId === stableId) return user;
 
-      // Move this phone number's legacy rows only. Other customers who shared
-      // the old browser counter are never touched.
-      if (supabaseClient && oldId) {
-        const updates = [
-          ['payment_requests', 'user_whatsapp'],
-          ['sales', 'user_whatsapp'],
-          ['users', 'whatsapp']
-        ];
-        for (const [table, phoneColumn] of updates) {
-          const { error } = await supabaseClient
-            .from(table)
-            .update({ user_id: stableId })
-            .eq('user_id', oldId)
-            .eq(phoneColumn, user.whatsapp);
-          if (error) {
-            console.warn('Could not migrate legacy Predictor ID in ' + table + ':', error);
-            throw error;
-          }
+      // Existing payment rows retain their legacy ID. Match those rows by
+      // the registered phone and email instead of rewriting payment history.
+      // Move the active request pointer so an in-progress payment is retained.
+      try {
+        const oldKey = 'sharpi_active_payment_request_' + oldId;
+        const newKey = 'sharpi_active_payment_request_' + stableId;
+        const activeRequestId = localStorage.getItem(oldKey);
+        if (activeRequestId && !localStorage.getItem(newKey)) {
+          localStorage.setItem(newKey, activeRequestId);
         }
+        localStorage.removeItem(oldKey);
+      } catch (e) {
+        console.warn('Could not migrate the saved payment pointer:', e);
       }
+
       user.id = stableId;
       saveData();
       return user;
@@ -6261,7 +6253,7 @@ function normalizeWhatsAppForRedirect(value) {
         document.getElementById('regStatus').textContent = '⚠️ Account exists. Logging in...';
         document.getElementById('regStatus').style.color = '#ffd700';
         try {
-          await upgradeLegacyPredictorUserId(existing);
+          upgradeLegacyPredictorUserId(existing);
         } catch (migrationError) {
           console.error('Predictor account ID migration failed:', migrationError);
           document.getElementById('regStatus').textContent = 'Account found, but its ID could not be updated. Please try again.';
@@ -6507,7 +6499,6 @@ async function verifyPayment() {
         .from('payment_requests')
         .select('id, user_id, user_whatsapp, package, amount, ref, status')
         .eq('id', activeRequestId)
-        .eq('user_id', currentUser.id)
         .eq('user_whatsapp', currentUser.whatsapp)
         .maybeSingle();
 
@@ -11583,7 +11574,6 @@ async function launchAirtelMerchantDialer() {
         .from('payment_requests')
         .select('id, user_id, user_whatsapp, package, amount, ref, status')
         .eq('id', requestId)
-        .eq('user_id', currentUser.id)
         .eq('user_whatsapp', currentUser.whatsapp)
         .maybeSingle();
 
