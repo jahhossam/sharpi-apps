@@ -5699,7 +5699,7 @@
             await loadAffiliateWithdrawals();
             await loadAffiliateNotifications();
             await loadAffiliateAnnouncements();
-            if(!affiliateNotificationRefreshHandle) affiliateNotificationRefreshHandle=setInterval(()=>{loadAffiliateNotifications();loadAffiliateAnnouncements();},30000);
+            if(!affiliateNotificationRefreshHandle) affiliateNotificationRefreshHandle=setInterval(()=>{loadAffiliateWithdrawals();loadAffiliateNotifications();loadAffiliateAnnouncements();},15000);
 
             console.log('📊 Rendering dashboard for:', currentAffiliate.code);
 
