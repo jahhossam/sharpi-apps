@@ -4368,7 +4368,7 @@ function normalizeWhatsAppDestination(value) {
                 const attentionState = (canReject||canForward) ? '' : (s.status==='forwarded' ? 'attended' : 'quiet');
                 const isSplit = s.is_referral === true;
                 const commissionBase = Number(s.commission ?? s.seller_amount ?? (Number(s.child_amount || 0) + Number(s.parent_amount || 0)));
-                const hasCommissionBase = s.status === 'forwarded' || s.status === 'paid' || s.commission != null || s.seller_amount != null;
+                const hasCommissionBase = s.status === 'forwarded' || s.status === 'paid' || Number(s.commission || 0) > 0 || Number(s.seller_amount || 0) > 0;
                 const airtelPayment = (allReceivedPayments || []).find(p =>
                     String(p.predictor_payment_request_id || '') === String(s.id)
                 );
@@ -4393,6 +4393,7 @@ function normalizeWhatsAppDestination(value) {
                                 ${renderAffiliateAttribution(s)}
                                 <span class="tag ref">📋 ${s.ref || 'N/A'}</span>
                                 <span class="tag ref">Request #${s.id}</span>
+                                ${s.package === 'admin_unlock' ? '<span class="tag ref">🔓 Admin unlock</span>' : ''}
                                 ${airtelPayment ? `<span class="tag ref">📥 Airtel TID: ${gatewayEscapeHtml(airtelPayment.airtel_tid)}</span>` : ''}
                                 <span>📱 ${s.user_whatsapp || 'N/A'}</span>
                                 <span class="qa-status status-badge ${statusClass}">${statusText}</span>
