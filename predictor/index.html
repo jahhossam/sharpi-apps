@@ -6411,7 +6411,11 @@ async function verifyPayment() {
   }
 
   const refInput = document.getElementById('paymentRef');
-  const ref = refInput ? refInput.value.trim() : '';
+  // The number confirmed in the Airtel setup is the authoritative sender number
+  // for this exact prepared request. Do not read a stale value from the legacy field.
+  const ref = (_sharpiPreparedRequestId && _sharpiPaymentRequestReady && _sharpiConfirmedPhone)
+    ? _sharpiConfirmedPhone
+    : (refInput ? refInput.value.trim() : '');
   if (!/^07[0-9]{8}$/.test(ref)) {
     finishLoading();
     if (statusEl) { statusEl.style.display = 'block'; statusEl.textContent = 'Enter a valid 10-digit number you are using to pay beginning with 07.'; statusEl.style.color = '#ff7777'; }
@@ -11531,23 +11535,47 @@ async function confirmAirtelPaymentNumber(){
     await syncPredictorAccountRecord();
     await syncPredictorAccountAccess();
     if(currentUser.verified){closeAirtelUSSDInstructions();goToDashboard();return;}
-    const phoneInternational='256'+phone.slice(1);
+
     const promoCode=typeof detectAffiliatePromoCode==='function'?detectAffiliatePromoCode():null;
-    const {data:existingRows,error:lookupError}=await supabaseClient
-      .from('payment_requests')
-      .select('id,status,ref,package,amount,token')
+    const ownerQuery=()=>supabaseClient.from('payment_requests')
+      .select('id,user_id,user_whatsapp,user_email,status,ref,package,amount,token,created_at')
       .eq('user_id',String(currentUser.id))
-      .eq('user_whatsapp',String(currentUser.whatsapp))
-      .eq('user_email',String(currentUser.email||''))
-      .eq('ref',phone)
-      .eq('package',selected.id)
-      .eq('amount',selected.price)
+      .eq('user_whatsapp',String(currentUser.whatsapp));
+
+    // Reuse the customer's existing pending request instead of creating a
+    // second row that can be rejected by the one-pending-request rule.
+    let pendingRows=[];
+    let lookup=ownerQuery();
+    lookup=currentUser.email
+      ? lookup.eq('user_email',String(currentUser.email))
+      : lookup.is('user_email',null);
+    const {data:rows,error:lookupError}=await lookup
       .eq('status','pending')
       .order('created_at',{ascending:false})
-      .limit(1);
+      .limit(5);
     if(lookupError)throw lookupError;
-    let requestId=existingRows&&existingRows[0]?String(existingRows[0].id):null;
-    if(!requestId){
+    pendingRows=Array.isArray(rows)?rows:[];
+    let request=pendingRows[0]||null;
+
+    if(request){
+      const {data:updated,error:updateError}=await supabaseClient
+        .from('payment_requests')
+        .update({
+          ref:phone,
+          package:selected.id,
+          package_name:selected.name,
+          amount:selected.price,
+          promo_code:promoCode||null,
+          marketing_link_code:getFirstTouchMarketingLinkCode()
+        })
+        .eq('id',request.id)
+        .eq('status','pending')
+        .select('id,status,ref,package,amount,token')
+        .maybeSingle();
+      if(updateError)throw updateError;
+      if(!updated)throw new Error('Your existing request changed while being prepared. Close this screen and try again.');
+      request=updated;
+    }else{
       const paymentData={
         user_id:String(currentUser.id),user_name:currentUser.name,user_email:currentUser.email||null,
         user_whatsapp:currentUser.whatsapp,package:selected.id,package_name:selected.name,
@@ -11555,10 +11583,12 @@ async function confirmAirtelPaymentNumber(){
         marketing_link_code:getFirstTouchMarketingLinkCode(),user_string:generateUserString(),
         status:'pending',created_at:new Date().toISOString()
       };
-      const {data,error}=await supabaseClient.from('payment_requests').insert([paymentData]).select('id').single();
+      const {data,error}=await supabaseClient.from('payment_requests').insert([paymentData]).select('id,status,ref,package,amount,token').single();
       if(error)throw error;
-      requestId=String(data.id);
+      request=data;
     }
+
+    const requestId=String(request.id);
     _sharpiPreparedRequestId=requestId;
     _sharpiConfirmedPhone=phone;
     _sharpiPaymentRequestReady=true;
