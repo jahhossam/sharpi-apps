@@ -5450,7 +5450,7 @@
             if (button) { button.disabled = true; button.textContent = 'Submitting…'; }
             try {
                 const result = await callMarketingContacts('request', { quantity });
-                showToast(result.request?.status === 'approved' ? 'Request automatically approved.' : 'Contact request sent to Admin.', 'success');
+                showToast(result.request?.status === 'released' ? 'Your requested contacts have been released and are ready to copy.' : (result.request?.status === 'approved' ? 'Request approved and awaiting release.' : 'Contact request sent to Admin.'), 'success');
                 await loadMarketingContactAccess();
             } catch (error) {
                 showToast(error.message || 'Could not submit contact request.', 'error');
