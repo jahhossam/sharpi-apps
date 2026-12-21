@@ -1722,7 +1722,7 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
                 <div class="panel-header"><div class="title">🧾 Predictor Accounts</div><div class="actions"><button class="btn btn-outline btn-sm" onclick="loadPredictorAccounts()">↻ Refresh</button></div></div>
                 <div class="panel" style="margin-bottom:14px">
                     <div style="font-weight:800;margin-bottom:7px">Automatic payment unlock minimum</div>
-                    <p style="font-size:12px;color:var(--text-secondary);margin-bottom:10px">A matched Airtel payment unlocks the account automatically when it covers the selected package price and this Admin minimum. Set it to 0 to use the package price only.</p>
+                    <p style="font-size:12px;color:var(--text-secondary);margin-bottom:10px">A matched Airtel payment unlocks the account automatically when the received amount is at least this value. Set it to 0 to allow any detected payment amount.</p>
                     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span style="font-weight:800">UGX</span><input id="predictorAutoUnlockMinimum" type="number" min="0" step="1" placeholder="15000" style="max-width:180px"><button class="btn btn-gold" onclick="savePredictorAutoUnlockMinimum()">Save minimum</button></div>
                 </div>
                 <div class="filters"><input id="predictorAccountSearch" type="search" placeholder="Search name, phone or Predictor ID…" oninput="renderPredictorAccounts()"><select id="predictorAccountStatusFilter" onchange="renderPredictorAccounts()"><option value="all">All accounts</option><option value="locked">Locked</option><option value="unlocked">Unlocked</option></select></div>
