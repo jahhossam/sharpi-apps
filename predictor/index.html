@@ -12236,7 +12236,7 @@ function closePaymentAwaitingAndScrollToPackages() {
     appearance:none;flex:1 0 58px;min-width:58px;max-width:104px;min-height:48px;
     display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
     padding:5px 4px;border:1px solid transparent;border-radius:12px;
-    background:transparent;color:#9ca3af;font:600 10px/1.1 inherit;cursor:pointer;
+    background:transparent;color:#9ca3af;font-family:inherit;font-size:10px;font-weight:600;line-height:1.1;cursor:pointer;
     transition:background .16s ease,color .16s ease,border-color .16s ease
   }
   #sharpiBottomNav button .sharpi-nav-icon{font-size:18px;line-height:1}
@@ -12272,7 +12272,7 @@ function closePaymentAwaitingAndScrollToPackages() {
   const root=document.getElementById('root');
   if(!nav||!root)return;
   function isUnlocked(){
-    try{return typeof currentUser!=='undefined'&&!!currentUser&&currentUser.verified===true;}
+    try{return typeof currentUser!=='undefined'&&!!currentUser&&!!currentUser.verified;}
     catch(e){return false;}
   }
   function accessiblePages(){
@@ -12290,7 +12290,7 @@ function closePaymentAwaitingAndScrollToPackages() {
       const selected=button.dataset.page===active;
       button.setAttribute('aria-current',selected?'page':'false');
       button.classList.toggle('is-active',selected);
-      if(selected)button.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'});
+      if(selected)nav.scrollTo({left:Math.max(0,button.offsetLeft-(nav.clientWidth-button.offsetWidth)/2),behavior:'smooth'});
     });
   }
   function navigateTo(pageId){
@@ -12347,6 +12347,8 @@ function closePaymentAwaitingAndScrollToPackages() {
   },{passive:true});
   root.addEventListener('touchcancel',()=>{swipeEligible=false;},{passive:true});
   refreshNav();
+  const pageStateObserver=new MutationObserver(refreshNav);
+  root.querySelectorAll('.page').forEach(page=>pageStateObserver.observe(page,{attributes:true,attributeFilter:['class']}));
   // Session restoration can finish after this navigation layer is installed.
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshNav();});
 })();
