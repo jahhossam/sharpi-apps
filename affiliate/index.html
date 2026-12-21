@@ -4069,7 +4069,9 @@
         let affiliateAnnouncements=[];
         async function loadAffiliateAnnouncements(){
             loadAffiliatePrivateGroupLink();
-            if(new URLSearchParams(window.location.search).get('open')==='notifications')setTimeout(()=>{const panel=document.getElementById('affiliateNotificationsPanel');if(panel&&panel.style.display==='none')toggleAffiliateNotifications();},700);
+            const requestedAffiliateOpen=new URLSearchParams(window.location.search).get('open');
+            if(requestedAffiliateOpen==='notifications')setTimeout(()=>{const panel=document.getElementById('affiliateNotificationsPanel');if(panel&&panel.style.display==='none')toggleAffiliateNotifications();},700);
+            if(requestedAffiliateOpen==='marketing')setTimeout(()=>document.getElementById('marketingContactCard')?.scrollIntoView({behavior:'smooth',block:'center'}),900);
             const token=localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN)||'';
             const panel=document.getElementById('affiliateAnnouncementsPanel'),list=document.getElementById('affiliateAnnouncementsList');
             if(!token||!supabaseClient)return;
