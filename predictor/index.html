@@ -5997,6 +5997,52 @@ setTimeout(hidePackagesForVerified, 300);
       localStorage.setItem('sharpiAppData', JSON.stringify(appData));
     }
 
+    // Stable Predictor identity: derived from the registered WhatsApp number,
+    // so the same account receives the same ID on every device.
+    function makePredictorStableUserId(whatsapp) {
+      const digits = String(whatsapp || '').replace(/[^0-9]/g, '').slice(-9);
+      if (digits.length !== 9) throw new Error('A valid registered WhatsApp number is required for your account ID.');
+      let hash = 0xcbf29ce484222325n;
+      const prime = 0x100000001b3n;
+      const mask = 0xffffffffffffffffn;
+      for (const ch of digits) {
+        hash ^= BigInt(ch.charCodeAt(0));
+        hash = (hash * prime) & mask;
+      }
+      return 'SP-' + hash.toString(36).toUpperCase().padStart(13, '0');
+    }
+
+    async function upgradeLegacyPredictorUserId(user) {
+      if (!user || !user.whatsapp) return user;
+      const stableId = makePredictorStableUserId(user.whatsapp);
+      const oldId = String(user.id || '');
+      if (oldId === stableId) return user;
+
+      // Move this phone number's legacy rows only. Other customers who shared
+      // the old browser counter are never touched.
+      if (supabaseClient && oldId) {
+        const updates = [
+          ['payment_requests', 'user_whatsapp'],
+          ['sales', 'user_whatsapp'],
+          ['users', 'whatsapp']
+        ];
+        for (const [table, phoneColumn] of updates) {
+          const { error } = await supabaseClient
+            .from(table)
+            .update({ user_id: stableId })
+            .eq('user_id', oldId)
+            .eq(phoneColumn, user.whatsapp);
+          if (error) {
+            console.warn('Could not migrate legacy Predictor ID in ' + table + ':', error);
+            throw error;
+          }
+        }
+      }
+      user.id = stableId;
+      saveData();
+      return user;
+    }
+
     // ============================================================
     // TOAST
     // ============================================================
@@ -6189,7 +6235,7 @@ function normalizeWhatsAppForRedirect(value) {
     return null;
 }
 
-    function createAccount() {
+    async function createAccount() {
       const name = document.getElementById('regName').value.trim();
       const email = document.getElementById('regEmail').value.trim();
       const whatsappInput = document.getElementById('regWhatsApp');
@@ -6214,14 +6260,20 @@ function normalizeWhatsAppForRedirect(value) {
       if (existing) {
         document.getElementById('regStatus').textContent = '⚠️ Account exists. Logging in...';
         document.getElementById('regStatus').style.color = '#ffd700';
+        try {
+          await upgradeLegacyPredictorUserId(existing);
+        } catch (migrationError) {
+          console.error('Predictor account ID migration failed:', migrationError);
+          document.getElementById('regStatus').textContent = 'Account found, but its ID could not be updated. Please try again.';
+          document.getElementById('regStatus').style.color = '#ff7777';
+          return;
+        }
         currentUser = existing;
         showUserDashboard();
         return;
       }
 
-      const idNum = appData.userIdCounter++;
-      const idStr = String(idNum).padStart(6, '0');
-      const userId = idStr.slice(0, 3) + ' ' + idStr.slice(3);
+      const userId = makePredictorStableUserId(whatsapp);
 
       const user = {
         id: userId,
