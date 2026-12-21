@@ -5594,7 +5594,6 @@ async function authorizeAndUnlockDispatchedToken(requestRow) {
             .from('payment_requests')
             .select('id, token, status, user_id, user_whatsapp, user_email')
             .eq('id', requestRow.id)
-            .eq('user_id', currentUser.id)
             .eq('user_whatsapp', currentUser.whatsapp)
             .eq('user_email', currentUser.email)
             .eq('token', requestRow.token)
@@ -5622,7 +5621,6 @@ async function checkForMissedToken() {
         const { data, error } = await supabaseClient
             .from('payment_requests')
             .select('id, token, status, user_id, user_whatsapp, user_email, updated_at, created_at')
-            .eq('user_id', currentUser.id)
             .eq('user_whatsapp', currentUser.whatsapp)
             .eq('user_email', currentUser.email)
             .not('token', 'is', null)
@@ -5821,10 +5819,6 @@ function listenForAdminDispatch(userId) {
                     return;
                 }
                 
-                if (newData.user_id !== currentUser?.id) {
-                    console.log('⏭️ Payment event belongs to another Predictor account.');
-                    return;
-                }
                 if (newData && newData.token && ['key_generated', 'forwarded'].includes(newData.status)) {
                     console.log('✅ Automatic payment access event received. Rechecking the payment row...');
                     authorizeAndUnlockDispatchedToken(newData);
