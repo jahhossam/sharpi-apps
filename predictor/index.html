@@ -11674,9 +11674,22 @@ async function syncPredictorAccountAccess(){
       return true;
     }
     if(data?.payment_status==='below_minimum'){
-      const amount=Number(data.payment_amount||0).toLocaleString();
+      const paid=Number(data.payment_amount||0);
+      const minimum=Number(data.minimum_amount||0);
+      const remaining=Number(data.remaining_amount ?? Math.max(minimum-paid,0));
+      const paidText=paid.toLocaleString();
+      const remainingText=remaining.toLocaleString();
       const status=document.getElementById('paymentStatus');
-      if(status){status.style.display='block';status.style.color='#f4b860';status.textContent='Payment of '+amount+' UGX was detected, but it is below the current automatic-unlock requirement. Please contact SHARPI support for review.';}
+      if(status){
+        status.style.display='block';
+        status.style.color='#f4b860';
+        status.textContent='You have paid '+paidText+' UGX. You have '+remainingText+' UGX remaining to reach the current minimum unlock amount of '+minimum.toLocaleString()+' UGX.';
+      }
+      const toastKey=String(currentUser.id)+':'+paid+':'+minimum+':'+remaining;
+      if(window._sharpiPartialPaymentToastState!==toastKey){
+        window._sharpiPartialPaymentToastState=toastKey;
+        showToast('You have paid '+paidText+' UGX. You are left with '+remainingText+' UGX to unlock.','warning');
+      }
     }
   }catch(error){console.warn('Predictor access sync retry:',error.message);}
   return false;
