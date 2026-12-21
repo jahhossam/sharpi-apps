@@ -8458,61 +8458,8 @@ console.log('✅ Aviator overlay patch installed!');
 // ============================================================
 
 function showWhatsAppNotif() {
-    // Don't show if user is verified
-    if (currentUser && currentUser.verified) return;
-    
-    var notif = document.getElementById('whatsappNotification');
-    if (!notif) return;
-    
-    // Get user name
-    var userNameEl = document.getElementById('toastUserName');
-    if (userNameEl && currentUser && currentUser.name) {
-        userNameEl.textContent = currentUser.name;
-    } else if (userNameEl) {
-        userNameEl.textContent = 'Shark';
-    }
-    
-    // Calculate date 72 hours from now (East African Time - UTC+3)
-    var now = new Date();
-    var eastAfricaTime = new Date(now.getTime() + (3 * 60 * 60 * 1000)); // UTC+3
-    var futureDate = new Date(eastAfricaTime.getTime() + (72 * 60 * 60 * 1000));
-    
-    // Format: DD/MM/HR (e.g., 25/12/15:30)
-    var day = String(futureDate.getDate()).padStart(2, '0');
-    var month = String(futureDate.getMonth() + 1).padStart(2, '0');
-    var hours = String(futureDate.getHours()).padStart(2, '0');
-    var minutes = String(futureDate.getMinutes()).padStart(2, '0');
-    var formattedDate = day + '/' + month + '/' + hours + ':' + minutes;
-    
-    var dateEl = document.getElementById('toastDateDisplay');
-    if (dateEl) {
-        dateEl.textContent = formattedDate;
-    }
-    
-    // Set time display
-    var timeEl = document.getElementById('toastTimeDisplay');
-    if (timeEl) {
-        var nowEAT = new Date(new Date().getTime() + (3 * 60 * 60 * 1000));
-        var hoursNow = String(nowEAT.getHours()).padStart(2, '0');
-        var minsNow = String(nowEAT.getMinutes()).padStart(2, '0');
-        timeEl.textContent = hoursNow + ':' + minsNow + ' • Today';
-    }
-    
-    // Set status display
-    var statusEl = document.getElementById('toastStatusDisplay');
-    if (statusEl) {
-        // Randomly show Seen, Delivered, or Read
-        var statuses = ['Seen', 'Delivered', 'Read', '✓✓'];
-        statusEl.textContent = statuses[Math.floor(Math.random() * statuses.length)];
-    }
-    
-    notif.style.display = 'flex';
-    
-    // Auto-dismiss after 8 seconds
-    clearTimeout(notif._autoTimer);
-    notif._autoTimer = setTimeout(function() {
-        dismissWhatsAppNotif();
-    }, 8000);
+    // The old 70% price-increase marketing popup is intentionally disabled.
+    dismissWhatsAppNotif();
 }
 
 function dismissWhatsAppNotif() {
