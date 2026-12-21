@@ -456,6 +456,8 @@
         .admin-sidebar .tabs .tab.active{background:linear-gradient(110deg,rgba(251,191,36,.18),rgba(251,191,36,.06));border:1px solid rgba(251,191,36,.24);color:#fff;box-shadow:inset 3px 0 #fbbf24}
         .admin-sidebar .tabs .tab-badge{flex-shrink:0;margin-left:auto}
         .admin-main{min-width:0;min-height:calc(100vh - 150px);background:rgba(8,12,20,.58);border:1px solid rgba(255,255,255,.07);border-radius:20px;padding:18px;box-shadow:var(--shadow-card)}
+        body.admin-section-open #whatsappRoutingPanel,body.admin-section-open #adminOverviewPanel{display:none}
+        body{scroll-behavior:smooth}
         .admin-main>.tab-content{min-height:calc(100vh - 205px);animation:adminSectionIn .24s ease both}
         @keyframes adminSectionIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
         .admin-home-hero{padding:22px;border-radius:18px;background:radial-gradient(circle at 90% 10%,rgba(251,191,36,.16),transparent 34%),linear-gradient(135deg,#111827,#080b12);border:1px solid rgba(255,255,255,.1);margin-bottom:16px}
@@ -1446,7 +1448,7 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
         <!-- ============================================================
         STATS OVERVIEW
         ============================================================ -->
-        <div class="panel">
+        <div class="panel" id="adminOverviewPanel">
             <div class="panel-header">
                 <div class="title">
                     📊 Real-time Overview
@@ -1491,10 +1493,10 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
                 <button class="tab" data-tab="tree">🌳 Tree <span class="tab-badge" id="treeTabBadge">0</span></button>
                 <button class="tab" data-tab="users">📱 Users <span class="tab-badge" id="userTabBadge">0</span></button>
                 <button class="tab" data-tab="blockedusers">⛔ Blocked Users</button>
-                <button class="tab" data-tab="predictoraccounts" onclick="loadPredictorAccounts()">🧾 Predictor Accounts</button>
+                <button class="tab" data-tab="predictoraccounts">🧾 Predictor Accounts</button>
                 <button class="tab" data-tab="sales">💰 Sales <span class="tab-badge" id="salesTabBadge">0</span></button>
-                <button class="tab" data-tab="withdrawals" onclick="loadWithdrawalQueue()">💸 Withdrawals <span class="tab-badge" id="withdrawalQueueBadge">0</span></button>
-                <button class="tab" data-tab="notifications" onclick="loadAdminMarketingNotifications()">🔔 Notifications <span class="tab-badge" id="adminMarketingNotificationBadge">0</span></button>
+                <button class="tab" data-tab="withdrawals">💸 Withdrawals <span class="tab-badge" id="withdrawalQueueBadge">0</span></button>
+                <button class="tab" data-tab="notifications">🔔 Notifications <span class="tab-badge" id="adminMarketingNotificationBadge">0</span></button>
                 <button class="tab" data-tab="tokens">🔑 Tokens <span class="tab-badge" id="tokenTabBadge">0</span></button>
                 <button class="tab" data-tab="lookup">🔍 Lookup</button>
                 <button class="tab" data-tab="payment">💳 Payment Keys</button>
@@ -6666,6 +6668,7 @@ function normalizeWhatsAppDestination(value) {
                 document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
                 document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
                 this.classList.add('active');
+                document.body.classList.toggle('admin-section-open', this.dataset.tab !== 'home');
                 const target = document.getElementById('tab-' + this.dataset.tab);
                 if (target) target.classList.add('active');
                 if (this.dataset.tab === 'home') return;
@@ -6855,10 +6858,5 @@ function normalizeWhatsAppDestination(value) {
         <div class="admin-top-metric"><div class="metric-value" id="adminGlobalClicks">0</div><div class="metric-label">Link clicks</div></div>
         <div class="admin-top-metric"><div class="metric-value" id="adminSmsReceivedAmount">—</div><div class="metric-label">SMS received · UGX</div></div>
     </div>
-    <nav id="adminFloatingShortcuts" aria-label="Admin quick navigation">
-        <button type="button" title="Quick Actions" aria-label="Quick Actions" onclick="document.querySelector('.tab[data-tab=quickactions]')?.click()">⚡</button>
-        <button type="button" title="Notifications" aria-label="Notifications" onclick="document.querySelector('.tab[data-tab=notifications]')?.click()">🔔</button>
-        <button type="button" title="Withdrawals" aria-label="Withdrawals" onclick="document.querySelector('.tab[data-tab=withdrawals]')?.click();loadWithdrawalQueue()">💸</button>
-    </nav>
-</body>
+remove floating shortcuts</body>
 </html>
