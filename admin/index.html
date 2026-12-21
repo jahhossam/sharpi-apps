@@ -4489,11 +4489,20 @@ function normalizeWhatsAppDestination(value) {
             if (!code) { showToast('Select an affiliate first.', 'error'); return; }
             if (!Number.isSafeInteger(amount) || amount <= 0) { showToast('Enter a positive whole UGX amount.', 'error'); return; }
             if (button?.dataset.busy === 'true') return;
+            const requestPayload = JSON.stringify([code, amount, description]);
+            if (button && button.dataset.requestPayload !== requestPayload) {
+                if (!globalThis.crypto?.randomUUID) { showToast('Secure award generation is unavailable in this browser.', 'error'); return; }
+                button.dataset.requestId = globalThis.crypto.randomUUID();
+                button.dataset.requestPayload = requestPayload;
+            }
+            const awardRequestId = button?.dataset.requestId;
+            if (!awardRequestId) { showToast('Could not prepare a secure award request. Try again.', 'error'); return; }
             if (button) { button.dataset.busy = 'true'; button.disabled = true; button.textContent = 'Generating…'; }
             if (resultEl) resultEl.textContent = '';
             try {
                 const { data, error } = await supabaseClient.rpc('admin_issue_affiliate_manual_award', {
-                    p_affiliate_code: code, p_amount: amount, p_description: description || null
+                    p_affiliate_code: code, p_amount: amount, p_description: description || null,
+                    p_award_id: awardRequestId
                 });
                 if (error) throw error;
                 if (!data?.success || !data.payment_key) throw new Error('The database did not confirm the award.');
@@ -4504,9 +4513,12 @@ function normalizeWhatsAppDestination(value) {
                     marketingEscapeHtml(data.payment_key) + '\')">Copy key</button>';
                 amountInput.value = '';
                 descriptionInput.value = '';
-                showToast('Manual earning credited. Unique payment key generated.', 'success');
-                await recordActivity('manual_affiliate_award',
-                    'Manual award ' + data.amount + ' UGX to ' + data.affiliate_code + ' | Key: ' + data.payment_key);
+                if (button) { button.dataset.requestId = ''; button.dataset.requestPayload = ''; }
+                showToast(data.duplicate_retry ? 'The existing award was confirmed; no duplicate was created.' : 'Manual earning credited. Unique payment key generated.', 'success');
+                try {
+                    await recordActivity('manual_affiliate_award',
+                        'Manual award ' + data.amount + ' UGX to ' + data.affiliate_code + ' | Key: ' + data.payment_key);
+                } catch (activityError) { console.warn('Award activity log was not recorded:', activityError); }
             } catch (error) {
                 console.error('Manual affiliate award failed:', error);
                 showToast(error.message || 'Could not issue manual affiliate earning.', 'error');
