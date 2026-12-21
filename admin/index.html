@@ -1620,9 +1620,9 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
                 <p style="font-size:12px;color:var(--text-secondary);margin-bottom:14px">Configure the real group invite links used by Predictor customers and certified affiliates. These links are separate from the Admin support WhatsApp standby numbers.</p>
                 <div class="panel" style="max-width:760px">
                     <label style="display:block;font-size:12px;font-weight:700;margin-bottom:6px">Predictor customer WhatsApp group invite</label>
-                    <input id="customerWhatsAppGroupUrl" type="url" placeholder="https://chat.whatsapp.com/..." style="width:100%;box-sizing:border-box;margin-bottom:16px">
+                    <input id="customerWhatsAppGroupUrl" type="text" placeholder="Paste the exact customer group link" autocomplete="off" style="width:100%;box-sizing:border-box;margin-bottom:16px">
                     <label style="display:block;font-size:12px;font-weight:700;margin-bottom:6px">Certified affiliate private WhatsApp group invite</label>
-                    <input id="affiliateWhatsAppGroupUrl" type="url" placeholder="https://chat.whatsapp.com/..." style="width:100%;box-sizing:border-box;margin-bottom:14px">
+                    <input id="affiliateWhatsAppGroupUrl" type="text" placeholder="Paste the exact affiliate group link" autocomplete="off" style="width:100%;box-sizing:border-box;margin-bottom:14px">
                     <div style="font-size:11px;color:var(--text-secondary);margin-bottom:14px">The affiliate invite is only returned to an active certified affiliate account. Predictor customers cannot retrieve it.</div>
                     <button class="btn btn-gold" type="button" onclick="saveWhatsAppGroupSettings()">Save group links</button>
                     <div id="whatsappGroupSettingsStatus" style="font-size:12px;margin-top:10px;color:var(--text-secondary)"></div>
@@ -2015,12 +2015,9 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
             }catch(error){if(status)status.textContent='Could not load group settings: '+(error.message||'Unknown error');}
         }
         async function saveWhatsAppGroupSettings(){
-            const customer=document.getElementById('customerWhatsAppGroupUrl').value.trim();
-            const affiliate=document.getElementById('affiliateWhatsAppGroupUrl').value.trim();
+            const customer=document.getElementById('customerWhatsAppGroupUrl').value;
+            const affiliate=document.getElementById('affiliateWhatsAppGroupUrl').value;
             const status=document.getElementById('whatsappGroupSettingsStatus');
-            if((customer&&!/^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9]+$/.test(customer))||(affiliate&&!/^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9]+$/.test(affiliate))){
-                showToast('Enter valid WhatsApp invite links beginning with https://chat.whatsapp.com/','error');return;
-            }
             try{
                 const {error}=await supabaseClient.rpc('admin_save_whatsapp_group_settings',{p_customer_url:customer,p_affiliate_url:affiliate});
                 if(error)throw error;
