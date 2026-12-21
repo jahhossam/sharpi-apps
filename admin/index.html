@@ -2835,8 +2835,14 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
         const childAmount = Number(result.child_amount || 0);
         const parentAmount = Number(result.parent_amount || 0);
         const saleAmount = Number(saleData.amount || 0);
-        await recordActivity('forwarded',
-            `Sale ${saleIdStr} forwarded | Sale: ${saleAmount} UGX → Commission: ${commission} UGX | ${childAffiliate.name}: ${childAmount} UGX${parentAffiliate ? ` | ${parentAffiliate.name}: ${parentAmount} UGX` : ''}`);
+        try {
+            await recordActivity('forwarded',
+                `Sale ${saleIdStr} forwarded | Sale: ${saleAmount} UGX → Commission: ${commission} UGX | ${childAffiliate.name}: ${childAmount} UGX${parentAffiliate ? ` | ${parentAffiliate.name}: ${parentAmount} UGX` : ''}`);
+        } catch (activityError) {
+            // Commission forwarding is already committed atomically; activity logging must not
+            // make the UI report failure or encourage an unnecessary retry.
+            console.warn('Commission was forwarded; activity log failed:', activityError);
+        }
 
         buttonElement.innerHTML = '✅ Forwarded';
         buttonElement.className = 'btn btn-outline btn-xs';
