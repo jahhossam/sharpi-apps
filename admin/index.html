@@ -2754,469 +2754,129 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
         showToast('❌ Supabase not initialized', 'error');
         return;
     }
-
-    const saleIdStr = String(saleId);
-    console.log('Forwarding sale:', saleIdStr);
-
-    if (!userData) {
-        showToast('❌ Missing user data', 'error');
+    if (!userData || !buttonElement) {
+        showToast('❌ Missing sale or button data', 'error');
         return;
     }
 
-    const safeUserData = {
-        name: (userData.name || userData.user_name || 'User').replace(/'/g, "\'"),
-        whatsapp: (userData.whatsapp || userData.user_whatsapp || '0000000000').replace(/'/g, "\'"),
-        id: (userData.id || userData.user_id || userId || '000000').replace(/'/g, "\'"),
-        promo_code: (userData.promo_code || '').replace(/'/g, "\'"),
-        package: (userData.package || '').replace(/'/g, "\'")
-    };
-
+    const saleIdStr = String(saleId);
     const originalText = buttonElement.innerHTML;
-    buttonElement.innerHTML = '⏳ Forwarding...';
+    if (buttonElement.dataset.forwarding === 'true') return;
+    buttonElement.dataset.forwarding = 'true';
     buttonElement.disabled = true;
+    buttonElement.innerHTML = '⏳ Forwarding...';
 
     try {
-        // Get the sale record
         const { data: saleData, error: saleError } = await supabaseClient
             .from('payment_requests')
-            .select('promo_code, user_name, package, amount, paid_key, token, ref, status, user_id')
+            .select('id,promo_code,user_name,package,amount,status,paid_key')
             .eq('id', saleIdStr)
             .maybeSingle();
-
-        if (saleError) {
-            console.error('❌ Sale fetch error:', saleError);
-            throw new Error('Failed to fetch sale: ' + saleError.message);
+        if (saleError) throw saleError;
+        if (!saleData) throw new Error('Sale not found.');
+        if (saleData.status !== 'key_generated') {
+            throw new Error('This sale is already processed or is not ready for forwarding.');
         }
 
-        if (!saleData) {
-            throw new Error('Sale not found with ID: ' + saleIdStr);
+        const promoCode = saleData.promo_code || userData.promo_code || '';
+        if (!promoCode || promoCode === 'NONE' || promoCode === 'null') {
+            throw new Error('This sale has no valid affiliate attribution. No commission was forwarded.');
         }
 
-        console.log('📦 Sale data:', saleData);
-
-        // Check if already forwarded
-        if (saleData.status === 'forwarded' || saleData.status === 'paid') {
-            showToast('⚠️ This sale is already ' + saleData.status, 'error');
-            buttonElement.innerHTML = '✅ Already ' + saleData.status;
-            buttonElement.className = 'btn btn-outline btn-xs';
-            buttonElement.disabled = true;
+        const commissionInput = await askCommissionAmount();
+        if (commissionInput === null) {
+            buttonElement.innerHTML = originalText;
+            buttonElement.disabled = false;
+            buttonElement.dataset.forwarding = 'false';
             return;
         }
-
-        const promoCode = saleData.promo_code || safeUserData.promo_code;
-        console.log('🔍 Promo code from sale:', promoCode);
-
-        // Admin enters the commission base for this individual forward.
-        const saleAmount = Number(saleData.amount || 0);
-        const commissionInput = await askCommissionAmount();
-        if (commissionInput === null) { buttonElement.innerHTML = originalText; buttonElement.disabled = false; return; }
-        const COMMISSION = commissionInput;
-        console.log(`💰 Admin-set commission base: ${COMMISSION} UGX`);
-
-        // Find the affiliate who owns this promo code
-        let primaryAffiliate = null;
-        if (promoCode && promoCode !== 'NONE' && promoCode !== 'null' && promoCode !== '') {
-            const { data: affData, error: affError } = await supabaseClient
-                .from('affiliates')
-                .select('*')
-                .eq('code', promoCode)
-                .maybeSingle();
-
-            if (!affError && affData) {
-                primaryAffiliate = affData;
-                console.log('✅ Primary affiliate found:', primaryAffiliate.name, 'Code:', primaryAffiliate.code);
-            } else {
-                console.warn('⚠️ Primary affiliate not found for code:', promoCode);
-            }
+        const commission = Number(commissionInput);
+        if (!Number.isSafeInteger(commission) || commission < 0) {
+            throw new Error('Invalid commission amount.');
         }
 
-        // Check if this affiliate has a parent
+        const { data: childAffiliate, error: childError } = await supabaseClient
+            .from('affiliates').select('code,name')
+            .eq('code', promoCode).maybeSingle();
+        if (childError) throw childError;
+        if (!childAffiliate) throw new Error('The affiliate attached to this sale was not found.');
+
         let parentAffiliate = null;
-        let isReferral = false;
-
-        if (primaryAffiliate) {
-            const { data: referralData, error: refError } = await supabaseClient
-                .from('affiliate_referrals')
-                .select('parent_code')
-                .eq('child_code', primaryAffiliate.code)
-                .eq('status', 'active')
-                .maybeSingle();
-
-            if (!refError && referralData && referralData.parent_code) {
-                console.log('🔗 Referral found! Parent code:', referralData.parent_code);
-
-                const { data: parentData, error: parentError } = await supabaseClient
-                    .from('affiliates')
-                    .select('*')
-                    .eq('code', referralData.parent_code)
-                    .maybeSingle();
-
-                if (!parentError && parentData) {
-                    parentAffiliate = parentData;
-                    isReferral = true;
-                    console.log('✅ Parent affiliate found:', parentAffiliate.name, 'Code:', parentAffiliate.code);
-                } else {
-                    console.warn('⚠️ Parent affiliate not found for code:', referralData.parent_code);
-                }
-            } else {
-                console.log('ℹ️ No referral found for this affiliate');
-            }
+        const { data: referral, error: referralError } = await supabaseClient
+            .from('affiliate_referrals').select('parent_code')
+            .eq('child_code', childAffiliate.code).eq('status', 'active').maybeSingle();
+        if (referralError) throw referralError;
+        if (referral?.parent_code) {
+            const { data, error } = await supabaseClient
+                .from('affiliates').select('code,name')
+                .eq('code', referral.parent_code).maybeSingle();
+            if (error) throw error;
+            if (data) parentAffiliate = data;
         }
 
-        // ============================================================
-        // ✅ NEW: Split the COMMISSION (not fixed 20,000)
-        // ============================================================
-        let childAmount = 0;
-        let parentAmount = 0;
+        const childKey = generatePaymentKey(childAffiliate.code, saleData.user_name || userData.name || 'User', saleIdStr);
+        const parentKey = parentAffiliate
+            ? generatePaymentKey(parentAffiliate.code, saleData.user_name || userData.name || 'User', saleIdStr + '-parent')
+            : null;
 
-        if (isReferral && parentAffiliate) {
-            parentAmount = Math.round(COMMISSION * 0.1); // 10% to parent, rounded to whole UGX
-            childAmount = COMMISSION - parentAmount; // remainder to child so both shares always equal the entered base
-            console.log(`💰 Split: Child ${childAmount} UGX (90% of ${COMMISSION}), Parent ${parentAmount} UGX (10% of ${COMMISSION})`);
-        } else {
-            childAmount = COMMISSION; // 100% to primary affiliate
-            console.log(`💰 No split: 100% to primary affiliate (${childAmount} UGX)`);
-        }
+        // The database function locks the sale row and commits every commission record
+        // together. Concurrent/retried calls cannot forward this sale a second time.
+        const { data: result, error: forwardError } = await supabaseClient.rpc('admin_forward_affiliate_sale', {
+            p_sale_id: Number(saleIdStr),
+            p_commission: commission,
+            p_child_key: childKey,
+            p_child_affiliate_code: childAffiliate.code,
+            p_parent_affiliate_code: parentAffiliate?.code || null,
+            p_parent_key: parentKey
+        });
+        if (forwardError) throw forwardError;
+        if (!result?.success) throw new Error('The database did not confirm the forwarding operation.');
 
-        // Generate child payment key
-        const childKey = generatePaymentKey(
-            primaryAffiliate?.code || 'NONE',
-            safeUserData.name || 'User',
-            saleIdStr
-        );
+        const childAmount = Number(result.child_amount || 0);
+        const parentAmount = Number(result.parent_amount || 0);
+        const saleAmount = Number(saleData.amount || 0);
+        await recordActivity('forwarded',
+            `Sale ${saleIdStr} forwarded | Sale: ${saleAmount} UGX → Commission: ${commission} UGX | ${childAffiliate.name}: ${childAmount} UGX${parentAffiliate ? ` | ${parentAffiliate.name}: ${parentAmount} UGX` : ''}`);
 
-        // Generate parent payment key (if referral)
-        let parentKey = null;
-        if (isReferral && parentAffiliate) {
-            parentKey = generatePaymentKey(
-                parentAffiliate.code,
-                safeUserData.name || 'User',
-                saleIdStr + '-parent'
-            );
-        }
-
-        console.log('Referral keys generated for sale:', saleId);
-
-        // STEP 1: Update the original sale (child's record)
-        const { error: updateError } = await supabaseClient
-            .from('payment_requests')
-            .update({
-                status: 'forwarded',
-                updated_at: new Date().toISOString(),
-                paid_key: childKey,
-                parent_affiliate: parentAffiliate?.code || null,
-                parent_key: parentKey || null,
-                is_referral: isReferral,
-                child_amount: childAmount,
-                parent_amount: parentAmount,
-                commission: COMMISSION,
-                seller_amount: COMMISSION
-            })
-            .eq('id', saleIdStr);
-
-        if (updateError) {
-            console.error('❌ Update error:', updateError);
-            throw new Error('Failed to update sale: ' + updateError.message);
-        }
-
-        // STEP 2: Insert child's payment key into generated_keys
-        const { error: childKeyError } = await supabaseClient
-            .from('generated_keys')
-            .insert([{
-                key: childKey,
-                affiliate_code: primaryAffiliate?.code || promoCode || 'NONE',
-                sale_id: saleIdStr,
-                user_name: safeUserData.name || 'User',
-                package: saleData.package || 'Package',
-                amount: childAmount,
-                status: 'valid',
-                generated_at: new Date().toISOString(),
-                forwarded: true,
-                forwarded_at: new Date().toISOString(),
-                is_referral: false,
-                parent_key: parentKey || null
-            }]);
-
-        if (childKeyError) {
-            console.error('❌ Child key insert error:', childKeyError);
-            throw new Error('Failed to insert child key: ' + childKeyError.message);
-        }
-
-        // STEP 3: If referral, handle parent side
-        let parentSaleSuccess = false;
-
-        if (isReferral && parentAffiliate && parentKey) {
-            console.log('🔄 Processing parent side for referral...');
-
-            // Insert parent's payment key into generated_keys
-            const { data: existingKey, error: keyCheckError } = await supabaseClient
-                .from('generated_keys')
-                .select('id')
-                .eq('key', parentKey)
-                .maybeSingle();
-
-            if (keyCheckError) {
-                console.warn('⚠️ Check for existing parent key failed:', keyCheckError);
-            }
-
-            if (!existingKey) {
-                const { error: parentKeyError } = await supabaseClient
-                    .from('generated_keys')
-                    .insert([{
-                        key: parentKey,
-                        affiliate_code: parentAffiliate.code,
-                        sale_id: saleIdStr + '-parent',
-                        user_name: safeUserData.name || 'User',
-                        package: saleData.package || 'Package',
-                        amount: parentAmount,
-                        status: 'valid',
-                        generated_at: new Date().toISOString(),
-                        forwarded: true,
-                        forwarded_at: new Date().toISOString(),
-                        is_referral: true,
-                        parent_key: childKey,
-                        child_affiliate_code: primaryAffiliate?.code || 'NONE'
-                    }]);
-
-                if (parentKeyError) {
-                    console.error('❌ Parent key insert error:', parentKeyError);
-                } else {
-                    console.log('Parent key inserted into generated_keys.');
-                }
-            }
-
-            // Insert referral earning WITH paid_key
-            const { data: existingEarning, error: earnCheckError } = await supabaseClient
-                .from('referral_earnings')
-                .select('id')
-                .eq('sale_id', saleIdStr)
-                .eq('parent_code', parentAffiliate.code)
-                .maybeSingle();
-
-            if (earnCheckError) {
-                console.warn('⚠️ Check for existing earning failed:', earnCheckError);
-            }
-
-            if (!existingEarning) {
-                const earningPayload = {
-                    parent_code: parentAffiliate.code,
-                    child_code: primaryAffiliate?.code || 'NONE',
-                    sale_id: saleIdStr,
-                    amount: parentAmount,
-                    status: 'forwarded',
-                    created_at: new Date().toISOString(),
-                    child_name: safeUserData.name || 'User',
-                    description: `Referral commission (10%) from ${primaryAffiliate?.name || 'affiliate'} - Sale: ${saleAmount} UGX → Commission: ${COMMISSION} UGX`,
-                    paid_key: parentKey
-                };
-
-                console.log('📝 Inserting referral earning:', earningPayload);
-
-                const { error: earningError } = await supabaseClient
-                    .from('referral_earnings')
-                    .insert([earningPayload]);
-
-                if (earningError) {
-                    console.error('❌ Referral earning insert error:', earningError);
-                } else {
-                    console.log('Referral earning inserted.');
-                    parentSaleSuccess = true;
-                }
-            } else {
-                console.log('ℹ️ Referral earning already exists, skipping insert');
-                parentSaleSuccess = true;
-            }
-
-            // Update parent affiliate's referral_earnings and balance
-            if (parentSaleSuccess) {
-                try {
-                    const { data: parentAffData, error: parentAffError } = await supabaseClient
-                        .from('affiliates')
-                        .select('referral_earnings, referral_count, balance')
-                        .eq('code', parentAffiliate.code)
-                        .maybeSingle();
-
-                    if (parentAffError) {
-                        console.error('❌ Failed to fetch parent affiliate:', parentAffError);
-                    } else if (parentAffData) {
-                        const currentReferralEarnings = parentAffData.referral_earnings || 0;
-                        const currentReferralCount = parentAffData.referral_count || 0;
-                        const currentBalance = parentAffData.balance || 0;
-
-                        console.log(`📊 Parent affiliate ${parentAffiliate.code}: Current earnings ${currentReferralEarnings}, count ${currentReferralCount}`);
-                        console.log(`➕ Adding ${parentAmount} UGX to parent affiliate`);
-
-                        const { error: updateAffError } = await supabaseClient
-                            .from('affiliates')
-                            .update({
-                                referral_earnings: currentReferralEarnings + parentAmount,
-                                referral_count: currentReferralCount + 1,
-                                balance: currentBalance + parentAmount
-                            })
-                            .eq('code', parentAffiliate.code);
-
-                        if (updateAffError) {
-                            console.error('❌ Parent affiliate update error:', updateAffError);
-                        } else {
-                            console.log(`✅ Parent affiliate ${parentAffiliate.code} updated with +${parentAmount} UGX`);
-                        }
-                    }
-                } catch (e) {
-                    console.error('❌ Parent update error:', e);
-                }
-            }
-        }
-
-        // Record activity
-        let activityDesc = '';
-        if (isReferral && parentAffiliate && parentSaleSuccess) {
-            activityDesc =
-                `Sale ${saleIdStr} forwarded | Sale: ${saleAmount} UGX → Admin-set commission base: ${COMMISSION} UGX | Child: ${primaryAffiliate?.name || 'Unknown'} (${childAmount} UGX, 90%) | Parent: ${parentAffiliate.name} (${parentAmount} UGX, 10%) | Parent Key: ${parentKey}`;
-        } else if (isReferral && parentAffiliate && !parentSaleSuccess) {
-            activityDesc =
-                `Sale ${saleIdStr} forwarded | Sale: ${saleAmount} UGX → Admin-set commission base: ${COMMISSION} UGX | Child: ${primaryAffiliate?.name || 'Unknown'} (${childAmount} UGX, 90%) | Parent earning failed for ${parentAffiliate.name}`;
-        } else {
-            activityDesc =
-                `Sale ${saleIdStr} forwarded | Sale: ${saleAmount} UGX → Admin-set commission base: ${COMMISSION} UGX | Affiliate: ${primaryAffiliate?.name || 'Unknown'} (${childAmount} UGX, 100%)`;
-        }
-
-        await recordActivity('forwarded', activityDesc);
-
-        // Show success message
-        let successMsg = `✅ Forwarded! `;
-        if (isReferral && parentAffiliate && parentSaleSuccess) {
-            successMsg +=
-                `${primaryAffiliate?.name || 'User'} gets ${childAmount.toLocaleString()} UGX (90% of ${COMMISSION.toLocaleString()} UGX), ${parentAffiliate.name} gets ${parentAmount.toLocaleString()} UGX (10% of ${COMMISSION.toLocaleString()} UGX)`;
-            if (parentKey) {
-                successMsg += ` | Parent Key: ${parentKey}`;
-            }
-        } else if (isReferral && parentAffiliate && !parentSaleSuccess) {
-            successMsg +=
-                `${primaryAffiliate?.name || 'User'} gets ${childAmount.toLocaleString()} UGX (90% of ${COMMISSION.toLocaleString()} UGX) BUT Parent earning failed! Check logs.`;
-            showToast(`⚠️ Parent earning failed for ${parentAffiliate.name}. Check console.`, 'error');
-        } else {
-            successMsg += `${primaryAffiliate?.name || 'User'} gets ${childAmount.toLocaleString()} UGX (100% of ${COMMISSION.toLocaleString()} UGX)`;
-        }
-        successMsg += ` | Sale: ${saleAmount.toLocaleString()} UGX → Admin-set commission base: ${COMMISSION.toLocaleString()} UGX`;
-        showToast(successMsg, 'success');
-
-        buttonElement.innerHTML = '✅ Forwarded ✓';
+        buttonElement.innerHTML = '✅ Forwarded';
         buttonElement.className = 'btn btn-outline btn-xs';
         buttonElement.disabled = true;
+        buttonElement.dataset.forwarding = 'complete';
 
-        // Update Quick Actions card
+        showToast(parentAffiliate
+            ? `✅ Forwarded once: ${childAffiliate.name} ${childAmount.toLocaleString()} UGX; ${parentAffiliate.name} ${parentAmount.toLocaleString()} UGX.`
+            : `✅ Forwarded once: ${childAffiliate.name} ${childAmount.toLocaleString()} UGX.`, 'success');
+
         const card = buttonElement.closest('.quick-action-card');
-        if (card) {
-            card.style.transition = 'all 0.3s ease';
-            card.style.opacity = '0';
-            card.style.transform = 'translateX(20px)';
-            setTimeout(() => {
-                card.remove();
-                const remaining = document.querySelectorAll('.quick-action-card').length;
-                document.getElementById('quickActionsTabBadge').textContent = remaining;
-            }, 300);
-        }
-
-        // Update sales table row if it exists
-        const row = buttonElement.closest('tr');
-        if (row) {
-            const statusCell = row.querySelector('.status-badge');
-            if (statusCell) {
-                if (isReferral && parentAffiliate && parentSaleSuccess) {
-                    statusCell.textContent = '📤 Split (90/10)';
-                } else if (isReferral && parentAffiliate && !parentSaleSuccess) {
-                    statusCell.textContent = '⚠️ Split Failed';
-                    statusCell.className = 'status-badge rejected';
-                } else {
-                    statusCell.textContent = '📤 Forwarded';
-                }
-                statusCell.className = 'status-badge forwarded';
-            }
-
-            const splitCell = row.querySelector('td:nth-child(9)');
-            if (splitCell) {
-                if (isReferral && parentAffiliate) {
-                    splitCell.innerHTML =
-                        `Child: ${childAmount.toLocaleString()} UGX (90% of ${COMMISSION.toLocaleString()}) | Parent: ${parentAmount.toLocaleString()} UGX (10% of ${COMMISSION.toLocaleString()})${parentSaleSuccess ? ' ✅' : ' ⚠️ Failed'}`;
-                } else {
-                    splitCell.textContent = `100% (${childAmount.toLocaleString()} UGX)`;
-                }
-            }
-
-            const keyCell = row.querySelector('.paid-key-display');
-            if (keyCell) {
-                if (isReferral && parentAffiliate && parentKey && parentSaleSuccess) {
-                    keyCell.innerHTML = `
-                                <div style="font-family:monospace;color:var(--text-gold);font-size:11px;">
-                                    Child: ${childKey}
-                                    <button class="btn btn-outline btn-xs" onclick="copyText('${childKey}')" style="padding:1px 6px;">📋</button>
-                                    <br>Parent: ${parentKey}
-                                    <button class="btn btn-outline btn-xs" onclick="copyText('${parentKey}')" style="padding:1px 6px;">📋</button>
-                                    ${parentSaleSuccess ? '✅' : '⚠️'}
-                                </div>
-                            `;
-                } else {
-                    keyCell.innerHTML = `
-                                <span style="font-family:monospace;color:var(--text-gold);font-size:11px;">${childKey}</span>
-                                <button class="btn btn-outline btn-xs" onclick="copyText('${childKey}')" style="padding:1px 6px;">📋</button>
-                            `;
-                }
-            }
-
-            const actionCell = row.querySelector('td:last-child');
-            if (actionCell) {
-                let html = '';
-                if (isReferral && parentAffiliate && parentSaleSuccess) {
-                    html = `<span style="color:var(--text-purple);font-size:10px;">✅ Split (90/10) - ${COMMISSION.toLocaleString()} UGX total</span>`;
-                } else if (isReferral && parentAffiliate && !parentSaleSuccess) {
-                    html = `<span style="color:var(--text-red);font-size:10px;">⚠️ Parent earning failed</span>`;
-                } else {
-                    html = `<span style="color:var(--text-purple);font-size:10px;">✅ Forwarded (100%) - ${COMMISSION.toLocaleString()} UGX</span>`;
-                }
-
-                if (safeUserData.whatsapp && safeUserData.whatsapp !== '0000000000') {
-                    html +=
-                        `<button class="btn btn-whatsapp btn-xs" onclick="openWhatsApp('${safeUserData.whatsapp}', '${safeUserData.name}')">💬</button>`;
-                }
-
-                if (isReferral && parentAffiliate && parentKey && parentSaleSuccess) {
-                    html += `
-                                <button class="btn btn-whatsapp btn-xs" onclick="sendAffiliateNotification('${saleIdStr}', '${safeUserData.name}', '${primaryAffiliate?.code || ''}', '${childKey}', '${parentAffiliate.code}', '${parentKey}')">📤 Notify Child</button>
-                                <button class="btn btn-whatsapp btn-xs" onclick="sendAffiliateNotification('${saleIdStr}', '${safeUserData.name}', '${parentAffiliate.code}', '${parentKey}', null, null)">📤 Notify Parent</button>
-                            `;
-                } else if (primaryAffiliate) {
-                    html += `
-                                <button class="btn btn-whatsapp btn-xs" onclick="sendAffiliateNotification('${saleIdStr}', '${safeUserData.name}', '${primaryAffiliate?.code || ''}', '${childKey}', null, null)">📤 Notify</button>
-                            `;
-                }
-                actionCell.innerHTML = html;
-            }
-        }
-
-        // Reload data
+        if (card) card.remove();
         setTimeout(() => {
-            loadQuickActions();
-            loadAllData();
-            loadAffiliateTree();
-            loadPaymentHistory();
-        }, 500);
-
-    } catch (e) {
-        console.error('❌ Forward error:', e);
-        showToast('❌ Failed: ' + (e.message || 'Unknown error'), 'error');
-        buttonElement.innerHTML = '❌ Error';
-        buttonElement.className = 'btn btn-red btn-xs';
-        buttonElement.disabled = false;
-        setTimeout(() => {
-            buttonElement.innerHTML = '📤 Forward';
+            if (typeof loadAllData === 'function') loadAllData();
+            if (typeof loadQuickActions === 'function') loadQuickActions();
+        }, 350);
+    } catch (error) {
+        console.error('Affiliate commission forwarding blocked/failed:', error);
+        const message = error?.message || 'Unknown forwarding error';
+        if (/already|not ready|processed/i.test(message)) {
+            buttonElement.innerHTML = '🔒 Already processed';
+            buttonElement.className = 'btn btn-outline btn-xs';
+            buttonElement.disabled = true;
+            buttonElement.dataset.forwarding = 'complete';
+            showToast('🔒 This sale cannot be forwarded again. ' + message, 'error');
+        } else {
+            buttonElement.innerHTML = '↻ Retry';
             buttonElement.className = 'btn btn-blue btn-xs';
             buttonElement.disabled = false;
-        }, 3000);
+            buttonElement.dataset.forwarding = 'false';
+            buttonElement.onclick = function () {
+                forwardSale(saleId, userId, userData, this);
+            };
+            showToast('❌ No commission was confirmed. ' + message, 'error');
+        }
     }
 }
 
         // ============================================================
-        // REJECT SALE (ORIGINAL - PRESERVED)
+        // REJECT SALE
         // ============================================================
         async function rejectSale(saleId, buttonElement) {
             if (!supabaseClient) {
