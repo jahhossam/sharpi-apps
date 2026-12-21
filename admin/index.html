@@ -1709,7 +1709,7 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
             <div class="tab-content" id="tab-notifications">
                 <div class="panel-header"><div class="title">🔔 SHARPI Notifications</div><div class="actions"><button class="btn btn-outline btn-sm" onclick="loadAdminMarketingNotifications()">↻ Refresh</button></div></div>
                 <p style="font-size:12px;color:var(--text-secondary);margin-bottom:12px">Persistent operational events and affiliate activity.</p>
-                <div id="adminMarketingNotificationsList"><div class="loading">Loading notifications...</div></div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><button class="btn btn-green btn-sm" type="button" onclick="enableAdminPushNotifications()">Enable device notifications</button></div><div id="adminMarketingNotificationsList"><div class="loading">Loading notifications...</div></div>
             </div>
             <!-- ============================================================
             TAB 5: TOKENS
@@ -2164,6 +2164,25 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
             const note=prompt('Optional payment reference or note:')||null;
             try{const result=await supabaseClient.rpc('admin_mark_withdrawal_paid',{p_request_id:id,p_actual_paid_amount:actualAmount,p_admin_note:note});if(result.error)throw result.error;showToast('Withdrawal marked as transferred.','success');await loadWithdrawalQueue();}
             catch(error){showToast(error.message||'Could not mark withdrawal paid.','error');}
+        }
+        function pushKeyBytes(base64Url){
+            const padding='='.repeat((4-base64Url.length%4)%4);
+            const base64=(base64Url+padding).replace(/-/g,'+').replace(/_/g,'/');
+            const raw=atob(base64);return Uint8Array.from(raw,c=>c.charCodeAt(0));
+        }
+        async function enableAdminPushNotifications(){
+            try{
+                if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window))throw new Error('This browser does not support device notifications.');
+                const permission=await Notification.requestPermission();
+                if(permission!=='granted')throw new Error('Notification permission was not granted. Enable it in browser settings and try again.');
+                const response=await fetch(SUPABASE_URL+'/functions/v1/marketing-push',{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_ANON_KEY},body:JSON.stringify({action:'public-key'})});
+                const config=await response.json();if(!response.ok||!config.success||!config.publicKey)throw new Error(config.message||'Push service is unavailable.');
+                const registration=await navigator.serviceWorker.ready;
+                let subscription=await registration.pushManager.getSubscription();
+                if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:pushKeyBytes(config.publicKey)});
+                const {error}=await supabaseClient.rpc('register_marketing_push_subscription',{p_recipient_type:'admin',p_token_hash:null,p_subscription:subscription.toJSON(),p_user_agent:navigator.userAgent});
+                if(error)throw error;showToast('Device notifications enabled.','success');
+            }catch(error){showToast(error.message||'Could not enable device notifications.','error');}
         }
         let adminMarketingNotifications=[];
         async function loadAdminMarketingNotifications(){
@@ -6523,6 +6542,7 @@ function normalizeWhatsAppDestination(value) {
         window.adminSignOut=adminSignOut;window.addWhatsAppStandbyNumber=addWhatsAppStandbyNumber;window.activateWhatsAppNumber=activateWhatsAppNumber;window.disconnectWhatsAppNumber=disconnectWhatsAppNumber;window.removeWhatsAppNumber=removeWhatsAppNumber;
         window.loadWithdrawalQueue=loadWithdrawalQueue;window.markWithdrawalPaid=markWithdrawalPaid;
         window.loadAdminMarketingNotifications=loadAdminMarketingNotifications;
+        window.enableAdminPushNotifications=enableAdminPushNotifications;
         window.loadWhatsAppGroupSettings=loadWhatsAppGroupSettings;
         window.saveWhatsAppGroupSettings=saveWhatsAppGroupSettings;
         window.markAdminMarketingNotificationRead=markAdminMarketingNotificationRead;
