@@ -7577,9 +7577,7 @@ function toggleHistory() {
     full.innerHTML = html;
   }
 }
-     function toggleMenu() {
-      showToast('📋 Custom values coming soon!', '');
-    }
+     function toggleMenu() { const overlay=document.getElementById('miniMenuOverlay'); if(!overlay)return; overlay.style.display=overlay.style.display==='flex'?'none':'flex'; }
 
     function resetSession() {
       if (isSessionActive) {
@@ -12537,3 +12535,43 @@ function closePaymentAwaitingAndScrollToPackages() {
  .sharpi-payment-telegram-link{font-size:7px}
 }
 </style>
+
+<style id="sharpi-dashboard-fit-fix">
+/* Dashboard-only sizing: keep the page content proportional without touching other app pages. */
+#pageDashboard{min-height:100svh!important;height:auto!important;overflow:visible!important}
+#pageDashboard>.page-container{min-height:100svh!important;height:auto!important;display:flex!important;flex-direction:column!important;overflow:visible!important}
+#pageDashboard .dashboard-header{min-height:56px!important;padding:6px clamp(8px,2.5vw,16px)!important;gap:6px!important}
+#pageDashboard .dashboard-header>div{min-width:0}
+#pageDashboard .dashboard-header .sharpi-text{font-size:clamp(16px,4.5vw,20px)!important}
+#pageDashboard .dashboard-header .menu-btn{flex:0 0 40px!important;width:40px!important;min-width:40px!important;min-height:40px!important;padding:4px!important}
+#pageDashboard .dashboard-header button:not(.back-btn):not(.menu-btn){max-width:38px!important}
+#pageDashboard .animation-placeholder{height:clamp(54px,9svh,82px)!important;min-height:54px!important;margin:6px 10px!important;flex:0 0 auto!important}
+#pageDashboard .dashboard-content{flex:0 0 auto!important;width:100%!important;min-height:0!important;padding:8px clamp(10px,3vw,20px) calc(24px + env(safe-area-inset-bottom))!important;gap:0!important;overflow:visible!important}
+#pageDashboard #seedKey{min-width:0!important;width:100%!important}
+#pageDashboard .session-text{font-size:clamp(13px,3.6vw,15px)!important;margin:4px 0 10px!important;max-width:100%!important}
+#pageDashboard #circleDisplay{width:clamp(118px,34vw,160px)!important;height:clamp(118px,34vw,160px)!important;flex:0 0 auto!important;border-width:5px!important;margin:4px 0 14px!important}
+#pageDashboard #multiplierValue{font-size:clamp(30px,9vw,40px)!important}
+#pageDashboard #actionBtn{min-height:46px!important;padding:11px 28px!important}
+#pageDashboard #aiProgressContainer{margin:12px 0 8px!important;padding:14px!important;max-width:440px!important}
+#miniMenuOverlay{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;max-height:100dvh!important;box-sizing:border-box!important;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))!important;display:none;align-items:center!important;justify-content:center!important;overflow-y:auto!important;overscroll-behavior:contain!important;z-index:2147483000!important}
+#miniMenuOverlay>div{width:min(100%,360px)!important;max-width:360px!important;max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;min-height:0!important;box-sizing:border-box!important;padding:16px!important;overflow-x:hidden!important;overflow-y:auto!important;border-radius:18px!important}
+#miniMenuOverlay button,#miniMenuOverlay [onclick]{max-width:100%;overflow-wrap:anywhere}
+#countrySelector,#deviceSelector{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;max-height:100dvh!important;box-sizing:border-box!important;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))!important;overflow-y:auto!important;z-index:2147483001!important}
+#countrySelector>div,#deviceSelector>div{width:min(100%,360px)!important;max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;min-height:0!important;box-sizing:border-box!important;overflow-x:hidden!important;overflow-y:auto!important}
+@media(max-height:680px){
+ #pageDashboard .animation-placeholder{height:50px!important;min-height:50px!important}
+ #pageDashboard .dashboard-content{padding-top:5px!important}
+ #pageDashboard #circleDisplay{width:112px!important;height:112px!important;margin-bottom:10px!important}
+ #pageDashboard #aiProgressContainer{padding:11px!important;margin-top:8px!important}
+}
+@media(min-width:760px){#pageDashboard .dashboard-content{max-width:760px!important;margin:0 auto!important}}
+</style>
+<script>
+(function(){
+ const overlay=document.getElementById('miniMenuOverlay');
+ if(!overlay||overlay.dataset.sharpiBackdropBound)return;
+ overlay.dataset.sharpiBackdropBound='1';
+ overlay.addEventListener('click',function(event){if(event.target===overlay)closeMiniMenu();});
+ document.addEventListener('keydown',function(event){if(event.key==='Escape')closeMiniMenu();});
+})();
+</script>
