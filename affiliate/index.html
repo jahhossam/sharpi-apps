@@ -2784,6 +2784,24 @@
         .affiliate-notification-state{display:inline-block;width:8px;height:8px;border-radius:50%;background:#22c55e;margin-right:6px;box-shadow:0 0 0 3px rgba(34,197,94,.12)}.affiliate-notification-state.read{background:#f59e0b;box-shadow:0 0 0 3px rgba(245,158,11,.1)}
         .affiliate-announcement-card{padding:13px 14px;margin:9px 0;border:1px solid rgba(245,158,66,.28);border-left:3px solid #f5b042;border-radius:13px;background:linear-gradient(120deg,rgba(245,158,66,.1),rgba(148,163,184,.04))}
         .affiliate-announcement-label{font-size:9px;font-weight:800;letter-spacing:1.1px;color:#f5b042;text-transform:uppercase;margin-bottom:5px}
+
+        /* Casino-inspired payout cards and cash notifications */
+        .withdraw-card{position:relative;isolation:isolate;overflow:hidden;border:1px solid rgba(255,226,143,.62);border-radius:21px;padding:18px 17px;background:linear-gradient(145deg,#42220b 0%,#9b5b0c 42%,#3a1b08 100%);box-shadow:inset 0 2px 0 rgba(255,255,255,.34),inset 0 -7px 0 rgba(0,0,0,.25),0 10px 0 #251407,0 17px 28px rgba(0,0,0,.32);transform:translateY(-2px);transition:transform .18s ease,filter .18s ease}
+        .withdraw-card::before{content:'✦  ✧  ✦';position:absolute;z-index:-1;right:10px;top:7px;color:rgba(255,235,165,.28);font-size:28px;letter-spacing:8px;pointer-events:none}
+        .withdraw-card:hover{transform:translateY(-4px);filter:brightness(1.08)}
+        .withdraw-card .withdraw-info .label{color:#ffe9a8;opacity:1;font-family:'Luckiest Guy',cursive;font-size:13px;letter-spacing:.6px;text-shadow:0 2px 2px #3a1b08}
+        .withdraw-card .withdraw-info .amount{color:#fff4c4;font-family:'Luckiest Guy',cursive;font-size:clamp(23px,6vw,29px);letter-spacing:.35px;text-shadow:0 2px 0 #8b4b09,0 4px 10px rgba(0,0,0,.55)}
+        .withdraw-card .withdraw-info .keys-count{color:#ffe3a0;opacity:.88}
+        .withdraw-card .withdraw-btn-large{color:#422307!important;background:linear-gradient(180deg,#fff1a8,#f3b82e 58%,#c47b0c)!important;border:1px solid #fff0a6!important;box-shadow:inset 0 2px 0 rgba(255,255,255,.8),0 4px 0 #7d4308,0 7px 12px rgba(0,0,0,.3);font-family:'Luckiest Guy',cursive;letter-spacing:.25px;text-shadow:0 1px rgba(255,255,255,.45)}
+        #withdrawSalesCard{background:linear-gradient(145deg,#073e2e,#08734d 48%,#03291f);border-color:#8cf4bf}
+        #withdrawReferralsCard{background:linear-gradient(145deg,#25104d,#6034a0 52%,#1b0d39);border-color:#d5b7ff}
+        #withdrawManualAwardsCard{background:linear-gradient(145deg,#4b0e21,#a51d42 48%,#36091b);border-color:#ffb2c5}
+        .affiliate-notification-card.cash-award{margin:10px 0;padding:13px;border:1px solid rgba(248,201,82,.65);border-radius:17px;background:linear-gradient(135deg,rgba(76,35,5,.98),rgba(145,83,8,.96) 52%,rgba(55,23,5,.98));box-shadow:inset 0 1px 0 rgba(255,241,174,.3),0 7px 16px rgba(0,0,0,.2);color:#fff3c7}
+        .affiliate-notification-card.cash-award strong{color:#fff0ad;font-family:'Luckiest Guy',cursive;letter-spacing:.25px;font-weight:400}
+        .affiliate-notification-card.cash-award button{color:#ffe6a0!important}
+        .affiliate-notification-icon.cash-jackpot{width:48px;height:48px;min-width:48px;border-radius:15px;background:linear-gradient(145deg,#fff0a6,#e7a91d 55%,#92500a);border:1px solid #fff0a6;box-shadow:inset 0 2px 3px rgba(255,255,255,.7),0 4px 0 #673408,0 7px 12px rgba(0,0,0,.35);padding:5px}
+        .affiliate-notification-icon.cash-jackpot svg{width:100%;height:100%;display:block;filter:drop-shadow(0 2px 1px rgba(0,0,0,.25))}
+        @media(prefers-reduced-motion:reduce){.withdraw-card,.withdraw-card:hover{transition:none;transform:none}}
 </style>
 </head>
 <body>
@@ -4114,10 +4132,12 @@
             }catch(error){console.warn('Affiliate notifications unavailable:',error);}
         }
         function affiliateNotificationVisual(type){
+            const cashSvg='<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><defs><linearGradient id="cashCoinGold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff2a6"/><stop offset=".48" stop-color="#f6bd32"/><stop offset="1" stop-color="#a85b08"/></linearGradient></defs><path d="M32 3 39 9 49 8 53 18 61 25 57 35 60 45 50 51 45 60 34 58 25 62 18 53 8 49 9 39 3 32 9 23 8 13 18 9 25 3Z" fill="url(#cashCoinGold)" stroke="#fff1a8" stroke-width="2"/><circle cx="32" cy="32" r="19" fill="#7b390b" stroke="#ffe28a" stroke-width="3"/><path d="M39 23c-2-3-5-4-9-4-5 0-8 2-8 6 0 9 18 4 18 13 0 4-4 7-9 7-4 0-8-2-10-5M32 14v36" fill="none" stroke="#ffe7a0" stroke-width="3.5" stroke-linecap="round"/></svg>';
+            const payoutSvg='<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><path d="M8 18h48v34H8z" rx="5" fill="#143d2c" stroke="#b6f5c9" stroke-width="3"/><path d="M8 25h48M17 39h14" stroke="#b6f5c9" stroke-width="4" stroke-linecap="round"/><circle cx="44" cy="39" r="8" fill="#f7c84b" stroke="#fff1a6" stroke-width="2"/><path d="m40 39 3 3 5-6" fill="none" stroke="#613b08" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
             const map={
-                withdrawal_paid:{icon:'✓',tone:'payment'},withdrawal_status:{icon:'💸',tone:'withdrawal'},
+                withdrawal_paid:{icon:payoutSvg,tone:'cash-jackpot'},withdrawal_status:{icon:'💸',tone:'withdrawal'},
                 contact_batch_status:{icon:'📦',tone:'contacts'},certification_status:{icon:'🏅',tone:'status'},ban_status:{icon:'⛔',tone:'status'},
-                cash_update:{icon:'💰',tone:'payment'},dispatch_update:{icon:'🚚',tone:'dispatch'},verified_sale:{icon:'🛒',tone:'sale'},affiliate_announcement:{icon:'📣',tone:'status'}
+                cash_update:{icon:cashSvg,tone:'cash-jackpot'},dispatch_update:{icon:'🚚',tone:'dispatch'},verified_sale:{icon:'🛒',tone:'sale'},affiliate_announcement:{icon:'📣',tone:'status'}
             };
             return map[type]||{icon:'🔔',tone:'status'};
         }
@@ -4129,7 +4149,7 @@
                 const unread=!n.read_at,p=n.payload||{},visual=affiliateNotificationVisual(n.event_type);
                 const detail=[p.amount?Number(p.amount).toLocaleString()+' UGX':null,p.requested_quantity?p.requested_quantity+' contacts':null].filter(Boolean).join(' · ');
                 const safeId=escapeHtml(n.id);
-                return '<div class="affiliate-notification-card"><div class="affiliate-notification-icon '+visual.tone+'">'+visual.icon+'</div><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><strong><span class="affiliate-notification-state '+(unread?'':'read')+'"></span>'+escapeHtml(n.title)+'</strong><div style="display:flex;align-items:center;gap:9px;flex-shrink:0"><span style="font-size:9px;opacity:.62;white-space:nowrap">'+escapeHtml(new Date(n.created_at).toLocaleString())+'</span><button type="button" aria-label="Dismiss notification permanently" title="Dismiss forever" onclick="dismissAffiliateNotification(\''+safeId+'\')" style="border:0;background:transparent;color:var(--text-muted);font-size:19px;line-height:1;padding:0 2px;cursor:pointer">×</button></div></div><div style="margin-top:5px;line-height:1.5">'+escapeHtml(n.message)+'</div>'+(detail?'<div style="margin-top:5px;opacity:.72;font-size:10px">'+escapeHtml(detail)+'</div>':'')+(unread?'<button type="button" onclick="markAffiliateNotificationRead(\''+safeId+'\')" style="margin-top:7px;border:0;background:transparent;color:var(--text-primary);text-decoration:underline;font-size:11px;padding:0;">Mark seen</button>':'')+'</div></div>';
+                return '<div class="affiliate-notification-card '+(n.event_type==='cash_update'||n.event_type==='withdrawal_paid'?'cash-award':'')+'"><div class="affiliate-notification-icon '+visual.tone+'">'+visual.icon+'</div><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><strong><span class="affiliate-notification-state '+(unread?'':'read')+'"></span>'+escapeHtml(n.title)+'</strong><div style="display:flex;align-items:center;gap:9px;flex-shrink:0"><span style="font-size:9px;opacity:.62;white-space:nowrap">'+escapeHtml(new Date(n.created_at).toLocaleString())+'</span><button type="button" aria-label="Dismiss notification permanently" title="Dismiss forever" onclick="dismissAffiliateNotification(\''+safeId+'\')" style="border:0;background:transparent;color:var(--text-muted);font-size:19px;line-height:1;padding:0 2px;cursor:pointer">×</button></div></div><div style="margin-top:5px;line-height:1.5">'+escapeHtml(n.message)+'</div>'+(detail?'<div style="margin-top:5px;opacity:.72;font-size:10px">'+escapeHtml(detail)+'</div>':'')+(unread?'<button type="button" onclick="markAffiliateNotificationRead(\''+safeId+'\')" style="margin-top:7px;border:0;background:transparent;color:var(--text-primary);text-decoration:underline;font-size:11px;padding:0;">Mark seen</button>':'')+'</div></div>';
             }).join('');
         }
         let affiliatePrivateGroupUrl='';
