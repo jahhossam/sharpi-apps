@@ -6675,7 +6675,7 @@ function normalizeWhatsAppDestination(value) {
             loadPredictorAnnouncements();
             loadAdminMarketingNotifications();
             setTimeout(()=>{loadAllData();setupAdminRealtime();},500);
-            setInterval(loadAllData,30000);setInterval(loadWhatsAppRouting,15000);setInterval(loadAdminMarketingNotifications,30000);
+            setInterval(loadAllData,30000);setInterval(loadPredictorAccounts,30000);setInterval(loadWhatsAppRouting,15000);setInterval(loadAdminMarketingNotifications,30000);
             console.log('SHARPI Admin authenticated and initialized');
         }
         document.addEventListener('DOMContentLoaded',function(){initSupabase();bootstrapAdminAuth();if('serviceWorker' in navigator){navigator.serviceWorker.register('./service-worker.js').catch(error=>console.warn('Admin offline cache unavailable:',error));}});
