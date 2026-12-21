@@ -12609,9 +12609,20 @@ body{height:100dvh!important;min-height:100dvh!important;max-height:100dvh!impor
 #root>.page.active{display:flex!important}
 #root>.page>.page-container,#root .page .page-container{display:flex!important;flex:1 1 auto!important;flex-direction:column!important;width:100%!important;height:100%!important;min-height:0!important;max-height:100%!important;overflow:hidden!important}
 #root .page .page-scroll{display:block!important;flex:1 1 auto!important;width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior-y:contain!important;-webkit-overflow-scrolling:touch!important;padding-bottom:calc(20px + env(safe-area-inset-bottom))!important}
-#pageDashboard,#pageDashboard>.page-container,#pageDashboard .dashboard-content{min-height:0!important;height:auto!important}
-#pageDashboard>.page-container{display:flex!important}
-#pageDashboard .dashboard-content{flex:0 0 auto!important}
+/* Dashboard: keep the fixed header/utility bands visible and scroll only dashboard content. */
+#pageDashboard{box-sizing:border-box!important}
+#pageDashboard>.page-container{
+ display:flex!important;flex:1 1 auto!important;flex-direction:column!important;
+ width:100%!important;height:100%!important;min-height:0!important;max-height:100%!important;
+ overflow:hidden!important;box-sizing:border-box!important
+}
+#pageDashboard .dashboard-content{
+ display:flex!important;flex:1 1 0%!important;flex-direction:column!important;
+ min-height:0!important;height:auto!important;max-height:100%!important;
+ overflow-x:hidden!important;overflow-y:auto!important;
+ overscroll-behavior-y:contain!important;-webkit-overflow-scrolling:touch!important;
+ box-sizing:border-box!important;touch-action:pan-y!important
+}
 .stars-container{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;max-height:100dvh!important;overflow:hidden!important;pointer-events:none!important}
 #countrySelector,#deviceSelector{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;max-height:100dvh!important;margin:0!important;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))!important;box-sizing:border-box!important;align-items:center!important;justify-content:center!important;overflow-y:auto!important;overscroll-behavior:contain!important;z-index:2147483646!important;background:rgba(0,0,0,.82)!important}
 #countrySelector>div,#deviceSelector>div{width:min(100%,360px)!important;max-width:360px!important;max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;min-height:0!important;margin:auto!important;box-sizing:border-box!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain!important;flex:0 1 auto!important}
