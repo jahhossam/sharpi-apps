@@ -4206,7 +4206,7 @@ function normalizeWhatsAppDestination(value) {
                     dismissedQuickActionIds = new Set();
                 }
 
-                allQuickActions = (data || []).filter(row => !dismissedQuickActionIds.has(String(row.id)));
+                allQuickActions = (data || []).filter(row => row.status !== 'rejected' && !dismissedQuickActionIds.has(String(row.id)));
                 renderQuickActions(allQuickActions);
                 document.getElementById('quickActionsTabBadge').textContent = allQuickActions.length || 0;
 
