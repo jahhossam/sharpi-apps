@@ -2433,13 +2433,13 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
             }
         }
         function adminNotificationVisual(type){
-            const map={airtel_payment_received:{icon:'📲',tone:'payment'},quick_action_update:{icon:'⚡',tone:'payment'},withdrawal_requested:{icon:'💸',tone:'withdrawal'},withdrawal_paid:{icon:'✓',tone:'payment'},withdrawal_status:{icon:'💸',tone:'withdrawal'},contact_batch_requested:{icon:'📇',tone:'contacts'},contact_batch_status:{icon:'📦',tone:'contacts'},certification_status:{icon:'🏅',tone:'affiliate'},ban_status:{icon:'⛔',tone:'affiliate'},unlock_request:{icon:'🔓',tone:'payment'},cash_update:{icon:'💰',tone:'payment'},dispatch_update:{icon:'🚚',tone:'dispatch'},verified_sale:{icon:'🛒',tone:'payment'},campaign_report_submitted:{icon:'📊',tone:'campaign'},affiliate_registered:{icon:'👤',tone:'affiliate'}};
+            const map={airtel_payment_received:{icon:'📲',tone:'payment'},airtel_payment_matched:{icon:'✅',tone:'payment'},quick_action_update:{icon:'⚡',tone:'payment'},withdrawal_requested:{icon:'💸',tone:'withdrawal'},withdrawal_paid:{icon:'✓',tone:'payment'},withdrawal_status:{icon:'💸',tone:'withdrawal'},contact_batch_requested:{icon:'📇',tone:'contacts'},contact_batch_status:{icon:'📦',tone:'contacts'},certification_status:{icon:'🏅',tone:'affiliate'},ban_status:{icon:'⛔',tone:'affiliate'},unlock_request:{icon:'🔓',tone:'payment'},cash_update:{icon:'💰',tone:'payment'},dispatch_update:{icon:'🚚',tone:'dispatch'},verified_sale:{icon:'🛒',tone:'payment'},campaign_report_submitted:{icon:'📊',tone:'campaign'},affiliate_registered:{icon:'👤',tone:'affiliate'}};
             return map[type]||{icon:'🔔',tone:'affiliate'};
         }
         function adminNotificationTargetTab(type){
             const map={
                 withdrawal_requested:'withdrawals',withdrawal_status:'withdrawals',
-                airtel_payment_received:'receivedpayments',
+                airtel_payment_received:'receivedpayments',airtel_payment_matched:'receivedpayments',
                 contact_batch_requested:'marketingrequests',contact_batch_status:'marketingrequests',
                 unlock_request:'quickactions',quick_action_update:'quickactions',dispatch_update:'quickactions',
                 cash_update:'receivedpayments',verified_sale:'sales',sale_verified:'sales',
