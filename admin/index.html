@@ -1699,9 +1699,9 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
                 <div class="panel" style="max-width:760px">
                     <label style="display:block;font-size:12px;font-weight:700;margin-bottom:6px">Predictor customer WhatsApp group invite</label>
                     <input id="customerWhatsAppGroupUrl" type="text" placeholder="Paste the exact customer group link" autocomplete="off" style="width:100%;box-sizing:border-box;margin-bottom:16px">
-                    <label style="display:block;font-size:12px;font-weight:700;margin-bottom:6px">Certified affiliate private WhatsApp group invite</label>
+                    <label style="display:block;font-size:12px;font-weight:700;margin-bottom:6px">Certified affiliate Telegram group invite</label>
                     <input id="affiliateWhatsAppGroupUrl" type="text" placeholder="Paste the exact affiliate group link" autocomplete="off" style="width:100%;box-sizing:border-box;margin-bottom:14px">
-                    <div style="font-size:11px;color:var(--text-secondary);margin-bottom:14px">The affiliate invite is only returned to an active certified affiliate account. Predictor customers cannot retrieve it.</div>
+                    <div style="font-size:11px;color:var(--text-secondary);margin-bottom:14px">The Telegram invite is only returned to an active affiliate account certified by Admin. Predictor customers and uncertified affiliates cannot retrieve it.</div>
                     <button class="btn btn-gold" type="button" onclick="saveWhatsAppGroupSettings()">Save group links</button>
                     <div id="whatsappGroupSettingsStatus" style="font-size:12px;margin-top:10px;color:var(--text-secondary)"></div>
                 </div>
@@ -2100,7 +2100,7 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
             try{
                 const {error}=await supabaseClient.rpc('admin_save_whatsapp_group_settings',{p_customer_url:customer,p_affiliate_url:affiliate});
                 if(error)throw error;
-                if(status)status.textContent='Saved. Predictor and certified affiliates will use the updated links.';
+                if(status)status.textContent='Saved. Predictor customers and certified affiliates will use their configured group links.';
                 showToast('WhatsApp group links saved.','success');
             }catch(error){if(status)status.textContent='Save failed: '+(error.message||'Unknown error');showToast(error.message||'Could not save group links.','error');}
         }
