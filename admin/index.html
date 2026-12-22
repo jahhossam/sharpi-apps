@@ -1714,13 +1714,15 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
             </div>
             <div class="tab-content" id="tab-whatsappgroups">
                 <div class="panel-header"><div class="title">🔗 Group Links Setup</div><div class="actions"><button class="btn btn-outline btn-sm" onclick="loadWhatsAppGroupSettings()">↻ Refresh</button></div></div>
-                <p style="font-size:12px;color:var(--text-secondary);margin-bottom:14px">Configure the Predictor customer WhatsApp invite and the certified affiliate Telegram invite. These destinations are separate from the Admin support WhatsApp standby numbers.</p>
+                <p style="font-size:12px;color:var(--text-secondary);margin-bottom:14px">Configure the Predictor customer WhatsApp and Telegram invites separately from the certified affiliate Telegram invite and Admin support WhatsApp standby numbers.</p>
                 <div class="panel" style="max-width:760px">
                     <label style="display:block;font-size:12px;font-weight:700;margin-bottom:6px">Predictor customer WhatsApp group invite</label>
-                    <input id="customerWhatsAppGroupUrl" type="text" placeholder="Paste the exact customer group link" autocomplete="off" style="width:100%;box-sizing:border-box;margin-bottom:16px">
+                    <input id="customerWhatsAppGroupUrl" type="url" placeholder="Paste the exact customer WhatsApp group link" autocomplete="off" style="width:100%;box-sizing:border-box;margin-bottom:16px">
+                    <label style="display:block;font-size:12px;font-weight:700;margin-bottom:6px">Predictor customer Telegram group invite</label>
+                    <input id="customerTelegramGroupUrl" type="url" placeholder="Paste the exact Predictor users Telegram invite" autocomplete="off" style="width:100%;box-sizing:border-box;margin-bottom:16px">
                     <label style="display:block;font-size:12px;font-weight:700;margin-bottom:6px">Certified affiliate Telegram group invite</label>
-                    <input id="affiliateWhatsAppGroupUrl" type="text" placeholder="Paste the exact affiliate group link" autocomplete="off" style="width:100%;box-sizing:border-box;margin-bottom:14px">
-                    <div style="font-size:11px;color:var(--text-secondary);margin-bottom:14px">The Telegram invite is only returned to an active affiliate account certified by Admin. Predictor customers and uncertified affiliates cannot retrieve it.</div>
+                    <input id="affiliateWhatsAppGroupUrl" type="url" placeholder="Paste the exact affiliate group link" autocomplete="off" style="width:100%;box-sizing:border-box;margin-bottom:14px">
+                    <div style="font-size:11px;color:var(--text-secondary);margin-bottom:14px">Predictor users receive only the two customer community links. The affiliate Telegram invite remains restricted to active affiliates certified by Admin.</div>
                     <button class="btn btn-gold" type="button" onclick="saveWhatsAppGroupSettings()">Save group links</button>
                     <div id="whatsappGroupSettingsStatus" style="font-size:12px;margin-top:10px;color:var(--text-secondary)"></div>
                 </div>
@@ -2108,16 +2110,18 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
                 const {data,error}=await supabaseClient.rpc('admin_get_whatsapp_group_settings');
                 if(error)throw error;
                 document.getElementById('customerWhatsAppGroupUrl').value=String(data?.customer_url||'');
+                document.getElementById('customerTelegramGroupUrl').value=String(data?.customer_telegram_url||'');
                 document.getElementById('affiliateWhatsAppGroupUrl').value=String(data?.affiliate_url||'');
                 if(status)status.textContent='Group settings loaded.';
             }catch(error){if(status)status.textContent='Could not load group settings: '+(error.message||'Unknown error');}
         }
         async function saveWhatsAppGroupSettings(){
             const customer=document.getElementById('customerWhatsAppGroupUrl').value;
+            const customerTelegram=document.getElementById('customerTelegramGroupUrl').value;
             const affiliate=document.getElementById('affiliateWhatsAppGroupUrl').value;
             const status=document.getElementById('whatsappGroupSettingsStatus');
             try{
-                const {error}=await supabaseClient.rpc('admin_save_whatsapp_group_settings',{p_customer_url:customer,p_affiliate_url:affiliate});
+                const {error}=await supabaseClient.rpc('admin_save_whatsapp_group_settings',{p_customer_url:customer,p_affiliate_url:affiliate,p_customer_telegram_url:customerTelegram});
                 if(error)throw error;
                 if(status)status.textContent='Saved. Predictor customers and certified affiliates will use their configured group links.';
                 showToast('Group links saved.','success');
