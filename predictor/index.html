@@ -3455,14 +3455,17 @@ text-align: center;
       </div>
       
      
-<section id="sharpiCommunityCard" class="panel" style="display:none;margin:0 12px 14px;padding:14px;border:1px solid rgba(37,211,102,.45);border-radius:18px;background:linear-gradient(145deg,rgba(37,211,102,.13),rgba(255,255,255,.045));position:relative;overflow:hidden;">
+<section id="sharpiCommunityCard" class="panel" style="display:none;margin:0 12px 14px;padding:14px;border:1px solid rgba(37,211,102,.35);border-radius:18px;background:linear-gradient(145deg,rgba(37,211,102,.10),rgba(255,255,255,.045));position:relative;overflow:hidden;">
 <button type="button" onclick="minimizeSharpiCommunityCard()" aria-label="Minimize community invitation" style="position:absolute;right:10px;top:10px;z-index:2;width:34px;height:34px;border:1px solid rgba(255,255,255,.2);border-radius:50%;background:rgba(0,0,0,.45);color:#fff;font-size:19px;cursor:pointer;">×</button>
-<img src="/sharpi-apps/predictor/groupimage.png" alt="SHARPI WhatsApp Community" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" style="display:block;width:100%;height:138px;object-fit:cover;border-radius:12px;margin-bottom:13px;">
+<img src="/sharpi-apps/predictor/groupimage.png" alt="SHARPI Official Communities" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" style="display:block;width:100%;height:138px;object-fit:cover;border-radius:12px;margin-bottom:13px;">
 <div style="display:none;width:100%;height:138px;align-items:center;justify-content:center;flex-direction:column;gap:8px;border-radius:12px;margin-bottom:13px;background:linear-gradient(135deg,#075e36,#25D366);color:white;font-size:42px;">◉<span style="font-size:13px;font-weight:800;letter-spacing:1px;">SHARPI COMMUNITY</span></div>
-<div style="color:#fff;font-size:18px;font-weight:850;text-align:center;margin-bottom:7px;">Join the SHARPI WhatsApp Community</div>
-<div style="color:rgba(255,255,255,.76);font-size:13px;line-height:1.5;text-align:center;margin:0 5px 14px;">Take this chance to officially join the group that eats in silence.</div>
-<button type="button" onclick="joinSharpiCustomerCommunity()" style="display:block;width:100%;padding:13px 12px;border:0;border-radius:11px;background:#25D366;color:#062b17;font-size:14px;font-weight:900;cursor:pointer;">Join WhatsApp Group</button>
-<div style="margin-top:8px;text-align:center;color:rgba(255,255,255,.48);font-size:10px;">Free community access for every SHARPI account</div>
+<div style="color:#fff;font-size:18px;font-weight:850;text-align:center;margin-bottom:7px;">Join our official communities</div>
+<div style="color:rgba(255,255,255,.76);font-size:13px;line-height:1.5;text-align:center;margin:0 5px 14px;">Connect with SHARPI users and get official updates.</div>
+<div style="display:flex;gap:10px;width:100%;align-items:stretch;">
+<button id="joinSharpiWhatsAppButton" type="button" onclick="joinSharpiCustomerCommunity()" style="display:none;flex:1 1 0;min-width:0;width:50%;padding:13px 8px;border:0;border-radius:11px;background:#25D366;color:#062b17;font-size:13px;line-height:1.25;font-weight:900;white-space:normal;cursor:pointer;">Join WhatsApp</button>
+<button id="joinSharpiTelegramButton" type="button" onclick="joinSharpiCustomerTelegram()" style="display:none;flex:1 1 0;min-width:0;width:50%;padding:13px 8px;border:0;border-radius:11px;background:#229ED9;color:#fff;font-size:13px;line-height:1.25;font-weight:900;white-space:normal;cursor:pointer;">Join Telegram</button>
+</div>
+<div style="margin-top:8px;text-align:center;color:rgba(255,255,255,.48);font-size:10px;">Official SHARPI communities for Predictor users</div>
 </section>
 <!-- ============================================================
      SHARPI SIMPLE PURCHASE PACKAGES
@@ -9811,27 +9814,37 @@ function handleViewMoreReplies(threadId) {
     showToast('📋 Loading more replies...', 'success');
 }
 
-// SHARPI customer WhatsApp community invitation.
+// SHARPI customer WhatsApp and Telegram community invitations.
 let sharpiCustomerGroupUrl = '';
+let sharpiCustomerTelegramUrl = '';
 async function loadSharpiCustomerGroupLink() {
   try {
-    const {data,error}=await supabaseClient.rpc('get_predictor_customer_group_link');
-    if(error) throw error;
-    sharpiCustomerGroupUrl=String(data?.url||'');
-    if(sharpiCustomerGroupUrl && currentUser) showSharpiCommunityCard();
+    const [whatsappResult,telegramResult]=await Promise.all([
+      supabaseClient.rpc('get_predictor_customer_group_link'),
+      supabaseClient.rpc('get_predictor_customer_telegram_group_link')
+    ]);
+    if(whatsappResult.error) throw whatsappResult.error;
+    if(telegramResult.error) throw telegramResult.error;
+    sharpiCustomerGroupUrl=String(whatsappResult.data?.url||'');
+    sharpiCustomerTelegramUrl=String(telegramResult.data?.url||'');
+    if((sharpiCustomerGroupUrl||sharpiCustomerTelegramUrl) && currentUser) showSharpiCommunityCard();
     return sharpiCustomerGroupUrl;
-  } catch(error) { console.warn('Customer group link unavailable:',error); return ''; }
+  } catch(error) { console.warn('Customer community links unavailable:',error); return ''; }
 }
 function showSharpiCommunityCard() {
-  if(!currentUser || !sharpiCustomerGroupUrl) return;
+  if(!currentUser || (!sharpiCustomerGroupUrl&&!sharpiCustomerTelegramUrl)) return;
   const card=document.getElementById('sharpiCommunityCard'); if(!card) return;
+  const waButton=document.getElementById('joinSharpiWhatsAppButton');
+  const tgButton=document.getElementById('joinSharpiTelegramButton');
+  if(waButton) waButton.style.display=sharpiCustomerGroupUrl?'block':'none';
+  if(tgButton) tgButton.style.display=sharpiCustomerTelegramUrl?'block':'none';
   const key='sharpi_customer_group_card_dismissed_v1_'+String(currentUser.id||'account');
   if(localStorage.getItem(key)==='1') { card.style.display='none'; showSharpiCommunityCube(); return; }
   card.style.display='block'; card.style.position='relative'; card.style.transform=''; card.style.opacity='1'; card.style.transition='';
   const cube=document.getElementById('sharpiCommunityCube'); if(cube) cube.remove();
 }
 function showSharpiCommunityCube() {
-  if(!currentUser || !sharpiCustomerGroupUrl || document.getElementById('sharpiCommunityCube')) return;
+  if(!currentUser || (!sharpiCustomerGroupUrl&&!sharpiCustomerTelegramUrl) || document.getElementById('sharpiCommunityCube')) return;
   const cube=document.createElement('button'); cube.id='sharpiCommunityCube'; cube.type='button';
   cube.title='Restore SHARPI WhatsApp community invitation'; cube.textContent='✚';
   cube.style.cssText='position:fixed;top:16px;left:14px;z-index:2147482000;width:42px;height:42px;border:1px solid #ffffff70;border-radius:9px;background:linear-gradient(145deg,#35e878,#087c42);color:#07351d;font-size:23px;font-weight:900;box-shadow:0 5px 18px #0008;cursor:pointer;image-rendering:pixelated';
@@ -9857,6 +9870,11 @@ function joinSharpiCustomerCommunity() {
   if(!currentUser) { showToast('Create or open your SHARPI account first.','warning'); return; }
   if(!sharpiCustomerGroupUrl) { loadSharpiCustomerGroupLink().then(url=>url?window.open(url,'_blank','noopener'):showToast('The WhatsApp community link is not available right now.','warning')); return; }
   window.open(sharpiCustomerGroupUrl,'_blank','noopener');
+}
+function joinSharpiCustomerTelegram() {
+  if(!currentUser) { showToast('Create or open your SHARPI account first.','warning'); return; }
+  if(!sharpiCustomerTelegramUrl) { loadSharpiCustomerGroupLink().then(()=>sharpiCustomerTelegramUrl?window.open(sharpiCustomerTelegramUrl,'_blank','noopener'):showToast('The Telegram community link is not available right now.','warning')); return; }
+  window.open(sharpiCustomerTelegramUrl,'_blank','noopener');
 }
 function initSharpiCustomerCommunity() {
   if(window.sharpiCommunityInitStarted) return; window.sharpiCommunityInitStarted=true;
