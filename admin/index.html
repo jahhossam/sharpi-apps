@@ -1499,7 +1499,7 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
                 <button class="tab" data-tab="freetrialcampaign">🎯 Free Trial Campaign</button>
                 <button class="tab" data-tab="linkanalytics">🔗 Link Analytics <span class="tab-badge" id="trackedLinkBadge">0</span></button>
                 <button class="tab" data-tab="announcements">📢 Announcements</button>
-                <button class="tab" data-tab="whatsappgroups">👥 WhatsApp Groups</button>
+                <button class="tab" data-tab="whatsappgroups">🔗 Group Links</button>
                 <button class="tab" data-tab="tree">🌳 Tree <span class="tab-badge" id="treeTabBadge">0</span></button>
                 <button class="tab" data-tab="users">📱 Users <span class="tab-badge" id="userTabBadge">0</span></button>
                 <button class="tab" data-tab="blockedusers">⛔ Blocked Users</button>
@@ -1714,7 +1714,7 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
             </div>
             <div class="tab-content" id="tab-whatsappgroups">
                 <div class="panel-header"><div class="title">👥 WhatsApp Group Setup</div><div class="actions"><button class="btn btn-outline btn-sm" onclick="loadWhatsAppGroupSettings()">↻ Refresh</button></div></div>
-                <p style="font-size:12px;color:var(--text-secondary);margin-bottom:14px">Configure the real group invite links used by Predictor customers and certified affiliates. These links are separate from the Admin support WhatsApp standby numbers.</p>
+                <p style="font-size:12px;color:var(--text-secondary);margin-bottom:14px">Configure the Predictor customer WhatsApp invite and the certified affiliate Telegram invite. These destinations are separate from the Admin support WhatsApp standby numbers.</p>
                 <div class="panel" style="max-width:760px">
                     <label style="display:block;font-size:12px;font-weight:700;margin-bottom:6px">Predictor customer WhatsApp group invite</label>
                     <input id="customerWhatsAppGroupUrl" type="text" placeholder="Paste the exact customer group link" autocomplete="off" style="width:100%;box-sizing:border-box;margin-bottom:16px">
@@ -2120,7 +2120,7 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
                 const {error}=await supabaseClient.rpc('admin_save_whatsapp_group_settings',{p_customer_url:customer,p_affiliate_url:affiliate});
                 if(error)throw error;
                 if(status)status.textContent='Saved. Predictor customers and certified affiliates will use their configured group links.';
-                showToast('WhatsApp group links saved.','success');
+                showToast('Group links saved.','success');
             }catch(error){if(status)status.textContent='Save failed: '+(error.message||'Unknown error');showToast(error.message||'Could not save group links.','error');}
         }
 
