@@ -3662,6 +3662,27 @@ text-align: center;
       <div id="trialExpiredText" style="display:none; color:#ff3333; font-size:13px; font-weight:600; margin-top:14px; position:relative; z-index:1;">⏰ Free trial time expired , Try again tomorrow— <span id="trialTimeDisplay">07:43:12</span> ago</div>
       </div>
       
+      <!-- FREE TRIAL SHARE GATE -->
+      <div id="freeTrialShareOverlay" style="display:none;position:fixed;inset:0;z-index:99997;background:rgba(0,0,0,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);align-items:center;justify-content:center;padding:16px;overflow-y:auto;">
+        <div style="width:100%;max-width:410px;max-height:94vh;overflow-y:auto;background:#15151d;border:1px solid rgba(255,255,255,.12);border-radius:22px;padding:20px;color:#fff;box-shadow:0 20px 70px #000b;">
+          <div style="font-size:20px;font-weight:900;text-align:center;margin-bottom:6px;">Unlock your free prediction</div>
+          <div style="font-size:12px;line-height:1.5;text-align:center;color:rgba(255,255,255,.65);margin-bottom:14px;">Share SHARPI with 20 friends and 5 groups. Use the buttons below so we can count each successful share handoff.</div>
+          <img id="freeTrialSharePhoto" alt="SHARPI free trial invitation" style="display:none;width:100%;max-height:170px;object-fit:cover;border-radius:13px;margin-bottom:12px;">
+          <div id="freeTrialShareMessage" style="font-size:13px;line-height:1.55;white-space:pre-wrap;color:#f3f3f3;background:rgba(255,255,255,.05);padding:12px;border-radius:12px;margin-bottom:14px;"></div>
+          <div id="freeTrialShareProgress" style="font-size:13px;font-weight:800;text-align:center;color:#ffd45a;margin-bottom:12px;">Friends: 0/20 · Groups: 0/5</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px;">
+            <button id="freeTrialShareFriendsButton" type="button" onclick="shareFreeTrialInvite('friend')" style="padding:12px 8px;border:0;border-radius:11px;background:#25D366;color:#06351b;font-weight:900;font-size:13px;">Share with a friend</button>
+            <button id="freeTrialShareGroupsButton" type="button" onclick="shareFreeTrialInvite('group')" style="padding:12px 8px;border:0;border-radius:11px;background:#1687d9;color:#fff;font-weight:900;font-size:13px;">Share with a group</button>
+          </div>
+          <div style="font-size:10px;line-height:1.45;color:rgba(255,255,255,.48);margin:10px 2px 12px;">Counts increase when your device completes the share handoff. The browser cannot verify who you selected or whether a message was delivered, so please confirm honestly.</div>
+          <label style="display:flex;align-items:flex-start;gap:9px;font-size:11px;line-height:1.45;color:rgba(255,255,255,.72);margin:12px 0;">
+            <input id="freeTrialShareConfirm" type="checkbox" onchange="updateFreeTrialShareCompletionButton()" style="margin-top:2px;">
+            I confirm that I shared with at least 20 friends and 5 groups.
+          </label>
+          <button id="freeTrialShareCompleteButton" type="button" onclick="completeFreeTrialSharing()" disabled style="display:none;width:100%;padding:13px;border:0;border-radius:11px;background:#ffd45a;color:#241b00;font-size:14px;font-weight:900;opacity:.45;">Continue</button>
+        </div>
+      </div>
+
       <!-- FREE TRIAL EXPIRED - PROFESSIONAL POPUP -->
       <div id="freeTrialOverlay" style="display:none; position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.55); backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px); z-index:99998; align-items:center; justify-content:center; padding:24px; animation:fadeIn 0.35s ease;">
       <div style="background:rgba(20,20,30,0.92); border-radius:28px; max-width:380px; width:100%; padding:36px 28px 32px; border:1px solid rgba(255,255,255,0.06); box-shadow:0 24px 80px rgba(0,0,0,0.6); position:relative; text-align:center;">
@@ -8869,23 +8890,125 @@ TRIAL_START_TIME.setHours(TRIAL_START_TIME.getHours() - 7);
 TRIAL_START_TIME.setMinutes(TRIAL_START_TIME.getMinutes() - 43);
 TRIAL_START_TIME.setSeconds(TRIAL_START_TIME.getSeconds() - 12);
 
-function startFreeTrial() {
+let freeTrialShareCampaign = null;
+let freeTrialShareProgress = { friends: 0, groups: 0 };
+let freeTrialShareProgressKey = '';
+
+async function startFreeTrial() {
+    try {
+        const { data, error } = await supabaseClient.rpc('predictor_get_free_trial_share_campaign');
+        if (error) throw error;
+        if (data?.is_active && data?.message && data?.photo_url && /^[a-f0-9]{16}$/.test(String(data.public_code || ''))) {
+            freeTrialShareCampaign = data;
+            freeTrialShareProgressKey = 'sharpi_free_trial_share_gate_v1_' + data.public_code;
+            try {
+                const saved = JSON.parse(localStorage.getItem(freeTrialShareProgressKey) || '{}');
+                freeTrialShareProgress = {
+                    friends: Math.min(20, Math.max(0, Number(saved.friends) || 0)),
+                    groups: Math.min(5, Math.max(0, Number(saved.groups) || 0))
+                };
+            } catch (_) { freeTrialShareProgress = { friends: 0, groups: 0 }; }
+            const photo = document.getElementById('freeTrialSharePhoto');
+            photo.src = data.photo_url;
+            photo.style.display = 'block';
+            document.getElementById('freeTrialShareMessage').textContent = data.message;
+            document.getElementById('freeTrialShareConfirm').checked = false;
+            updateFreeTrialShareProgress();
+            document.getElementById('freeTrialShareOverlay').style.display = 'flex';
+            return;
+        }
+    } catch (error) {
+        console.warn('Free-trial sharing campaign could not be loaded; continuing with the existing trial timeout.', error);
+    }
+    showFreeTrialTimeout();
+}
+
+async function shareFreeTrialInvite(kind) {
+    if (!freeTrialShareCampaign || !['friend','group'].includes(kind)) return;
+    const targetKey = kind === 'friend' ? 'friends' : 'groups';
+    const limit = kind === 'friend' ? 20 : 5;
+    if (freeTrialShareProgress[targetKey] >= limit) return;
+    if (!navigator.share || !navigator.canShare) {
+        showToast('This browser cannot share the campaign photo. Please open Predictor in Chrome on Android.', 'warning');
+        return;
+    }
+    const button = document.getElementById(kind === 'friend' ? 'freeTrialShareFriendsButton' : 'freeTrialShareGroupsButton');
+    const oldText = button.textContent;
+    button.disabled = true;
+    button.textContent = 'Preparing…';
+    try {
+        const response = await fetch(freeTrialShareCampaign.photo_url, { cache: 'no-store' });
+        if (!response.ok) throw new Error('Campaign photo could not be loaded.');
+        const blob = await response.blob();
+        const mime = blob.type || 'image/jpeg';
+        const extension = mime.includes('png') ? 'png' : (mime.includes('webp') ? 'webp' : 'jpg');
+        const file = new File([blob], 'sharpi-free-trial.' + extension, { type: mime });
+        if (!navigator.canShare({ files: [file] })) {
+            showToast('Your browser cannot attach the campaign photo. Please use Chrome on Android.', 'warning');
+            return;
+        }
+        const trackedLink = 'https://wkdewqwqhopbwygsfdav.supabase.co/functions/v1/marketing-links?code=' + encodeURIComponent(freeTrialShareCampaign.public_code);
+        const shareText = String(freeTrialShareCampaign.message || '').trim() + '\n\n' + trackedLink;
+        button.textContent = 'Opening share…';
+        await navigator.share({ files: [file], title: 'SHARPI Free Trial', text: shareText });
+        freeTrialShareProgress[targetKey] = Math.min(limit, freeTrialShareProgress[targetKey] + 1);
+        localStorage.setItem(freeTrialShareProgressKey, JSON.stringify(freeTrialShareProgress));
+        updateFreeTrialShareProgress();
+        showToast(kind === 'friend' ? 'Friend share handoff counted.' : 'Group share handoff counted.', 'success');
+    } catch (error) {
+        if (error?.name !== 'AbortError') {
+            console.warn('Free-trial share failed:', error);
+            showToast(error.message || 'Could not share. Please try again.', 'warning');
+        }
+    } finally {
+        button.disabled = false;
+        button.textContent = oldText;
+        updateFreeTrialShareProgress();
+    }
+}
+
+function updateFreeTrialShareProgress() {
+    const friends = Math.min(20, Number(freeTrialShareProgress.friends) || 0);
+    const groups = Math.min(5, Number(freeTrialShareProgress.groups) || 0);
+    document.getElementById('freeTrialShareProgress').textContent = 'Friends: ' + friends + '/20 · Groups: ' + groups + '/5';
+    document.getElementById('freeTrialShareFriendsButton').disabled = friends >= 20;
+    document.getElementById('freeTrialShareGroupsButton').disabled = groups >= 5;
+    const complete = friends >= 20 && groups >= 5;
+    const confirm = document.getElementById('freeTrialShareConfirm');
+    confirm.disabled = !complete;
+    const button = document.getElementById('freeTrialShareCompleteButton');
+    button.style.display = complete ? 'block' : 'none';
+    button.disabled = !complete || !confirm.checked;
+    button.style.opacity = button.disabled ? '.45' : '1';
+}
+
+function updateFreeTrialShareCompletionButton() {
+    const button = document.getElementById('freeTrialShareCompleteButton');
+    const complete = freeTrialShareProgress.friends >= 20 && freeTrialShareProgress.groups >= 5;
+    button.disabled = !complete || !document.getElementById('freeTrialShareConfirm').checked;
+    button.style.opacity = button.disabled ? '.45' : '1';
+}
+
+function completeFreeTrialSharing() {
+    if (freeTrialShareProgress.friends < 20 || freeTrialShareProgress.groups < 5 ||
+        !document.getElementById('freeTrialShareConfirm').checked) return;
+    document.getElementById('freeTrialShareOverlay').style.display = 'none';
+    showFreeTrialTimeout();
+}
+
+function showFreeTrialTimeout() {
     const overlay = document.getElementById('freeTrialOverlay');
     const loader = document.getElementById('trialLoader');
     const expiredMsg = document.getElementById('trialExpiredMessage');
-    
     overlay.style.display = 'flex';
     loader.style.display = 'flex';
     expiredMsg.style.display = 'none';
-    
     setTimeout(function() {
         loader.style.display = 'none';
         expiredMsg.style.display = 'flex';
         updateTrialTimeDisplay();
-        
         document.getElementById('trialExpiredText').style.display = 'block';
         document.getElementById('trialTimeDisplay').textContent = getFormattedTrialTime();
-        
     }, 1000);
 }
 
