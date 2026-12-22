@@ -9878,7 +9878,7 @@ function joinSharpiCustomerTelegram() {
 }
 function initSharpiCustomerCommunity() {
   if(window.sharpiCommunityInitStarted) return; window.sharpiCommunityInitStarted=true;
-  const timer=setInterval(async()=>{if(!currentUser)return;clearInterval(timer);const url=await loadSharpiCustomerGroupLink();if(url)showSharpiCommunityCard();},700);
+  const timer=setInterval(async()=>{if(!currentUser)return;clearInterval(timer);await loadSharpiCustomerGroupLink();if(sharpiCustomerGroupUrl||sharpiCustomerTelegramUrl)showSharpiCommunityCard();},700);
 }
 function handleJoinGroup(platform) {
   if(!currentUser) { showToast('Please login to join groups.','error'); return; }
