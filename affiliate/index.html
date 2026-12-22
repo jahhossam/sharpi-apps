@@ -3132,14 +3132,7 @@
             <!-- PAGE 1: LANDING -->
             <div class="page" id="landingPage">
                 <div class="page-content">
-                    <div id="affiliateTelegramGroupCard" style="display:none;margin:0 0 14px;padding:14px;border:1px solid rgba(42,171,238,.5);border-radius:18px;background:linear-gradient(145deg,rgba(42,171,238,.15),rgba(255,255,255,.045));position:relative;overflow:hidden;">
-<img src="/sharpi-apps/predictor/groupimage.png" alt="SHARPI Affiliate Telegram Community" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" style="display:block;width:100%;height:138px;object-fit:cover;border-radius:12px;margin-bottom:13px;">
-<div style="display:none;width:100%;height:138px;align-items:center;justify-content:center;flex-direction:column;gap:8px;border-radius:12px;margin-bottom:13px;background:linear-gradient(135deg,#087dbb,#2AABEE);color:white;font-size:42px;">➤<span style="font-size:13px;font-weight:800;letter-spacing:1px;">SHARPI AFFILIATE COMMUNITY</span></div>
-<div style="color:var(--text-primary);font-size:18px;font-weight:850;text-align:center;margin-bottom:7px;">Join telegram to get marketing tips</div>
-<div style="color:var(--text-secondary);font-size:13px;line-height:1.5;text-align:center;margin:0 5px 14px;">Get practical marketing tips and updates for certified SHARPI affiliates.</div>
-<button type="button" onclick="joinCertifiedAffiliateTelegramGroup()" style="display:block;width:100%;padding:13px 12px;border:0;border-radius:11px;background:#229ED9;color:#fff;font-size:14px;font-weight:900;cursor:pointer;">Join Telegram</button>
-</div>
-                    <div class="hero-illustration" style="padding:16px 14px;position:relative;overflow:hidden;">
+                                        <div class="hero-illustration" style="padding:16px 14px;position:relative;overflow:hidden;">
                         <div style="position:absolute;top:-40px;right:-40px;width:120px;height:120px;background:radial-gradient(circle,var(--bg-hero-deco1),transparent 70%);border-radius:50%;pointer-events:none;"></div>
                         <div style="position:absolute;bottom:-30px;left:-30px;width:100px;height:100px;background:radial-gradient(circle,var(--bg-hero-deco2),transparent 70%);border-radius:50%;pointer-events:none;"></div>
                         <div style="text-align:center;position:relative;z-index:2;">
@@ -3250,6 +3243,14 @@
                     <span class="page-title">Dashboard <span class="realtime-dot" id="realtimeDot" style="display:inline-block;"></span></span>
                 </div>
 
+                <section id="affiliatePrivateGroupCard" style="display:none;margin:0 0 14px;padding:14px;border:1px solid rgba(42,171,238,.5);border-radius:18px;background:linear-gradient(145deg,rgba(42,171,238,.15),rgba(255,255,255,.045));position:relative;overflow:hidden;">
+                    <img src="/sharpi-apps/predictor/groupimage.png" alt="SHARPI Affiliate Telegram Community" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" style="display:block;width:100%;height:138px;object-fit:cover;border-radius:12px;margin-bottom:13px;">
+                    <div style="display:none;width:100%;height:138px;align-items:center;justify-content:center;flex-direction:column;gap:8px;border-radius:12px;margin-bottom:13px;background:linear-gradient(135deg,#087dbb,#2AABEE);color:white;font-size:42px;">➤<span style="font-size:13px;font-weight:800;letter-spacing:1px;">SHARPI AFFILIATE COMMUNITY</span></div>
+                    <div style="color:var(--text-primary);font-size:18px;font-weight:850;text-align:center;margin-bottom:7px;">Join telegram to get marketing tips</div>
+                    <div id="affiliatePrivateGroupMessage" style="color:var(--text-secondary);font-size:13px;line-height:1.5;text-align:center;margin:0 5px 14px;">Get practical marketing tips and updates for certified SHARPI affiliates.</div>
+                    <button id="affiliatePrivateGroupButton" type="button" style="display:none;width:100%;padding:13px 12px;border:0;border-radius:11px;background:#229ED9;color:#fff;font-size:14px;font-weight:900;cursor:pointer;" onclick="openAffiliatePrivateTelegramGroup()">Join Telegram</button>
+                </section>
+
                 <div class="profile-header" id="profileHeader" style="position:relative;">
                     <div class="avatar-large" id="dashboardAvatar" onclick="triggerProfilePhotoUpload()" style="cursor:pointer;position:relative;">
                         <span class="placeholder-icon material-symbols-rounded" style="font-size:32px;color:var(--text-muted);opacity:.4;">person</span>
@@ -3274,11 +3275,7 @@
                     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;"><strong>📣 SHARPI Announcements</strong><button type="button" onclick="loadAffiliateAnnouncements()" style="border:0;background:transparent;color:var(--text-primary);font-size:12px;">Refresh</button></div>
                     <div id="affiliateAnnouncementsList" style="font-size:12px;">Loading announcements...</div>
                 </section>
-                <section id="affiliatePrivateGroupCard" class="balance-card" style="display:none;margin:12px 0;padding:16px;">
-                    <strong style="display:block;margin-bottom:7px">🔒 Certified Affiliate WhatsApp Group</strong>
-                    <div id="affiliatePrivateGroupMessage" style="font-size:12px;opacity:.8;margin-bottom:10px">Checking group access...</div>
-                    <button id="affiliatePrivateGroupButton" type="button" style="display:none;padding:11px 16px;border:0;border-radius:10px;background:#25D366;color:#fff;font-weight:800" onclick="openAffiliatePrivateWhatsAppGroup()">Join Private Group</button>
-                </section>
+
                 <input type="file" id="dashboardProfilePicInput" accept="image/*" style="display:none;" onchange="handleDashboardProfileUpload(event)" />
                 <section id="marketingContactCard" class="balance-card" style="display:none;margin:14px 0;padding:18px;">
                     <div style="font-weight:700;font-size:16px;margin-bottom:6px;">📇 Marketing Contacts</div>
@@ -4381,13 +4378,13 @@
                 if(error)throw error;
                 if(data?.ok&&data.url){
                     affiliatePrivateGroupUrl=String(data.url);
-                    card.style.display='block';message.textContent='Your certified affiliate access is active. Join the private SHARPI group below.';button.style.display='inline-block';
+                    card.style.display='block';message.textContent='Your certification is active. Join the SHARPI Telegram group for marketing tips.';button.style.display='inline-block';
                 }else{
                     affiliatePrivateGroupUrl='';card.style.display='none';
                 }
             }catch(error){console.warn('Private affiliate group access unavailable:',error);card.style.display='none';}
         }
-        function openAffiliatePrivateWhatsAppGroup(){
+        function openAffiliatePrivateTelegramGroup(){
             if(affiliatePrivateGroupUrl)window.open(affiliatePrivateGroupUrl,'_blank','noopener');
         }
         let affiliateAnnouncements=[];
@@ -5591,34 +5588,6 @@
             }
         }
 
-        let certifiedAffiliateTelegramUrl = '';
-        async function loadCertifiedAffiliateTelegramLink() {
-            const card = document.getElementById('affiliateTelegramGroupCard');
-            if (card) card.style.display = 'none';
-            certifiedAffiliateTelegramUrl = '';
-            if (!currentAffiliate || !supabaseClient) return;
-            try {
-                const token = localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN) || '';
-                if (!token) return;
-                const tokenHash = await hashAffiliateSessionToken(token);
-                const { data, error } = await supabaseClient.rpc('affiliate_get_private_group_link', { p_token_hash: tokenHash });
-                if (error) throw error;
-                if (data?.ok !== true || !data.url) return;
-                certifiedAffiliateTelegramUrl = String(data.url);
-                if (card) card.style.display = 'block';
-            } catch (error) {
-                console.warn('Certified affiliate Telegram link unavailable:', error);
-            }
-        }
-        function joinCertifiedAffiliateTelegramGroup() {
-            if (!certifiedAffiliateTelegramUrl) {
-                showToast('The Telegram group link is not available right now.', 'warning');
-                loadCertifiedAffiliateTelegramLink();
-                return;
-            }
-            window.open(certifiedAffiliateTelegramUrl, '_blank', 'noopener');
-        }
-
         async function loadMarketingContactAccess() {
             if (!currentAffiliate) return;
             try {
@@ -5731,7 +5700,6 @@
             }
             loadCertifiedAffiliateBadge();
             loadMarketingContactAccess();
-            loadCertifiedAffiliateTelegramLink();
             await loadAffiliateWithdrawals();
             await loadAffiliateNotifications();
             await loadAffiliateAnnouncements();
