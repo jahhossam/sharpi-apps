@@ -2175,10 +2175,32 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
                 const statusText=unlocked?'UNLOCKED':'LOCKED';
                 const lastAmount=row.last_payment_amount==null?'No matched payment':Number(row.last_payment_amount).toLocaleString()+' UGX last payment';
                 const requestLabel=row.last_payment_request_id?' · Request #'+row.last_payment_request_id:'';
-                return '<div class="quick-action-card" style="margin-bottom:9px;align-items:flex-start"><div class="qa-info" style="display:block;min-width:220px"><div class="qa-name" style="display:flex;align-items:center;gap:8px"><span style="width:10px;height:10px;border-radius:50%;background:'+statusColor+';display:inline-block;box-shadow:0 0 0 3px '+(unlocked?'rgba(34,197,94,.12)':'rgba(239,68,68,.12)')+'"></span>'+marketingEscapeHtml(name)+' <span style="font-size:10px;color:'+statusColor+';font-weight:900">'+statusText+'</span></div><div class="qa-detail" style="margin-top:5px">'+marketingEscapeHtml(phone)+' · '+marketingEscapeHtml(id)+'</div><div class="qa-time">'+marketingEscapeHtml(lastAmount+requestLabel)+' · '+marketingEscapeHtml(row.unlock_source||'Not yet unlocked')+'</div><div id="predictor-code-'+index+'" style="margin-top:8px"></div></div><div class="qa-actions" style="display:flex;gap:6px;flex-wrap:wrap">'+waShortcut+'<button class="btn btn-gold btn-xs" onclick="generatePredictorAccountAccessCode(\''+encodeURIComponent(id)+'\','+index+')">Generate one-time code</button>'+(unlocked?'':'<button class="btn btn-green btn-xs" onclick="directUnlockPredictorAccount(\''+encodeURIComponent(id)+'\')">Unlock now</button>')+'</div></div>';
+                return '<div class="quick-action-card" style="margin-bottom:9px;align-items:flex-start"><div class="qa-info" style="display:block;min-width:220px"><div class="qa-name" style="display:flex;align-items:center;gap:8px"><span style="width:10px;height:10px;border-radius:50%;background:'+statusColor+';display:inline-block;box-shadow:0 0 0 3px '+(unlocked?'rgba(34,197,94,.12)':'rgba(239,68,68,.12)')+'"></span>'+marketingEscapeHtml(name)+' <span style="font-size:10px;color:'+statusColor+';font-weight:900">'+statusText+'</span></div><div class="qa-detail" style="margin-top:5px">'+marketingEscapeHtml(phone)+' · '+marketingEscapeHtml(id)+'</div><div class="qa-time">'+marketingEscapeHtml(lastAmount+requestLabel)+' · '+marketingEscapeHtml(row.unlock_source||'Not yet unlocked')+'</div><div id="predictor-code-'+index+'" style="margin-top:8px"></div></div><div class="qa-actions" style="display:flex;gap:6px;flex-wrap:wrap">'+waShortcut+'<button class="btn btn-gold btn-xs" onclick="generatePredictorAccountAccessCode(\''+encodeURIComponent(id)+'\','+index+')">Generate one-time code</button>'+(unlocked?'':'<button class="btn btn-green btn-xs" onclick="directUnlockPredictorAccount(\''+encodeURIComponent(id)+'\')">Unlock now</button>')+'<button class="btn btn-red btn-xs" onclick="resetPredictorTrustedDevice(\''+encodeURIComponent(id)+'\')">Reset trusted device</button>'+'</div></div>';
             }).join('');
         }
-                async function savePredictorAutoUnlockMinimum(){
+                async function resetPredictorTrustedDevice(encodedId){
+            const userId=decodeURIComponent(encodedId||'');
+            if(!userId){showToast('Missing Predictor account ID.','error');return;}
+            if(!confirm('Reset the trusted device for this Predictor account? The current device will be signed out, and the user must register again on their replacement device.'))return;
+            try{
+                const {data:sessionData,error:sessionError}=await supabaseClient.auth.getSession();
+                if(sessionError)throw sessionError;
+                const token=sessionData?.session?.access_token;
+                if(!token)throw new Error('Admin session expired. Sign in again.');
+                const response=await fetch(SUPABASE_URL+'/functions/v1/predictor-device-auth',{
+                    method:'POST',
+                    headers:{'Content-Type':'application/json','apikey':SUPABASE_ANON_KEY,'Authorization':'Bearer '+token},
+                    body:JSON.stringify({action:'admin_reset_device',userId})
+                });
+                const result=await response.json().catch(()=>({}));
+                if(!response.ok||result.ok!==true)throw new Error(result.message||'Trusted device reset failed.');
+                if(result.reset)showToast('Trusted device reset. The user can now enroll a replacement device.','success');
+                else showToast('No active trusted device was found for this account.','info');
+                await loadPredictorAccounts();
+            }catch(error){showToast(error.message||'Could not reset trusted device.','error');}
+        }
+
+        async function savePredictorAutoUnlockMinimum(){
             const input=document.getElementById('predictorAutoUnlockMinimum');
             const amount=Number(input?.value);
             if(!Number.isFinite(amount)||amount<0){showToast('Enter a valid amount of 0 UGX or more.','error');return;}
@@ -6700,7 +6722,7 @@ function normalizeWhatsAppDestination(value) {
         window.savePredictorAutoUnlockMinimum=savePredictorAutoUnlockMinimum;
         window.generatePredictorAccountAccessCode=generatePredictorAccountAccessCode;
         window.copyPredictorAccessCode=copyPredictorAccessCode;
-        window.directUnlockPredictorAccount=directUnlockPredictorAccount;
+        window.directUnlockPredictorAccount=directUnlockPredictorAccount;window.resetPredictorTrustedDevice=resetPredictorTrustedDevice;
         window.manualMatchAirtelPayment=manualMatchAirtelPayment;
         window.loadWhatsAppGroupSettings=loadWhatsAppGroupSettings;
         window.saveWhatsAppGroupSettings=saveWhatsAppGroupSettings;

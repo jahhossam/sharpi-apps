@@ -6388,7 +6388,11 @@ function normalizeWhatsAppForRedirect(value) {
           return;
         }
         currentUser = existing;
-        await syncPredictorAccountRecord();
+        if (!await syncPredictorAccountRecord()) {
+          document.getElementById('regStatus').textContent = 'This account could not be verified on this device. If you replaced your device, contact support for a reset.';
+          document.getElementById('regStatus').style.color = '#ff7777';
+          return;
+        }
         await syncPredictorAccountAccess();
         showUserDashboard();
         return;
@@ -6409,7 +6413,11 @@ function normalizeWhatsAppForRedirect(value) {
       appData.users.push(user);
       saveData();
       currentUser = user;
-      await syncPredictorAccountRecord();
+      if (!await syncPredictorAccountRecord()) {
+        document.getElementById('regStatus').textContent = 'Account details saved. Secure device setup could not finish; check your connection and try again.';
+        document.getElementById('regStatus').style.color = '#ff7777';
+        return;
+      }
       await syncPredictorAccountAccess();
 
       document.getElementById('accountPanel').style.display = 'none';
@@ -6515,11 +6523,8 @@ async function checkPredictorUserAccess() {
     return false;
   }
   try {
-    const { data, error } = await supabaseClient.rpc('predictor_user_access_check', {
-      p_user_id: String(currentUser.id),
-      p_user_whatsapp: String(currentUser.whatsapp || '')
-    });
-    if (error) throw error;
+    const result = await predictorDeviceRequest('access_check');
+    const data = result.data;
     // Block silently in Predictor. Admin can see and reverse the restriction.
     if (data && data.allowed === false) return false;
     return true;
@@ -7720,6 +7725,151 @@ if (currentUser && currentUser.verified) {
     // ============================================================
     // STATE
     // ============================================================
+
+    // ============================================================
+    // PREDICTOR DEVICE-BOUND AUTHENTICATION
+    // ============================================================
+    const PREDICTOR_DEVICE_DB = 'sharpi_predictor_device_auth';
+    const PREDICTOR_DEVICE_STORE = 'keys';
+
+    function openPredictorDeviceDb() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB || !window.crypto?.subtle) {
+          reject(new Error('This browser cannot securely register a trusted device. Please use an updated browser.'));
+          return;
+        }
+        const request = indexedDB.open(PREDICTOR_DEVICE_DB, 1);
+        request.onupgradeneeded = () => {
+          const db = request.result;
+          if (!db.objectStoreNames.contains(PREDICTOR_DEVICE_STORE)) {
+            db.createObjectStore(PREDICTOR_DEVICE_STORE);
+          }
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error || new Error('Could not open secure device storage.'));
+      });
+    }
+
+    async function getPredictorDeviceKey(userId) {
+      const db = await openPredictorDeviceDb();
+      const record = await new Promise((resolve, reject) => {
+        const tx = db.transaction(PREDICTOR_DEVICE_STORE, 'readonly');
+        const request = tx.objectStore(PREDICTOR_DEVICE_STORE).get(String(userId));
+        request.onsuccess = () => resolve(request.result || null);
+        request.onerror = () => reject(request.error || new Error('Could not read the trusted device key.'));
+      });
+      if (record?.privateKey && record?.publicKeyJwk) {
+        db.close();
+        return record;
+      }
+
+      const pair = await crypto.subtle.generateKey(
+        { name: 'ECDSA', namedCurve: 'P-256' },
+        false,
+        ['sign', 'verify']
+      );
+      const publicKeyJwk = await crypto.subtle.exportKey('jwk', pair.publicKey);
+      const newRecord = { privateKey: pair.privateKey, publicKeyJwk };
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(PREDICTOR_DEVICE_STORE, 'readwrite');
+        tx.objectStore(PREDICTOR_DEVICE_STORE).put(newRecord, String(userId));
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error || new Error('Could not save the trusted device key.'));
+        tx.onabort = () => reject(tx.error || new Error('Trusted device key storage was interrupted.'));
+      });
+      db.close();
+      return newRecord;
+    }
+
+    function predictorBytesToBase64Url(bytes) {
+      let binary = '';
+      for (const byte of new Uint8Array(bytes)) binary += String.fromCharCode(byte);
+      return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+    }
+
+    async function callPredictorDeviceAuth(body) {
+      if (!supabaseClient?.functions) throw new Error('Secure account service is unavailable. Please try again.');
+      const { data, error } = await supabaseClient.functions.invoke('predictor-device-auth', { body });
+      if (error) {
+        let message = error.message || 'Device authentication failed.';
+        try {
+          const context = error.context;
+          if (context && typeof context.clone === 'function') {
+            const payload = await context.clone().json();
+            if (payload?.message) message = payload.message;
+          }
+        } catch (e) {}
+        throw new Error(message);
+      }
+      if (!data?.ok) throw new Error(data?.message || 'Device authentication failed.');
+      return data;
+    }
+
+    async function ensurePredictorDeviceSession() {
+      if (!currentUser?.id) throw new Error('Create your Predictor account first.');
+      const cached = window._predictorDeviceSession;
+      if (cached?.userId === String(currentUser.id) && cached.sessionToken &&
+          Number(cached.expiresAt) > Date.now() + 60000) {
+        return cached.sessionToken;
+      }
+
+      const userId = String(currentUser.id);
+      const deviceKey = await getPredictorDeviceKey(userId);
+      const marketingLinkCode = typeof getFirstTouchMarketingLinkCode === 'function'
+        ? (getFirstTouchMarketingLinkCode() || '') : '';
+      const affiliateCode = typeof detectAffiliatePromoCode === 'function'
+        ? (detectAffiliatePromoCode() || '') : '';
+
+      let auth = await callPredictorDeviceAuth({
+        action: 'register',
+        userId,
+        account: {
+          name: String(currentUser.name || 'Predictor customer'),
+          email: String(currentUser.email || ''),
+          whatsapp: String(currentUser.whatsapp || '')
+        },
+        publicKeyJwk: deviceKey.publicKeyJwk,
+        marketingLinkCode,
+        affiliateCode
+      });
+
+      if (auth.needsAuthentication) {
+        const challengeResult = await callPredictorDeviceAuth({ action: 'begin_auth', userId });
+        const signature = await crypto.subtle.sign(
+          { name: 'ECDSA', hash: 'SHA-256' },
+          deviceKey.privateKey,
+          new TextEncoder().encode(challengeResult.challenge)
+        );
+        auth = await callPredictorDeviceAuth({
+          action: 'verify_auth',
+          userId,
+          challenge: challengeResult.challenge,
+          signature: predictorBytesToBase64Url(signature)
+        });
+      }
+
+      if (!auth.sessionToken || !auth.expiresAt) {
+        throw new Error('The trusted device session could not be established. Please try again.');
+      }
+      window._predictorDeviceSession = {
+        userId,
+        sessionToken: auth.sessionToken,
+        expiresAt: new Date(auth.expiresAt).getTime()
+      };
+      return auth.sessionToken;
+    }
+
+    async function predictorDeviceRequest(action, extra = {}) {
+      const sessionToken = await ensurePredictorDeviceSession();
+      return await callPredictorDeviceAuth({
+        action,
+        userId: String(currentUser.id),
+        whatsapp: String(currentUser.whatsapp || ''),
+        sessionToken,
+        ...extra
+      });
+    }
+
     let currentUser = null;
     let isSessionActive = false;
     let multiplier = null;
@@ -11935,10 +12085,8 @@ async function redeemPredictorManualAccessCode(){
   if(!code){showToast('Enter the access code Admin gave you.','error');return;}
   try{
     await syncPredictorAccountRecord();
-    const {data,error}=await supabaseClient.rpc('predictor_redeem_access_code',{
-      p_user_id:String(currentUser.id),p_user_whatsapp:String(currentUser.whatsapp||''),p_code:code
-    });
-    if(error)throw error;
+    const result = await predictorDeviceRequest('redeem_access_code', { code });
+    const data = result.data;
     if(!data?.ok||!data?.unlocked)throw new Error(data?.message||'Access code could not be applied.');
     currentUser.verified=true;currentUser.token='MANUAL_ACCESS';
     const index=appData.users.findIndex(u=>u.id===currentUser.id);if(index>=0)appData.users[index]=currentUser;
@@ -11952,24 +12100,30 @@ async function syncPredictorAccountRecord(){
   const marketingLinkCode=typeof getFirstTouchMarketingLinkCode==='function'?(getFirstTouchMarketingLinkCode()||''):'';
   const affiliateCode=typeof detectAffiliatePromoCode==='function'?(detectAffiliatePromoCode()||''):'';
   const syncKey=[String(currentUser.id),marketingLinkCode,affiliateCode].join('|');
-  if(window._sharpiAccountSyncedFor===syncKey)return true;
-  const {error}=await supabaseClient.rpc('predictor_register_account_with_attribution',{
-    p_user_id:String(currentUser.id),p_user_name:String(currentUser.name||'Predictor customer'),
-    p_user_email:String(currentUser.email||''),p_user_whatsapp:String(currentUser.whatsapp||''),
-    p_marketing_link_code:marketingLinkCode,p_affiliate_code:affiliateCode
-  });
-  if(error){console.warn('Predictor account and affiliate attribution sync will retry:',error.message);return false;}
-  window._sharpiAccountSyncedFor=syncKey;
-  return true;
+  try {
+    const sessionToken = await ensurePredictorDeviceSession();
+    if(window._sharpiAccountSyncedFor===syncKey)return true;
+    const {error}=await supabaseClient.functions.invoke('predictor-device-auth',{body:{
+      action:'sync_account',userId:String(currentUser.id),sessionToken,
+      name:String(currentUser.name||'Predictor customer'),
+      email:String(currentUser.email||''),whatsapp:String(currentUser.whatsapp||''),
+      marketingLinkCode,affiliateCode
+    }});
+    if(error)throw error;
+    window._sharpiAccountSyncedFor=syncKey;
+    return true;
+  } catch(error) {
+    console.warn('Predictor account/device authentication sync failed:',error.message);
+    window._sharpiAccountSyncedFor=null;
+    return false;
+  }
 }
 
 async function syncPredictorAccountAccess(){
   if(!currentUser||currentUser.verified||!supabaseClient)return false;
   try{
-    const {data,error}=await supabaseClient.rpc('predictor_get_account_access_status',{
-      p_user_id:String(currentUser.id),p_user_whatsapp:String(currentUser.whatsapp||'')
-    });
-    if(error)throw error;
+    const result = await predictorDeviceRequest('account_status');
+    const data = result.data;
     if(data?.unlocked){
       currentUser.verified=true;currentUser.token=currentUser.token||'SERVER_UNLOCKED';
       const index=appData.users.findIndex(u=>u.id===currentUser.id);if(index>=0)appData.users[index]=currentUser;
