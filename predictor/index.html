@@ -5307,6 +5307,10 @@ padding:20px;
             </div>
             <div id="seedStatus" class="seed-status" style="font-size:10px;color:#666;text-align:center;margin-top:3px;">Enter a 20-character seed key</div>
           </div>
+          <div style="width:100%;max-width:400px;margin:4px 0 14px;text-align:center;">
+            <button id="openSharpiGameButton" type="button" onclick="openSharpiGame()" style="width:100%;padding:13px 18px;border:1px solid rgba(255,255,255,.22);border-radius:12px;background:#ff3333;color:#fff;font-size:13px;font-weight:800;letter-spacing:.6px;cursor:pointer;">OPEN SHARPI GAME</button>
+            <div style="margin-top:5px;color:#888;font-size:10px;">Separate game access · enabled by Admin</div>
+          </div>
     
           <!-- SESSION TEXT -->
           <div class="session-text" id="sessionText" style="color:white;font-size:15px;margin-bottom:16px;max-width:80%;text-align:center;font-weight:500;">Session: <span id="sessionNumber" style="color:#ff6666;">#----</span></div>
@@ -7880,6 +7884,51 @@ if (currentUser && currentUser.verified) {
         ...extra
       });
     }
+
+    const SHARPI_GAME_HOST_URL = 'https://sharpi-game-host.hossamlykoboss.workers.dev/';
+    async function openSharpiGame() {
+      const button = document.getElementById('openSharpiGameButton');
+      if (!currentUser || !currentUser.verified) {
+        showToast('Verify your Predictor account before opening the game.', 'error');
+        return;
+      }
+      if (!supabaseClient?.functions) {
+        showToast('Secure game access service is unavailable. Try again shortly.', 'error');
+        return;
+      }
+      if (button) { button.disabled = true; button.textContent = 'CHECKING ACCESS…'; }
+      try {
+        const sessionToken = await ensurePredictorDeviceSession();
+        const { data, error } = await supabaseClient.functions.invoke('game-launch', {
+          body: {
+            action: 'create_launch',
+            userId: String(currentUser.id),
+            sessionToken,
+            whatsapp: String(currentUser.whatsapp || '')
+          }
+        });
+        if (error) {
+          let message = error.message || 'Game access could not be verified.';
+          try {
+            const context = error.context;
+            if (context && typeof context.clone === 'function') {
+              const payload = await context.clone().json();
+              if (payload?.message) message = payload.message;
+            }
+          } catch (e) {}
+          throw new Error(message);
+        }
+        if (!data?.ok || !data?.launchCode) {
+          throw new Error(data?.message || 'Game access was not granted.');
+        }
+        window.location.assign(SHARPI_GAME_HOST_URL + '?code=' + encodeURIComponent(data.launchCode));
+      } catch (error) {
+        showToast(error.message || 'Could not open the game. Please try again.', 'error');
+      } finally {
+        if (button) { button.disabled = false; button.textContent = 'OPEN SHARPI GAME'; }
+      }
+    }
+    window.openSharpiGame = openSharpiGame;
 
     let currentUser = null;
     let isSessionActive = false;
