@@ -1504,6 +1504,7 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
                 <button class="tab" data-tab="users">📱 Users <span class="tab-badge" id="userTabBadge">0</span></button>
                 <button class="tab" data-tab="blockedusers">⛔ Blocked Users</button>
                 <button class="tab" data-tab="predictoraccounts">🧾 Predictor Accounts</button>
+                <button class="tab" data-tab="gameaccess">🎮 Game Access</button>
                 <button class="tab" data-tab="sales">💰 Sales <span class="tab-badge" id="salesTabBadge">0</span></button>
                 <button class="tab" data-tab="withdrawals">💸 Withdrawals <span class="tab-badge" id="withdrawalQueueBadge">0</span></button>
                 <button class="tab" data-tab="notifications">🔔 Notifications <span class="tab-badge" id="adminMarketingNotificationBadge">0</span></button>
@@ -1827,6 +1828,19 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
                 <div class="filters"><input id="predictorAccountSearch" type="search" placeholder="Search name, phone or Predictor ID…" oninput="renderPredictorAccounts()"><select id="predictorAccountStatusFilter" onchange="renderPredictorAccounts()"><option value="all">All accounts</option><option value="locked">Locked</option><option value="unlocked">Unlocked</option></select></div>
                 <div id="predictorAccountsList"><div class="loading">Loading Predictor accounts…</div></div>
             </div>
+            <div class="tab-content" id="tab-gameaccess">
+                <div class="panel-header">
+                    <div class="title">🎮 Game Access</div>
+                    <div class="actions"><button class="btn btn-outline btn-sm" type="button" onclick="loadGameAccessAccounts()">↻ Refresh</button></div>
+                </div>
+                <p style="font-size:12px;color:var(--text-secondary);line-height:1.6;margin-bottom:14px">
+                    This is a separate game entitlement. It does not change Predictor payment unlocks, trusted-device authentication or account restrictions.
+                </p>
+                <div class="filters">
+                    <input id="gameAccessSearch" type="search" placeholder="Search name, WhatsApp or Predictor ID…" oninput="renderGameAccessAccounts()">
+                </div>
+                <div id="gameAccessAccountsList"><div class="loading">Open this section to load game permissions…</div></div>
+            </div>
             <div class="tab-content" id="tab-notifications">
                 <div class="panel-header"><div class="title">🔔 SHARPI Notifications</div><div class="actions"><button class="btn btn-outline btn-sm" onclick="loadAdminMarketingNotifications()">↻ Refresh</button></div></div>
                 <p style="font-size:12px;color:var(--text-secondary);margin-bottom:12px">Get push alerts for every new Quick Action, incoming Airtel payment, withdrawal request or status update, and every Admin notification.</p>
@@ -2127,6 +2141,78 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
                 showToast('Group links saved.','success');
             }catch(error){if(status)status.textContent='Save failed: '+(error.message||'Unknown error');showToast(error.message||'Could not save group links.','error');}
         }
+
+        let gameAccessAccounts=[];
+        async function gameAccessAdminRequest(action,payload={}){
+            const {data,error}=await supabaseClient.auth.getSession();
+            if(error)throw error;
+            const token=data?.session?.access_token;
+            if(!token)throw new Error('Admin session expired. Sign in again.');
+            const response=await fetch(SUPABASE_URL+'/functions/v1/game-launch',{
+                method:'POST',
+                headers:{'Content-Type':'application/json','apikey':SUPABASE_ANON_KEY,'Authorization':'Bearer '+token},
+                body:JSON.stringify({action,...payload})
+            });
+            const result=await response.json().catch(()=>({}));
+            if(!response.ok||result.ok!==true)throw new Error(result.message||'Game Access request failed.');
+            return result;
+        }
+        async function loadGameAccessAccounts(){
+            const target=document.getElementById('gameAccessAccountsList');
+            if(target)target.innerHTML='<div class="loading">Loading Predictor accounts and game permissions…</div>';
+            try{
+                const result=await gameAccessAdminRequest('admin_list_accounts');
+                gameAccessAccounts=Array.isArray(result.accounts)?result.accounts:[];
+                renderGameAccessAccounts();
+            }catch(error){
+                if(target)target.innerHTML='<div class="empty-state">Could not load Game Access: '+marketingEscapeHtml(error.message||'Unknown error')+'</div>';
+            }
+        }
+        function renderGameAccessAccounts(){
+            const target=document.getElementById('gameAccessAccountsList');if(!target)return;
+            const search=(document.getElementById('gameAccessSearch')?.value||'').trim().toLowerCase();
+            const rows=gameAccessAccounts.filter(row=>
+                [row.user_name,row.user_whatsapp,row.user_id].some(value=>String(value||'').toLowerCase().includes(search))
+            );
+            if(!rows.length){target.innerHTML='<div class="empty-state">No matching Predictor accounts found.</div>';return;}
+            target.innerHTML=rows.map(row=>{
+                const id=encodeURIComponent(String(row.user_id||''));
+                const name=marketingEscapeHtml(row.user_name||'Predictor customer');
+                const phone=marketingEscapeHtml(row.user_whatsapp||'');
+                const unlocked=row.is_unlocked===true;
+                const enabled=row.game_enabled===true;
+                const active=Number(row.active_sessions||0);
+                return '<div class="quick-action-card" style="margin-bottom:9px"><div class="qa-info"><div class="qa-name">'+name+'</div><div class="qa-detail"><span class="tag">'+phone+'</span><span class="tag">'+(unlocked?'Predictor unlocked':'Predictor locked')+'</span><span class="tag">'+(enabled?'Game enabled':'Game disabled')+'</span><span class="tag">'+active+'/1 active sessions</span></div></div><div class="qa-actions">'+
+                    '<button type="button" class="btn '+(enabled?'btn-red':'btn-green')+' btn-xs" onclick="setGameAccessPermission(\''+id+'\','+(!enabled)+')">'+(enabled?'Disable game':'Enable game')+'</button>'+
+                    (active>0?'<button type="button" class="btn btn-outline btn-xs" onclick="revokeGameAccessSessions(\''+id+'\')">Revoke sessions</button>':'')+
+                    '</div></div>';
+            }).join('');
+        }
+        async function setGameAccessPermission(encodedId,enabled){
+            const userId=decodeURIComponent(encodedId||'');
+            const row=gameAccessAccounts.find(item=>String(item.user_id)===userId);if(!row)return;
+            const action=enabled?'enable':'disable';
+            if(!confirm('Are you sure you want to '+action+' game access for '+(row.user_name||'this account')+'?'))return;
+            try{
+                await gameAccessAdminRequest('admin_set_permission',{userId,enabled,maxSessions:1});
+                showToast(enabled?'Game access enabled.':'Game access disabled; active sessions revoked.','success');
+                await loadGameAccessAccounts();
+            }catch(error){showToast(error.message||'Could not update Game Access.','error');}
+        }
+        async function revokeGameAccessSessions(encodedId){
+            const userId=decodeURIComponent(encodedId||'');
+            const row=gameAccessAccounts.find(item=>String(item.user_id)===userId);if(!row)return;
+            if(!confirm('Revoke all active game sessions for '+(row.user_name||'this account')+'?'))return;
+            try{
+                const result=await gameAccessAdminRequest('admin_revoke_sessions',{userId});
+                showToast('Revoked '+Number(result.revoked||0)+' game session(s).','success');
+                await loadGameAccessAccounts();
+            }catch(error){showToast(error.message||'Could not revoke game sessions.','error');}
+        }
+        window.loadGameAccessAccounts=loadGameAccessAccounts;
+        window.renderGameAccessAccounts=renderGameAccessAccounts;
+        window.setGameAccessPermission=setGameAccessPermission;
+        window.revokeGameAccessSessions=revokeGameAccessSessions;
 
         let predictorAccounts=[];
         async function loadPredictorAccounts(){
@@ -6596,6 +6682,7 @@ function normalizeWhatsAppDestination(value) {
                     loadPaymentHistory();
                 }
                 if (this.dataset.tab === 'predictoraccounts') loadPredictorAccounts();
+                if (this.dataset.tab === 'gameaccess') loadGameAccessAccounts();
                 if (this.dataset.tab === 'withdrawals') loadWithdrawalQueue();
                 if (this.dataset.tab === 'gatecontrol') loadGateUsers();
                 if (this.dataset.tab === 'gatesessions') loadGateSessions();
