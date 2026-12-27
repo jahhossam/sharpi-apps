@@ -7694,6 +7694,17 @@ async function restoreUserSession() {
       
 
         if (currentUser.verified) {
+            // A locally saved "verified" flag must not bypass trusted-device
+            // authentication after a page reload. Re-establish the server
+            // session before exposing the Predictor dashboard.
+            try {
+                await ensurePredictorDeviceSession();
+            } catch (error) {
+                console.warn('Predictor trusted-device reauthentication failed:', error);
+                showToast('This account could not be verified on this device. Check your connection or contact support for a reset.', 'error');
+                showPage('pageLanding');
+                return false;
+            }
             goToDashboard();
             return true;
         } else {
