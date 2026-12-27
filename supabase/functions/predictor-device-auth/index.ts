@@ -139,6 +139,21 @@ Deno.serve(async (req: Request) => {
       return response({ ok: true, ...(await verifyAuthentication(userId, String(body.challenge || ""), String(body.signature || ""))) });
     }
 
+    if (action === "admin_reset_device") {
+      const authorization = req.headers.get("authorization") || "";
+      const match = authorization.match(/^Bearer\s+(.+)$/i);
+      if (!match) return response({ ok: false, message: "Admin authentication is required." }, 401);
+      const { data: authData, error: authError } = await admin.auth.getUser(match[1]);
+      const adminUser = authData?.user;
+      if (authError || !adminUser || String(adminUser.email || "").toLowerCase() !== "hossamlykoboss@gmail.com" || !adminUser.email_confirmed_at) {
+        return response({ ok: false, message: "You are not authorized to reset Predictor devices." }, 403);
+      }
+      if (!userId || userId.length > 200) return response({ ok: false, message: "A valid Predictor account ID is required." }, 400);
+      const { data: reset, error: resetError } = await admin.rpc("admin_reset_predictor_device", { p_user_id: userId });
+      if (resetError) throw resetError;
+      return response({ ok: true, reset: reset === true });
+    }
+
     await requireSession(userId, String(body.sessionToken || ""));
 
     if (action === "sync_account") {
