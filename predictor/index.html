@@ -9184,6 +9184,11 @@ async function startFreeTrial() {
         }
         if (status.trial_used === true) {
             document.getElementById('trialExpiredText').style.display = 'block';
+            const startButton = document.querySelector('#freeTrialCard button');
+            if (startButton) {
+                startButton.disabled = true;
+                startButton.textContent = 'TRIAL USED';
+            }
             throw new Error('The Free Trial has already been used on this account, device or network.');
         }
         freeTrialShareProgress = {
