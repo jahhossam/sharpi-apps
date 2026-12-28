@@ -2535,11 +2535,13 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
                     cell('LAST GAME ACTIVITY',formatGameAccessDate(usage.last_activity_at))+
                 '</div>'+
                 '<div class="ga-detail-section"><h4>NEW SESSION SETTINGS</h4>'+
-                    '<div class="qa-detail" style="margin-bottom:8px">These settings are copied into the next session a player starts. Leave unused limits blank; set at least one limit or expiry. Existing sessions keep their original settings.</div>'+
+                    '<div class="qa-detail" style="margin-bottom:8px">These settings are copied into the next session a player starts. Leave unused limits blank. Set both multiplier bounds to randomise crash points within that range; existing sessions keep their original settings.</div>'+
                     '<div class="ga-detail-grid">'+
                         '<label class="ga-detail-cell"><span>SESSION DURATION · MINUTES · OPTIONAL</span><input id="gaSessionDuration" type="number" min="1" max="43200" placeholder="No time limit" value="'+(row.session_duration_minutes??'')+'" style="width:100%;min-width:0"></label>'+
                         '<label class="ga-detail-cell"><span>MAX PREDICTIONS · OPTIONAL</span><input id="gaSessionPredictionLimit" type="number" min="1" max="100000" placeholder="No limit" value="'+(row.session_prediction_limit??'')+'" style="width:100%;min-width:0"></label>'+
                         '<label class="ga-detail-cell"><span>MAX ROUNDS · OPTIONAL</span><input id="gaSessionRoundLimit" type="number" min="1" max="100000" placeholder="No limit" value="'+(row.session_round_limit??'')+'" style="width:100%;min-width:0"></label>'+
+                        '<label class="ga-detail-cell"><span>MINIMUM CRASH MULTIPLIER · OPTIONAL</span><input id="gaMultiplierMin" type="number" min="1" max="100" step="0.01" placeholder="No minimum" value="'+(row.multiplier_min??'')+'" style="width:100%;min-width:0"></label>'+
+                        '<label class="ga-detail-cell"><span>MAXIMUM CRASH MULTIPLIER · OPTIONAL</span><input id="gaMultiplierMax" type="number" min="1" max="100" step="0.01" placeholder="No maximum" value="'+(row.multiplier_max??'')+'" style="width:100%;min-width:0"></label>'+
                         '<label class="ga-detail-cell"><span>FIXED EXPIRY DATE · OPTIONAL</span><input id="gaSessionExpiry" type="datetime-local" value="'+gameAccessLocalDateTime(row.session_expiry_at)+'" style="width:100%;min-width:0"></label>'+
                     '</div>'+
                     '<button type="button" class="btn btn-primary" style="margin-top:10px;width:100%" onclick="setGameAccessSessionPolicy(\''+encodeURIComponent(userId)+'\')">Save settings for next session</button>'+
@@ -2575,16 +2577,22 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
             const predictionRaw=document.getElementById('gaSessionPredictionLimit')?.value.trim()||'';
             const roundRaw=document.getElementById('gaSessionRoundLimit')?.value.trim()||'';
             const expiryRaw=document.getElementById('gaSessionExpiry')?.value||'';
+            const multiplierMinRaw=document.getElementById('gaMultiplierMin')?.value.trim()||'';
+            const multiplierMaxRaw=document.getElementById('gaMultiplierMax')?.value.trim()||'';
             const predictionLimit=predictionRaw===''?null:Number(predictionRaw);
             const roundLimit=roundRaw===''?null:Number(roundRaw);
+            const multiplierMin=multiplierMinRaw===''?null:Number(multiplierMinRaw);
+            const multiplierMax=multiplierMaxRaw===''?null:Number(multiplierMaxRaw);
             if(duration!==null&&(!Number.isInteger(duration)||duration<1||duration>43200)){showToast('Session duration must be 1 to 43200 minutes, or blank.','error');return;}
-            if(duration===null&&predictionLimit===null&&roundLimit===null&&!expiryRaw){showToast('Set at least one session limit or expiry.','error');return;}
+            if(duration===null&&predictionLimit===null&&roundLimit===null&&!expiryRaw&&multiplierMin===null&&multiplierMax===null){showToast('Set at least one session limit, multiplier range or expiry.','error');return;}
             if(predictionLimit!==null&&(!Number.isInteger(predictionLimit)||predictionLimit<1||predictionLimit>100000)){showToast('Prediction limit must be 1 to 100000, or blank.','error');return;}
             if(roundLimit!==null&&(!Number.isInteger(roundLimit)||roundLimit<1||roundLimit>100000)){showToast('Round limit must be 1 to 100000, or blank.','error');return;}
+            if((multiplierMin===null)!==(multiplierMax===null)){showToast('Enter both minimum and maximum multipliers, or leave both blank.','error');return;}
+            if(multiplierMin!==null&&(!Number.isFinite(multiplierMin)||!Number.isFinite(multiplierMax)||multiplierMin<1||multiplierMax>100||multiplierMin>multiplierMax||Math.round(multiplierMin*100)!==multiplierMin*100||Math.round(multiplierMax*100)!==multiplierMax*100)){showToast('Multiplier range must be 1.00x–100.00x, with minimum not above maximum and at most 2 decimals.','error');return;}
             const expiryAt=expiryRaw?new Date(expiryRaw).toISOString():null;
             if(expiryAt&&new Date(expiryAt).getTime()<=Date.now()){showToast('Expiry must be a future date and time.','error');return;}
             try{
-                await gameAccessAdminRequest('admin_set_session_policy',{userId,durationMinutes:duration,predictionLimit,roundLimit,expiryAt});
+                await gameAccessAdminRequest('admin_set_session_policy',{userId,durationMinutes:duration,predictionLimit,roundLimit,expiryAt,multiplierMin,multiplierMax});
                 showToast('Settings saved for the next game session.','success');
                 await loadGameAccessAccounts();
                 openGameAccessPlayerDetail(encodeURIComponent(userId));
