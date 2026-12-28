@@ -1857,6 +1857,10 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
                         </div>
                         <div class="qa-detail" style="margin:12px 0 6px">DAILY ACTIVITY · LAST 7 DAYS</div>
                         <div id="gameAccessDailyReport"><div class="loading">Loading usage report…</div></div>
+                        <div class="qa-detail" style="margin:18px 0 6px">DAILY USAGE TREND · LAST 30 DAYS</div>
+                        <div id="gameAccessDaily30Report"><div class="loading">Loading 30-day trend…</div></div>
+                        <div class="qa-detail" style="margin:18px 0 6px">PLAYER RETENTION · LAST 8 WEEKS</div>
+                        <div id="gameAccessRetentionReport"><div class="loading">Loading retention report…</div></div>
                     </div>
                 </div>
                 <div class="panel" style="margin-bottom:12px">
@@ -2279,7 +2283,11 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
         window.loadGameAccessAccountUsage=loadGameAccessAccountUsage;
         async function loadGameAccessReports(){
             const target=document.getElementById('gameAccessDailyReport');
+            const trendTarget=document.getElementById('gameAccessDaily30Report');
+            const retentionTarget=document.getElementById('gameAccessRetentionReport');
             if(target)target.innerHTML='<div class="loading">Loading usage report…</div>';
+            if(trendTarget)trendTarget.innerHTML='<div class="loading">Loading 30-day trend…</div>';
+            if(retentionTarget)retentionTarget.innerHTML='<div class="loading">Loading retention report…</div>';
             try{
                 const result=await gameAccessAdminRequest('admin_get_reports');
                 const report=result.reports||{};
@@ -2290,13 +2298,33 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
                 if(target){
                     target.innerHTML=daily.length?daily.map(day=>{
                         const count=Number(day.sessions||0), players=Number(day.players||0);
-                        const width=Math.min(100,Math.max(0,count))*1;
+                        const width=Math.min(100,Math.max(0,count));
                         const label=new Date(day.day+'T00:00:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
                         return '<div style="display:grid;grid-template-columns:74px 1fr 42px;align-items:center;gap:8px;margin:7px 0"><div class="qa-detail">'+marketingEscapeHtml(label)+'</div><div style="height:8px;background:var(--border-color);border-radius:8px;overflow:hidden"><div style="height:8px;width:'+width+'%;background:#d6a900;border-radius:8px"></div></div><div class="qa-detail" style="text-align:right">'+count+' <span style="opacity:.7">('+players+')</span></div></div>';
                     }).join(''):'<div class="empty-state">No sessions recorded in this period.</div>';
                 }
+                const daily30=Array.isArray(report.daily_30d)?report.daily_30d:[];
+                if(trendTarget){
+                    const maxSessions=Math.max(1,...daily30.map(day=>Number(day.sessions||0)));
+                    trendTarget.innerHTML=daily30.length?daily30.map(day=>{
+                        const count=Number(day.sessions||0),players=Number(day.players||0);
+                        const width=Math.round(count/maxSessions*100);
+                        const label=new Date(day.day+'T00:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'});
+                        return '<div style="display:grid;grid-template-columns:48px 1fr 58px;align-items:center;gap:7px;margin:5px 0"><div class="qa-detail">'+marketingEscapeHtml(label)+'</div><div style="height:7px;background:rgba(255,255,255,.08);border-radius:8px;overflow:hidden"><div style="height:7px;width:'+width+'%;background:#d6a900;border-radius:8px"></div></div><div class="qa-detail" style="text-align:right">'+count+' · '+players+'p</div></div>';
+                    }).join(''):'<div class="empty-state">No sessions recorded in the last 30 days.</div>';
+                }
+                const weeks=Array.isArray(report.weekly_retention)?report.weekly_retention:[];
+                if(retentionTarget){
+                    retentionTarget.innerHTML=weeks.length?'<div class="qa-detail" style="display:grid;grid-template-columns:1fr 55px 65px 55px;gap:5px;margin-bottom:7px"><span>WEEK</span><span>PLAYERS</span><span>RETURNED</span><span>RATE</span></div>'+weeks.map(week=>{
+                        const label=new Date(week.week+'T00:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'});
+                        return '<div style="display:grid;grid-template-columns:1fr 55px 65px 55px;gap:5px;padding:7px 0;border-top:1px solid rgba(255,255,255,.06)"><div class="qa-detail">'+marketingEscapeHtml(label)+'</div><div class="qa-name">'+Number(week.players||0)+'</div><div class="qa-name">'+Number(week.returning_players||0)+'</div><div class="qa-name" style="color:#34d399">'+Number(week.retention_percent||0)+'%</div></div>';
+                    }).join(''):'<div class="empty-state">No weekly player activity yet.</div>';
+                }
             }catch(error){
-                if(target)target.innerHTML='<div class="empty-state">Usage report unavailable: '+marketingEscapeHtml(error.message||'Unknown error')+'</div>';
+                const message=marketingEscapeHtml(error.message||'Unknown error');
+                if(target)target.innerHTML='<div class="empty-state">Usage report unavailable: '+message+'</div>';
+                if(trendTarget)trendTarget.innerHTML='<div class="empty-state">Trend unavailable: '+message+'</div>';
+                if(retentionTarget)retentionTarget.innerHTML='<div class="empty-state">Retention unavailable: '+message+'</div>';
             }
         }
         window.loadGameAccessReports=loadGameAccessReports;
