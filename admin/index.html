@@ -2548,7 +2548,7 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
                 '</div>'+
                 '<div class="ga-detail-actions">'+
                     '<button type="button" class="btn '+(enabled?'btn-red':'btn-green')+'" onclick="setGameAccessPermission(\''+encodeURIComponent(userId)+'\','+(!enabled)+')">'+(enabled?'Disable game':'Enable game')+'</button>'+
-                    (enabled&&Number(row.active_sessions||0)===0?(row.session_available===true?'<button type="button" class="btn btn-outline" disabled>Session ready to launch</button>':'<button type="button" class="btn btn-outline" onclick="issueGameAccessSession(\\''+encodeURIComponent(userId)+'\\')">Issue new session</button>'):'')+
+                    (enabled&&Number(row.active_sessions||0)===0?(row.session_available===true?'<button type="button" class="btn btn-outline" disabled>Session ready to launch</button>':'<button type="button" class="btn btn-outline" onclick="issueGameAccessSession(\''+encodeURIComponent(userId)+'\')">Issue new session</button>'):'')+
                     (Number(row.active_sessions||0)>0?'<button type="button" class="btn btn-outline" onclick="revokeGameAccessSessions(\''+encodeURIComponent(userId)+'\')">Revoke sessions</button>':'')+
                 '</div>';
             modal.hidden=false;modal.setAttribute('aria-hidden','false');
