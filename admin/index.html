@@ -2503,7 +2503,6 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
                 return '<div class="quick-action-card" style="margin-bottom:9px"><div class="qa-info"><div class="qa-name">'+name+'</div><div class="qa-detail"><span class="tag">'+phone+'</span><span class="tag">'+(unlocked?'Predictor unlocked':'Predictor locked')+'</span><span class="tag">'+(enabled?'Game enabled':'Game disabled')+'</span><span class="tag">'+active+'/1 active sessions</span></div></div><div class="qa-actions">'+
                     '<button type="button" class="btn btn-outline btn-xs" onclick="openGameAccessPlayerDetail(\''+id+'\')">View details</button>'+
                     '<button type="button" class="btn '+(enabled?'btn-red':'btn-green')+' btn-xs" onclick="setGameAccessPermission(\''+id+'\','+(!enabled)+')">'+(enabled?'Disable game':'Enable game')+'</button>'+
-                    (enabled&&Number(row.active_sessions||0)===0?(row.session_available===true?'<button type="button" class="btn btn-outline" disabled>Session ready to launch</button>':'<button type="button" class="btn btn-outline" onclick="issueGameAccessSession(\\''+encodeURIComponent(userId)+'\\')">Issue new session</button>'):'')+
                     (active>0?'<button type="button" class="btn btn-outline btn-xs" onclick="revokeGameAccessSessions(\''+id+'\')">Revoke sessions</button>':'')+
                     '</div></div>';
             }).join('');
@@ -2549,6 +2548,7 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
                 '</div>'+
                 '<div class="ga-detail-actions">'+
                     '<button type="button" class="btn '+(enabled?'btn-red':'btn-green')+'" onclick="setGameAccessPermission(\''+encodeURIComponent(userId)+'\','+(!enabled)+')">'+(enabled?'Disable game':'Enable game')+'</button>'+
+                    (enabled&&Number(row.active_sessions||0)===0?(row.session_available===true?'<button type="button" class="btn btn-outline" disabled>Session ready to launch</button>':'<button type="button" class="btn btn-outline" onclick="issueGameAccessSession(\\''+encodeURIComponent(userId)+'\\')">Issue new session</button>'):'')+
                     (Number(row.active_sessions||0)>0?'<button type="button" class="btn btn-outline" onclick="revokeGameAccessSessions(\''+encodeURIComponent(userId)+'\')">Revoke sessions</button>':'')+
                 '</div>';
             modal.hidden=false;modal.setAttribute('aria-hidden','false');
