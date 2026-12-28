@@ -1407,6 +1407,65 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
         .admin-top-metric .metric-label{font-size:7px;line-height:1.2;font-weight:800;letter-spacing:.35px;color:#4b5563;text-transform:uppercase;white-space:nowrap}
         #adminGlobalClicks{color:#05070a;text-shadow:none;pointer-events:none}
         @media(max-width:600px){#adminTopMetrics{gap:4px}.admin-top-metric{min-width:65px;padding:4px 6px}.admin-top-metric .metric-value{font-size:10px}.admin-top-metric .metric-label{font-size:6px}}
+
+        /* GAME ACCESS — isolated mobile-first workspace */
+        #tab-gameaccess .ga-workspace{color:#eef3fb;max-width:100%;min-width:0}
+        #tab-gameaccess .ga-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px}
+        #tab-gameaccess .ga-eyebrow{font-size:9px;letter-spacing:1.7px;font-weight:800;color:#fbbf24;margin-bottom:5px}
+        #tab-gameaccess .ga-heading h2{font-size:21px;line-height:1.2;color:#fff;margin:0}
+        #tab-gameaccess .ga-heading p,#tab-gameaccess .ga-section-head p{font-size:11px;color:#aab7c8;line-height:1.5;margin-top:4px}
+        #tab-gameaccess .ga-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-bottom:12px}
+        #tab-gameaccess .ga-metric{min-width:0;background:#101a29;border:1px solid #263448;border-radius:12px;padding:10px}
+        #tab-gameaccess .ga-metric span{display:block;color:#aebbd0;font-size:9px;line-height:1.3;min-height:23px}
+        #tab-gameaccess .ga-metric strong{display:block;color:#fbbf24;font-size:21px;line-height:1.2;margin-top:4px;overflow-wrap:anywhere}
+        #tab-gameaccess .ga-nav{position:sticky;top:0;z-index:5;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;padding:6px;margin:0 0 14px;background:#080e18;border:1px solid #29364a;border-radius:13px}
+        #tab-gameaccess .ga-nav-btn{min-height:42px;border:1px solid transparent;border-radius:9px;background:transparent;color:#aebbd0;font:600 11px inherit;cursor:pointer;padding:7px 4px}
+        #tab-gameaccess .ga-nav-btn.active{background:#fbbf24;color:#111827;border-color:#fbbf24}
+        #tab-gameaccess .ga-view{display:none;min-width:0}
+        #tab-gameaccess .ga-view.active{display:block}
+        #tab-gameaccess .ga-section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 12px}
+        #tab-gameaccess .ga-section-head h3{font-size:16px;color:#fff}
+        #tab-gameaccess .ga-count{font-size:10px;color:#fbbf24;white-space:nowrap}
+        #tab-gameaccess .ga-search-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(115px,155px);gap:8px;margin-bottom:12px}
+        #tab-gameaccess .ga-search-row input,#tab-gameaccess .ga-search-row select{width:100%;min-width:0;min-height:43px;background:#0a111c;border:1px solid #344258;border-radius:10px;color:#f8fafc;padding:10px;font:12px inherit}
+        #tab-gameaccess .ga-search-row input::placeholder{color:#8492a7}
+        #tab-gameaccess #gameAccessAccountsList .quick-action-card{display:flex;flex-direction:column;align-items:stretch;gap:11px;margin:0 0 9px;padding:13px;background:#0d1623!important;border:1px solid #2a394e;border-radius:13px}
+        #tab-gameaccess #gameAccessAccountsList .qa-info{display:block;min-width:0}
+        #tab-gameaccess #gameAccessAccountsList .qa-info>.qa-name{font-size:14px;line-height:1.35;margin-bottom:8px;overflow-wrap:anywhere}
+        #tab-gameaccess #gameAccessAccountsList .qa-info>.qa-detail{display:flex;gap:6px;line-height:1.6}
+        #tab-gameaccess #gameAccessAccountsList .qa-info>.qa-detail .tag{font-size:10px;padding:3px 7px;border-radius:7px}
+        #tab-gameaccess #gameAccessAccountsList .qa-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+        #tab-gameaccess #gameAccessAccountsList .qa-actions .btn{justify-content:center;min-height:39px;font-size:11px;white-space:normal}
+        #tab-gameaccess .ga-toolbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+        #tab-gameaccess .ga-summary{font-size:11px;color:#b8c5d7;line-height:1.5}
+        #tab-gameaccess .ga-actions{display:flex;gap:6px;flex-wrap:wrap}
+        #tab-gameaccess .ga-report-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+        #tab-gameaccess .ga-report-metrics .ga-metric:last-child{grid-column:1/-1}
+        #tab-gameaccess .ga-report-block{margin-top:16px;padding-top:13px;border-top:1px solid #273448}
+        #tab-gameaccess .ga-report-block h4{font-size:12px;color:#fbbf24;margin-bottom:8px}
+        #tab-gameaccess .ga-help,#tab-gameaccess .ga-footnote{font-size:10px;line-height:1.5;color:#8e9db2}
+        #tab-gameaccess .ga-date-range{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end;margin:10px 0}
+        #tab-gameaccess .ga-date-range label{font-size:10px;color:#aebbd0}
+        #tab-gameaccess .ga-date-range input{display:block;width:100%;min-width:0;margin-top:5px;min-height:40px;padding:8px;background:#0a111c;color:#fff;border:1px solid #344258;border-radius:9px}
+        #tab-gameaccess .ga-date-range button{grid-column:1/-1;min-height:38px}
+        #tab-gameaccess .ga-footnote{margin-top:18px;padding:10px;border-top:1px solid #263448}
+        @media(max-width:520px){
+          #tab-gameaccess .ga-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+          #tab-gameaccess .ga-metric{padding:9px}
+          #tab-gameaccess .ga-metric span{min-height:0}
+          #tab-gameaccess .ga-heading .btn{min-height:40px;padding:8px 10px}
+          #tab-gameaccess .ga-search-row{grid-template-columns:1fr}
+          #tab-gameaccess .ga-nav{margin-left:-2px;margin-right:-2px}
+          #tab-gameaccess .ga-nav-btn{font-size:10px;min-height:44px}
+          #tab-gameaccess .ga-section-head{align-items:flex-start}
+          #tab-gameaccess .ga-actions{justify-content:flex-end}
+        }
+        @media(min-width:700px){
+          #tab-gameaccess .ga-report-metrics{grid-template-columns:repeat(5,minmax(0,1fr))}
+          #tab-gameaccess .ga-report-metrics .ga-metric:last-child{grid-column:auto}
+          #tab-gameaccess #gameAccessAccountsList .quick-action-card{flex-direction:row;align-items:center}
+          #tab-gameaccess #gameAccessAccountsList .qa-actions{display:flex}
+        }
 </style>
 </head>
 <body>
@@ -1832,75 +1891,64 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
                 <div id="predictorAccountsList"><div class="loading">Loading Predictor accounts…</div></div>
             </div>
             <div class="tab-content" id="tab-gameaccess">
-                <div class="panel-header">
-                    <div class="title">🎮 Game Access</div>
-                    <div class="actions"><button class="btn btn-outline btn-sm" type="button" onclick="loadGameAccessAccounts()">↻ Refresh</button></div>
-                </div>
-                <p style="font-size:12px;color:var(--text-secondary);line-height:1.6;margin-bottom:14px">
-                    This is a separate game entitlement. It does not change Predictor payment unlocks, trusted-device authentication or account restrictions.
-                </p>
-                <div id="gameAccessOverview" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin:0 0 12px">
-                    <div class="quick-action-card" style="padding:12px"><div class="qa-detail">TOTAL ACCOUNTS</div><div id="gaTotal" class="qa-name">—</div></div>
-                    <div class="quick-action-card" style="padding:12px"><div class="qa-detail">GAME ENABLED</div><div id="gaEnabled" class="qa-name">—</div></div>
-                    <div class="quick-action-card" style="padding:12px"><div class="qa-detail">ACTIVE PLAYERS</div><div id="gaActive" class="qa-name">—</div></div>
-                    <div class="quick-action-card" style="padding:12px"><div class="qa-detail">PREDICTOR UNLOCKED</div><div id="gaUnlocked" class="qa-name">—</div></div>
-                </div>
-                <div class="panel" style="margin-bottom:12px">
-                    <div class="panel-header" style="margin-bottom:8px"><div class="title">Game Usage Reports</div><div class="actions"><button class="btn btn-outline btn-xs" type="button" onclick="exportGameAccessReports()">↓ Export reports</button><button class="btn btn-outline btn-xs" type="button" onclick="loadGameAccessReports()">↻ Refresh reports</button></div></div>
-                    <div id="gameAccessReports">
-                        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px">
-                            <div class="quick-action-card" style="padding:10px"><div class="qa-detail">SESSIONS TODAY</div><div id="garToday" class="qa-name">—</div></div>
-                            <div class="quick-action-card" style="padding:10px"><div class="qa-detail">LAST 7 DAYS</div><div id="gar7d" class="qa-name">—</div></div>
-                            <div class="quick-action-card" style="padding:10px"><div class="qa-detail">LAST 30 DAYS</div><div id="gar30d" class="qa-name">—</div></div>
-                            <div class="quick-action-card" style="padding:10px"><div class="qa-detail">UNIQUE PLAYERS (30D)</div><div id="garPlayers" class="qa-name">—</div></div>
-                            <div class="quick-action-card" style="padding:10px"><div class="qa-detail">ACTIVE SESSIONS</div><div id="garActive" class="qa-name">—</div></div>
-                        </div>
-                        <div class="qa-detail" style="margin:12px 0 6px">DAILY ACTIVITY · LAST 7 DAYS</div>
-                        <div id="gameAccessDailyReport"><div class="loading">Loading usage report…</div></div>
-                        <div class="qa-detail" style="margin:18px 0 6px">DAILY USAGE · CUSTOM DATE RANGE (AVAILABLE LAST 30 DAYS)</div>
-                        <div class="filters" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
-                            <label class="qa-detail">FROM <input id="gameAccessReportFrom" type="date" onchange="renderGameAccessReportRange()" style="display:block;max-width:155px"></label>
-                            <label class="qa-detail">TO <input id="gameAccessReportTo" type="date" onchange="renderGameAccessReportRange()" style="display:block;max-width:155px"></label>
-                            <button class="btn btn-outline btn-xs" type="button" onclick="resetGameAccessReportRange()">Last 30 days</button>
-                        </div>
-                        <div id="gameAccessReportRangeSummary" class="qa-detail" style="margin-bottom:8px">Select a date range.</div>
-                        <div id="gameAccessDaily30Report"><div class="loading">Loading 30-day trend…</div></div>
-                        <div class="qa-detail" style="margin:18px 0 6px">PLAYER RETENTION · LAST 8 WEEKS</div>
-                        <div id="gameAccessRetentionReport"><div class="loading">Loading retention report…</div></div>
+                <div class="ga-workspace">
+                    <header class="ga-heading">
+                        <div><div class="ga-eyebrow">SHARPI CONTROL</div><h2>🎮 Game Access</h2><p>Manage player permissions, sessions and usage.</p></div>
+                        <button class="btn btn-outline" type="button" onclick="loadGameAccessAccounts()">↻ Refresh</button>
+                    </header>
+                    <div id="gameAccessOverview" class="ga-metrics">
+                        <div class="ga-metric"><span>Total accounts</span><strong id="gaTotal">—</strong></div>
+                        <div class="ga-metric"><span>Game enabled</span><strong id="gaEnabled">—</strong></div>
+                        <div class="ga-metric"><span>Playing now</span><strong id="gaActive">—</strong></div>
+                        <div class="ga-metric"><span>Predictor unlocked</span><strong id="gaUnlocked">—</strong></div>
                     </div>
+                    <nav class="ga-nav" aria-label="Game Access views">
+                        <button type="button" class="ga-nav-btn active" data-ga-view="accounts" onclick="switchGameAccessView('accounts')">Players</button>
+                        <button type="button" class="ga-nav-btn" data-ga-view="usage" onclick="switchGameAccessView('usage')">Player usage</button>
+                        <button type="button" class="ga-nav-btn" data-ga-view="sessions" onclick="switchGameAccessView('sessions')">Sessions</button>
+                        <button type="button" class="ga-nav-btn" data-ga-view="analytics" onclick="switchGameAccessView('analytics')">Analytics</button>
+                    </nav>
+                    <section class="ga-view active" id="ga-view-accounts">
+                        <div class="ga-section-head"><div><h3>Player access</h3><p>Find an account and enable, disable or revoke access.</p></div><span class="ga-count" id="gaVisibleCount">All players</span></div>
+                        <div class="ga-search-row">
+                            <input id="gameAccessSearch" type="search" placeholder="Search name, phone or Predictor ID…" oninput="renderGameAccessAccounts()">
+                            <select id="gameAccessStatusFilter" onchange="renderGameAccessAccounts()" aria-label="Filter Game Access accounts">
+                                <option value="all">All players</option><option value="enabled">Game enabled</option><option value="disabled">Game disabled</option><option value="active">Playing now</option><option value="unlocked">Predictor unlocked</option><option value="locked">Predictor locked</option>
+                            </select>
+                        </div>
+                        <div id="gameAccessAccountsList"><div class="loading">Open this section to load game permissions…</div></div>
+                    </section>
+                    <section class="ga-view" id="ga-view-usage">
+                        <div class="ga-section-head"><div><h3>Player usage</h3><p>Compare player activity and identify inactive accounts.</p></div><button class="btn btn-outline btn-sm" type="button" onclick="loadGameAccessAccountUsage()">↻ Refresh</button></div>
+                        <div class="ga-toolbar"><div id="gameAccessUsageSummary" class="ga-summary">Loading player activity…</div><button class="btn btn-outline btn-sm" type="button" onclick="exportGameAccessAccountUsage()">↓ Export CSV</button></div>
+                        <div class="ga-search-row">
+                            <input id="gameAccessUsageSearch" type="search" placeholder="Find player by name or WhatsApp…" oninput="renderGameAccessAccountUsage()">
+                            <select id="gameAccessUsageFilter" onchange="renderGameAccessAccountUsage()" aria-label="Filter player usage">
+                                <option value="all">All players</option><option value="active">Active in last 7 days</option><option value="inactive7">Inactive 7+ days</option><option value="inactive30">Inactive 30+ days</option><option value="enabled">Game enabled</option><option value="disabled">Game disabled</option>
+                            </select>
+                        </div>
+                        <div id="gameAccessAccountUsageList"><div class="loading">Loading player usage…</div></div>
+                    </section>
+                    <section class="ga-view" id="ga-view-sessions">
+                        <div class="ga-section-head"><div><h3>Recent sessions</h3><p>Review current, expired and revoked game sessions.</p></div><button class="btn btn-outline btn-sm" type="button" onclick="loadGameAccessActivity()">↻ Refresh</button></div>
+                        <div id="gameAccessActivityList"><div class="loading">Loading recent session activity…</div></div>
+                    </section>
+                    <section class="ga-view" id="ga-view-analytics">
+                        <div class="ga-section-head"><div><h3>Usage analytics</h3><p>Trends, date ranges and player retention.</p></div><div class="ga-actions"><button class="btn btn-outline btn-sm" type="button" onclick="exportGameAccessReports()">↓ Export</button><button class="btn btn-outline btn-sm" type="button" onclick="loadGameAccessReports()">↻ Refresh</button></div></div>
+                        <div id="gameAccessReports">
+                            <div class="ga-report-metrics">
+                                <div class="ga-metric"><span>Sessions today</span><strong id="garToday">—</strong></div><div class="ga-metric"><span>Last 7 days</span><strong id="gar7d">—</strong></div><div class="ga-metric"><span>Last 30 days</span><strong id="gar30d">—</strong></div><div class="ga-metric"><span>Unique players · 30d</span><strong id="garPlayers">—</strong></div><div class="ga-metric"><span>Active sessions</span><strong id="garActive">—</strong></div>
+                            </div>
+                            <div class="ga-report-block"><h4>Daily activity · 7 days</h4><div id="gameAccessDailyReport"><div class="loading">Loading usage report…</div></div></div>
+                            <div class="ga-report-block"><h4>Daily usage · Custom date range</h4><p class="ga-help">Available data: last 30 days.</p>
+                                <div class="ga-date-range"><label>From<input id="gameAccessReportFrom" type="date" onchange="renderGameAccessReportRange()"></label><label>To<input id="gameAccessReportTo" type="date" onchange="renderGameAccessReportRange()"></label><button class="btn btn-outline btn-sm" type="button" onclick="resetGameAccessReportRange()">Last 30 days</button></div>
+                                <div id="gameAccessReportRangeSummary" class="ga-summary">Select a date range.</div><div id="gameAccessDaily30Report"><div class="loading">Loading 30-day trend…</div></div>
+                            </div>
+                            <div class="ga-report-block"><h4>Player retention · 8 weeks</h4><div id="gameAccessRetentionReport"><div class="loading">Loading retention report…</div></div></div>
+                        </div>
+                    </section>
+                    <p class="ga-footnote">Game entitlement is separate from Predictor payment unlocks, trusted-device authentication and account restrictions.</p>
                 </div>
-                <div class="panel" style="margin-bottom:12px">
-                    <div class="panel-header" style="margin-bottom:8px"><div class="title">Player Usage by Account</div><div class="actions"><button class="btn btn-outline btn-xs" type="button" onclick="exportGameAccessAccountUsage()">↓ Export CSV</button><button class="btn btn-outline btn-xs" type="button" onclick="loadGameAccessAccountUsage()">↻ Refresh players</button></div></div>
-                    <div id="gameAccessUsageSummary" class="qa-detail" style="margin-bottom:10px">Loading player activity…</div>
-                    <div class="filters" style="margin-bottom:10px">
-                        <input id="gameAccessUsageSearch" type="search" placeholder="Find a player by name or WhatsApp…" oninput="renderGameAccessAccountUsage()" style="min-width:180px">
-                        <select id="gameAccessUsageFilter" onchange="renderGameAccessAccountUsage()" aria-label="Filter player usage">
-                            <option value="all">All players</option>
-                            <option value="active">Active in last 7 days</option>
-                            <option value="inactive7">No activity for 7+ days</option>
-                            <option value="inactive30">No activity for 30+ days</option>
-                            <option value="enabled">Game enabled</option>
-                            <option value="disabled">Game disabled</option>
-                        </select>
-                    </div>
-                    <div id="gameAccessAccountUsageList"><div class="loading">Loading player usage…</div></div>
-                </div>
-                <div class="panel" style="margin-bottom:12px">
-                    <div class="panel-header" style="margin-bottom:8px"><div class="title">Recent Game Sessions</div><button class="btn btn-outline btn-xs" type="button" onclick="loadGameAccessActivity()">↻ Refresh history</button></div>
-                    <div id="gameAccessActivityList"><div class="loading">Loading recent session activity…</div></div>
-                </div>
-                <div class="filters">
-                    <input id="gameAccessSearch" type="search" placeholder="Search name, WhatsApp or Predictor ID…" oninput="renderGameAccessAccounts()">
-                    <select id="gameAccessStatusFilter" onchange="renderGameAccessAccounts()" aria-label="Filter Game Access accounts">
-                        <option value="all">All accounts</option>
-                        <option value="enabled">Game enabled</option>
-                        <option value="disabled">Game disabled</option>
-                        <option value="active">Currently playing</option>
-                        <option value="unlocked">Predictor unlocked</option>
-                        <option value="locked">Predictor locked</option>
-                    </select>
-                </div>
-                <div id="gameAccessAccountsList"><div class="loading">Open this section to load game permissions…</div></div>
             </div>
             <div class="tab-content" id="tab-notifications">
                 <div class="panel-header"><div class="title">🔔 SHARPI Notifications</div><div class="actions"><button class="btn btn-outline btn-sm" onclick="loadAdminMarketingNotifications()">↻ Refresh</button></div></div>
@@ -2456,6 +2504,13 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
                 await loadGameAccessAccounts();
             }catch(error){showToast(error.message||'Could not revoke game sessions.','error');}
         }
+        function switchGameAccessView(view){
+            const allowed=['accounts','usage','sessions','analytics'];
+            if(!allowed.includes(view))return;
+            document.querySelectorAll('#tab-gameaccess .ga-nav-btn').forEach(button=>button.classList.toggle('active',button.dataset.gaView===view));
+            document.querySelectorAll('#tab-gameaccess .ga-view').forEach(panel=>panel.classList.toggle('active',panel.id==='ga-view-'+view));
+        }
+        window.switchGameAccessView=switchGameAccessView;
         window.loadGameAccessAccounts=loadGameAccessAccounts;
         window.renderGameAccessAccounts=renderGameAccessAccounts;
         window.setGameAccessPermission=setGameAccessPermission;
