@@ -2530,6 +2530,7 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
                     cell('TOTAL SESSIONS',usage.total_sessions??'No recorded sessions')+
                     cell('SESSIONS · LAST 30 DAYS',usage.sessions_30d??'—')+
                     cell('ACTIVE DAYS · LAST 30 DAYS',usage.active_days_30d??'—')+
+                    cell('TOTAL CASHED OUT · ALL SESSIONS',Number(row.total_cashout||0).toLocaleString()+' UGX')+
                     cell('FIRST GAME SESSION',formatGameAccessDate(usage.first_session_at))+
                     cell('LAST GAME ACTIVITY',formatGameAccessDate(usage.last_activity_at))+
                 '</div>'+
@@ -2542,6 +2543,14 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
                         '<label class="ga-detail-cell"><span>FIXED EXPIRY DATE · OPTIONAL</span><input id="gaSessionExpiry" type="datetime-local" value="'+gameAccessLocalDateTime(row.session_expiry_at)+'" style="width:100%;min-width:0"></label>'+
                     '</div>'+
                     '<button type="button" class="btn btn-primary" style="margin-top:10px;width:100%" onclick="setGameAccessSessionPolicy(\''+encodeURIComponent(userId)+'\')">Save settings for next session</button>'+
+                '</div>'+
+                '<div class="ga-detail-section"><h4>CUMULATIVE CASHOUT LIMIT</h4>'+
+                    '<div class="qa-detail" style="margin-bottom:8px">The total below is stored permanently for this Predictor account and carries across sessions and devices. Reaching the limit revokes the active game session. Clear the limit to remove the cap; the accumulated total remains unchanged.</div>'+
+                    '<div class="ga-detail-grid">'+
+                        '<div class="ga-detail-cell"><span>TOTAL CASHED OUT · PERSISTENT</span><strong>'+Number(row.total_cashout||0).toLocaleString()+' UGX</strong></div>'+
+                        '<label class="ga-detail-cell"><span>MAXIMUM CUMULATIVE CASHOUT · UGX</span><input id="gaCashoutLimit" type="number" min="1" max="1000000000000" step="0.01" placeholder="No limit" value="'+(row.cashout_limit??'')+'" style="width:100%;min-width:0"></label>'+
+                    '</div>'+
+                    '<button type="button" class="btn btn-primary" style="margin-top:10px;width:100%" onclick="setGameAccessCashoutLimit(\''+encodeURIComponent(userId)+'\')">Save cashout limit</button>'+
                 '</div>'+
                 '<div class="ga-detail-section"><h4>RECENT SESSION HISTORY</h4>'+
                     (sessions.length?sessions.map(item=>'<div class="ga-detail-session"><strong>'+marketingEscapeHtml(String(item.status||'unknown').toUpperCase())+'</strong><br>Started: '+marketingEscapeHtml(formatGameAccessDate(item.started_at))+'<br>Last activity: '+marketingEscapeHtml(formatGameAccessDate(item.last_activity_at))+'<br>Expires: '+marketingEscapeHtml(formatGameAccessDate(item.expires_at))+'<br>Session duration: '+marketingEscapeHtml(String(item.duration_minutes??'—'))+' min<br>Predictions: '+marketingEscapeHtml(String(item.predictions_used??0))+' / '+marketingEscapeHtml(String(item.prediction_limit??'No limit'))+'<br>Rounds: '+marketingEscapeHtml(String(item.rounds_used??0))+' / '+marketingEscapeHtml(String(item.round_limit??'No limit'))+(item.revoked_at?'<br>Revoked: '+marketingEscapeHtml(formatGameAccessDate(item.revoked_at)):'')+'</div>').join(''):'<div class="empty-state">No session history available in the last 30 days.</div>')+
@@ -2581,6 +2590,19 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
                 openGameAccessPlayerDetail(encodeURIComponent(userId));
             }catch(error){showToast(error.message||'Could not save session settings.','error');}
         }
+        async function setGameAccessCashoutLimit(encodedId){
+            const userId=decodeURIComponent(encodedId||'');
+            const raw=document.getElementById('gaCashoutLimit')?.value.trim()||'';
+            const cashoutLimit=raw===''?null:Number(raw);
+            if(cashoutLimit!==null&&(!Number.isFinite(cashoutLimit)||cashoutLimit<1||cashoutLimit>1000000000000)){showToast('Cashout limit must be at least 1 UGX, or blank.','error');return;}
+            try{
+                await gameAccessAdminRequest('admin_set_cashout_limit',{userId,cashoutLimit});
+                showToast(cashoutLimit===null?'Cashout limit removed. Persistent total was kept.':'Cumulative cashout limit saved.','success');
+                await loadGameAccessAccounts();
+                openGameAccessPlayerDetail(encodeURIComponent(userId));
+            }catch(error){showToast(error.message||'Could not save cashout limit.','error');}
+        }
+        window.setGameAccessCashoutLimit=setGameAccessCashoutLimit;
         window.setGameAccessSessionPolicy=setGameAccessSessionPolicy;
         function closeGameAccessPlayerDetail(){
             const modal=document.getElementById('gameAccessPlayerDetailModal');
