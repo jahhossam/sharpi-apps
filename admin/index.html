@@ -1419,7 +1419,7 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
         #tab-gameaccess .ga-metric span{display:block;color:#aebbd0;font-size:9px;line-height:1.3;min-height:23px}
         #tab-gameaccess .ga-metric strong{display:block;color:#fbbf24;font-size:21px;line-height:1.2;margin-top:4px;overflow-wrap:anywhere}
         #tab-gameaccess .ga-nav{position:sticky;top:0;z-index:5;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;padding:6px;margin:0 0 14px;background:#080e18;border:1px solid #29364a;border-radius:13px}
-        #tab-gameaccess .ga-nav-btn{min-height:42px;border:1px solid transparent;border-radius:9px;background:transparent;color:#aebbd0;font:600 11px inherit;cursor:pointer;padding:7px 4px}
+        #tab-gameaccess .ga-nav-btn{min-height:42px;border:1px solid transparent;border-radius:9px;background:transparent;color:#aebbd0;font-family:inherit;font-size:11px;font-weight:600;cursor:pointer;padding:7px 4px}
         #tab-gameaccess .ga-nav-btn.active{background:#fbbf24;color:#111827;border-color:#fbbf24}
         #tab-gameaccess .ga-view{display:none;min-width:0}
         #tab-gameaccess .ga-view.active{display:block}
@@ -1427,7 +1427,7 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
         #tab-gameaccess .ga-section-head h3{font-size:16px;color:#fff}
         #tab-gameaccess .ga-count{font-size:10px;color:#fbbf24;white-space:nowrap}
         #tab-gameaccess .ga-search-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(115px,155px);gap:8px;margin-bottom:12px}
-        #tab-gameaccess .ga-search-row input,#tab-gameaccess .ga-search-row select{width:100%;min-width:0;min-height:43px;background:#0a111c;border:1px solid #344258;border-radius:10px;color:#f8fafc;padding:10px;font:12px inherit}
+        #tab-gameaccess .ga-search-row input,#tab-gameaccess .ga-search-row select{width:100%;min-width:0;min-height:43px;background:#0a111c;border:1px solid #344258;border-radius:10px;color:#f8fafc;padding:10px;font-family:inherit;font-size:12px}
         #tab-gameaccess .ga-search-row input::placeholder{color:#8492a7}
         #tab-gameaccess #gameAccessAccountsList .quick-action-card{display:flex;flex-direction:column;align-items:stretch;gap:11px;margin:0 0 9px;padding:13px;background:#0d1623!important;border:1px solid #2a394e;border-radius:13px}
         #tab-gameaccess #gameAccessAccountsList .qa-info{display:block;min-width:0}
@@ -2469,6 +2469,7 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
                     filter==='locked'?row.is_unlocked!==true:true;
                 return matchesSearch&&matchesFilter;
             });
+            const visibleCount=document.getElementById('gaVisibleCount');if(visibleCount)visibleCount.textContent=rows.length+' of '+total+' players';
             if(!rows.length){target.innerHTML='<div class="empty-state">No accounts match this search or filter.</div>';return;}
             target.innerHTML=rows.map(row=>{
                 const id=encodeURIComponent(String(row.user_id||''));
