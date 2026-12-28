@@ -3660,9 +3660,9 @@ text-align: center;
       <div id="freeTrialCard" style="background:rgba(255,255,255,0.04); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); border-radius:16px; margin:12px 15px; padding:20px 18px 24px; border:1px solid rgba(255,215,0,0.12); text-align:center; position:relative; overflow:hidden;">
       <div style="position:absolute; top:50%; left:50%; transform:translate(-50%, -50%) rotate(-25deg); font-size:42px; font-weight:900; color:rgba(255,215,0,0.04); white-space:nowrap; pointer-events:none; letter-spacing:4px; text-transform:uppercase;">FREE TRIAL EXPIRED</div>
       <div style="color:#ffd700; font-size:22px; font-weight:800; letter-spacing:0.5px; text-transform:uppercase; margin-bottom:6px; position:relative; z-index:1;">🎯 Free Trial</div>
-      <div style="color:rgba(255,255,255,0.5); font-size:13px; font-weight:400; margin-bottom:16px; position:relative; z-index:1;">Claim one Free Prediction — limited time only</div>
+      <div style="color:rgba(255,255,255,0.5); font-size:13px; font-weight:400; margin-bottom:16px; position:relative; z-index:1;">60-second game access · 10.00 UGX starting balance</div>
       <button onclick="startFreeTrial()" style="background:transparent; color:white; border:1px solid rgba(255,255,255,0.15); border-radius:30px; padding:8px 24px; font-size:13px; font-weight:600; cursor:pointer; transition:all 0.3s ease; position:relative; z-index:1; letter-spacing:0.5px;" onmouseover="this.style.background='rgba(255,255,255,0.04)'; this.style.borderColor='rgba(255,255,255,0.25)'" onmouseout="this.style.background='transparent'; this.style.borderColor='rgba(255,255,255,0.15)'">▶ START FREE TRIAL</button>
-      <div id="trialExpiredText" style="display:none; color:#ff3333; font-size:13px; font-weight:600; margin-top:14px; position:relative; z-index:1;">⏰ Free trial time expired , Try again tomorrow— <span id="trialTimeDisplay">07:43:12</span> ago</div>
+      <div id="trialExpiredText" style="display:none; color:#ff3333; font-size:13px; font-weight:600; margin-top:14px; position:relative; z-index:1;">⏰ Your one-time Free Trial has already been used.</div>
       </div>
       
       <!-- FREE TRIAL SHARE GATE -->
@@ -3707,7 +3707,7 @@ text-align: center;
       </svg>
       </div>
       <div style="color:#ffffff; font-size:24px; font-weight:800; letter-spacing:-0.3px; margin-bottom:4px;">Session Expired</div>
-      <div style="color:rgba(255,255,255,0.35); font-size:14px; font-weight:400; margin-bottom:16px;">Sorry , The Free trial period is closed , Try again tomorrow or contact support for Help</div>
+      <div style="color:rgba(255,255,255,0.35); font-size:14px; font-weight:400; margin-bottom:16px;">Your 60-second Free Trial has ended. This one-time trial cannot be restarted.</div>
       <div style="background:rgba(255,51,51,0.04); border:1px solid rgba(255,51,51,0.08); border-radius:14px; padding:12px 24px; margin-bottom:20px; display:inline-flex; align-items:center; gap:10px;">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ff3333" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
       <span style="color:#ff3333; font-size:22px; font-weight:700; font-family:'Inter','SF Mono',monospace; letter-spacing:1.5px;" id="trialExpiredTime">07:43:12</span>
@@ -9098,42 +9098,106 @@ function updateVerifiedBadge() {
 // FREE TRIAL FUNCTIONS
 // ============================================================
 
-const TRIAL_START_TIME = new Date();
-TRIAL_START_TIME.setHours(TRIAL_START_TIME.getHours() - 7);
-TRIAL_START_TIME.setMinutes(TRIAL_START_TIME.getMinutes() - 43);
-TRIAL_START_TIME.setSeconds(TRIAL_START_TIME.getSeconds() - 12);
-
 let freeTrialShareCampaign = null;
 let freeTrialShareProgress = { friends: 0, groups: 0 };
-let freeTrialShareProgressKey = '';
+let freeTrialDeviceId = '';
+
+function isSharpiInstalled() {
+    try {
+        return window.matchMedia('(display-mode: standalone)').matches ||
+            window.navigator.standalone === true;
+    } catch (_) {
+        return window.navigator.standalone === true;
+    }
+}
+
+async function getFreeTrialDeviceId() {
+    const db = await openPredictorDeviceDb();
+    const key = '__sharpi_free_trial_device_id__';
+    let deviceId = await new Promise((resolve, reject) => {
+        const tx = db.transaction(PREDICTOR_DEVICE_STORE, 'readonly');
+        const request = tx.objectStore(PREDICTOR_DEVICE_STORE).get(key);
+        request.onsuccess = () => resolve(request.result || '');
+        request.onerror = () => reject(request.error || new Error('Could not read this device identity.'));
+    });
+    if (!deviceId) {
+        deviceId = crypto.randomUUID();
+        await new Promise((resolve, reject) => {
+            const tx = db.transaction(PREDICTOR_DEVICE_STORE, 'readwrite');
+            tx.objectStore(PREDICTOR_DEVICE_STORE).put(deviceId, key);
+            tx.oncomplete = resolve;
+            tx.onerror = () => reject(tx.error || new Error('Could not save this device identity.'));
+            tx.onabort = () => reject(tx.error || new Error('Device identity storage was interrupted.'));
+        });
+    }
+    db.close();
+    return String(deviceId);
+}
+
+async function callFreeTrialGateway(action, extra = {}) {
+    if (!currentUser?.id) throw new Error('Create your Predictor account first.');
+    const deviceId = freeTrialDeviceId || await getFreeTrialDeviceId();
+    freeTrialDeviceId = deviceId;
+    const sessionToken = await ensurePredictorDeviceSession();
+    const response = await fetch(SHARPI_GAME_HOST_URL + '_sharpi-free-trial', {
+        method: 'POST',
+        mode: 'cors',
+        credentials: 'omit',
+        cache: 'no-store',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            action,
+            userId: String(currentUser.id),
+            sessionToken,
+            whatsapp: String(currentUser.whatsapp || ''),
+            deviceId,
+            ...extra
+        })
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || result.ok !== true) {
+        throw new Error(result.message || 'Free-trial service is unavailable. Please try again.');
+    }
+    return result;
+}
 
 async function startFreeTrial() {
+    if (!currentUser?.id) {
+        showToast('Create your Predictor account before claiming the Free Trial.', 'warning');
+        return;
+    }
+    if (!isSharpiInstalled()) {
+        showToast('Install SHARPI to your home screen, then open the installed app to claim the Free Trial.', 'warning');
+        return;
+    }
     try {
         const { data, error } = await supabaseClient.rpc('predictor_get_free_trial_share_campaign');
         if (error) throw error;
-        if (data?.is_active && data?.message && data?.photo_url && /^[a-f0-9]{16}$/.test(String(data.public_code || ''))) {
-            freeTrialShareCampaign = data;
-            freeTrialShareProgressKey = 'sharpi_free_trial_share_gate_v1_' + data.public_code;
-            try {
-                const saved = JSON.parse(localStorage.getItem(freeTrialShareProgressKey) || '{}');
-                freeTrialShareProgress = {
-                    friends: Math.min(20, Math.max(0, Number(saved.friends) || 0)),
-                    groups: Math.min(5, Math.max(0, Number(saved.groups) || 0))
-                };
-            } catch (_) { freeTrialShareProgress = { friends: 0, groups: 0 }; }
-            const photo = document.getElementById('freeTrialSharePhoto');
-            photo.src = data.photo_url;
-            photo.style.display = 'block';
-            document.getElementById('freeTrialShareMessage').textContent = data.message;
-            document.getElementById('freeTrialShareConfirm').checked = false;
-            updateFreeTrialShareProgress();
-            document.getElementById('freeTrialShareOverlay').style.display = 'flex';
-            return;
+        if (!data?.is_active || !data?.message || !data?.photo_url ||
+            !/^[a-f0-9]{16}$/.test(String(data.public_code || ''))) {
+            throw new Error('The Free Trial campaign is currently unavailable.');
         }
+        freeTrialShareCampaign = data;
+        const status = await callFreeTrialGateway('free_trial_status', { campaignCode: data.public_code });
+        if (status.trial_used === true) {
+            document.getElementById('trialExpiredText').style.display = 'block';
+            throw new Error('The Free Trial has already been used on this account, device or network.');
+        }
+        freeTrialShareProgress = {
+            friends: Math.min(20, Math.max(0, Number(status.friends) || 0)),
+            groups: Math.min(5, Math.max(0, Number(status.groups) || 0))
+        };
+        const photo = document.getElementById('freeTrialSharePhoto');
+        photo.src = data.photo_url;
+        photo.style.display = 'block';
+        document.getElementById('freeTrialShareMessage').textContent = data.message;
+        document.getElementById('freeTrialShareConfirm').checked = false;
+        updateFreeTrialShareProgress();
+        document.getElementById('freeTrialShareOverlay').style.display = 'flex';
     } catch (error) {
-        console.warn('Free-trial sharing campaign could not be loaded; continuing with the existing trial timeout.', error);
+        console.warn('Free-trial eligibility check failed:', error);
+        showToast(error.message || 'Could not check Free Trial eligibility.', 'warning');
     }
-    showFreeTrialTimeout();
 }
 
 async function shareFreeTrialInvite(kind) {
@@ -9142,7 +9206,7 @@ async function shareFreeTrialInvite(kind) {
     const limit = kind === 'friend' ? 20 : 5;
     if (freeTrialShareProgress[targetKey] >= limit) return;
     if (!navigator.share || !navigator.canShare) {
-        showToast('This browser cannot share the campaign photo. Please open Predictor in Chrome on Android.', 'warning');
+        showToast('This browser cannot share the campaign photo. Please open the installed Predictor app in Chrome on Android.', 'warning');
         return;
     }
     const button = document.getElementById(kind === 'friend' ? 'freeTrialShareFriendsButton' : 'freeTrialShareGroupsButton');
@@ -9157,15 +9221,21 @@ async function shareFreeTrialInvite(kind) {
         const extension = mime.includes('png') ? 'png' : (mime.includes('webp') ? 'webp' : 'jpg');
         const file = new File([blob], 'sharpi-free-trial.' + extension, { type: mime });
         if (!navigator.canShare({ files: [file] })) {
-            showToast('Your browser cannot attach the campaign photo. Please use Chrome on Android.', 'warning');
+            showToast('Your browser cannot attach the campaign photo. Please use the installed Chrome app on Android.', 'warning');
             return;
         }
         const trackedLink = 'https://wkdewqwqhopbwygsfdav.supabase.co/functions/v1/marketing-links?code=' + encodeURIComponent(freeTrialShareCampaign.public_code);
         const shareText = String(freeTrialShareCampaign.message || '').trim() + '\n\n' + trackedLink;
         button.textContent = 'Opening share…';
         await navigator.share({ files: [file], title: 'SHARPI Free Trial', text: shareText });
-        freeTrialShareProgress[targetKey] = Math.min(limit, freeTrialShareProgress[targetKey] + 1);
-        localStorage.setItem(freeTrialShareProgressKey, JSON.stringify(freeTrialShareProgress));
+        const saved = await callFreeTrialGateway('free_trial_record_share', {
+            campaignCode: freeTrialShareCampaign.public_code,
+            kind
+        });
+        freeTrialShareProgress = {
+            friends: Math.min(20, Math.max(0, Number(saved.friends) || 0)),
+            groups: Math.min(5, Math.max(0, Number(saved.groups) || 0))
+        };
         updateFreeTrialShareProgress();
         showToast(kind === 'friend' ? 'Friend share handoff counted.' : 'Group share handoff counted.', 'success');
     } catch (error) {
@@ -9202,11 +9272,24 @@ function updateFreeTrialShareCompletionButton() {
     button.style.opacity = button.disabled ? '.45' : '1';
 }
 
-function completeFreeTrialSharing() {
+async function completeFreeTrialSharing() {
     if (freeTrialShareProgress.friends < 20 || freeTrialShareProgress.groups < 5 ||
         !document.getElementById('freeTrialShareConfirm').checked) return;
-    document.getElementById('freeTrialShareOverlay').style.display = 'none';
-    showFreeTrialTimeout();
+    const button = document.getElementById('freeTrialShareCompleteButton');
+    button.disabled = true;
+    button.textContent = 'CONNECTING…';
+    try {
+        const result = await callFreeTrialGateway('free_trial_issue_launch', {
+            campaignCode: freeTrialShareCampaign.public_code,
+            installed: isSharpiInstalled(),
+            confirmed: true
+        });
+        window.location.assign(SHARPI_GAME_HOST_URL + '?trialcode=' + encodeURIComponent(result.launchCode));
+    } catch (error) {
+        button.disabled = false;
+        button.textContent = 'Continue';
+        showToast(error.message || 'Could not start the Free Trial.', 'error');
+    }
 }
 
 function showFreeTrialTimeout() {
