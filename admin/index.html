@@ -1839,8 +1839,22 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
                 <p style="font-size:12px;color:var(--text-secondary);line-height:1.6;margin-bottom:14px">
                     This is a separate game entitlement. It does not change Predictor payment unlocks, trusted-device authentication or account restrictions.
                 </p>
+                <div id="gameAccessOverview" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin:0 0 12px">
+                    <div class="quick-action-card" style="padding:12px"><div class="qa-detail">TOTAL ACCOUNTS</div><div id="gaTotal" class="qa-name">—</div></div>
+                    <div class="quick-action-card" style="padding:12px"><div class="qa-detail">GAME ENABLED</div><div id="gaEnabled" class="qa-name">—</div></div>
+                    <div class="quick-action-card" style="padding:12px"><div class="qa-detail">ACTIVE PLAYERS</div><div id="gaActive" class="qa-name">—</div></div>
+                    <div class="quick-action-card" style="padding:12px"><div class="qa-detail">PREDICTOR UNLOCKED</div><div id="gaUnlocked" class="qa-name">—</div></div>
+                </div>
                 <div class="filters">
                     <input id="gameAccessSearch" type="search" placeholder="Search name, WhatsApp or Predictor ID…" oninput="renderGameAccessAccounts()">
+                    <select id="gameAccessStatusFilter" onchange="renderGameAccessAccounts()" aria-label="Filter Game Access accounts">
+                        <option value="all">All accounts</option>
+                        <option value="enabled">Game enabled</option>
+                        <option value="disabled">Game disabled</option>
+                        <option value="active">Currently playing</option>
+                        <option value="unlocked">Predictor unlocked</option>
+                        <option value="locked">Predictor locked</option>
+                    </select>
                 </div>
                 <div id="gameAccessAccountsList"><div class="loading">Open this section to load game permissions…</div></div>
             </div>
@@ -2174,10 +2188,22 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
         function renderGameAccessAccounts(){
             const target=document.getElementById('gameAccessAccountsList');if(!target)return;
             const search=(document.getElementById('gameAccessSearch')?.value||'').trim().toLowerCase();
-            const rows=gameAccessAccounts.filter(row=>
-                [row.user_name,row.user_whatsapp,row.user_id].some(value=>String(value||'').toLowerCase().includes(search))
-            );
-            if(!rows.length){target.innerHTML='<div class="empty-state">No matching Predictor accounts found.</div>';return;}
+            const filter=document.getElementById('gameAccessStatusFilter')?.value||'all';
+            const total=gameAccessAccounts.length;
+            const enabledCount=gameAccessAccounts.filter(row=>row.game_enabled===true).length;
+            const activeCount=gameAccessAccounts.filter(row=>Number(row.active_sessions||0)>0).length;
+            const unlockedCount=gameAccessAccounts.filter(row=>row.is_unlocked===true).length;
+            [['gaTotal',total],['gaEnabled',enabledCount],['gaActive',activeCount],['gaUnlocked',unlockedCount]].forEach(([id,value])=>{const el=document.getElementById(id);if(el)el.textContent=String(value);});
+            const rows=gameAccessAccounts.filter(row=>{
+                const matchesSearch=[row.user_name,row.user_whatsapp,row.user_id].some(value=>String(value||'').toLowerCase().includes(search));
+                const matchesFilter=filter==='enabled'?row.game_enabled===true:
+                    filter==='disabled'?row.game_enabled!==true:
+                    filter==='active'?Number(row.active_sessions||0)>0:
+                    filter==='unlocked'?row.is_unlocked===true:
+                    filter==='locked'?row.is_unlocked!==true:true;
+                return matchesSearch&&matchesFilter;
+            });
+            if(!rows.length){target.innerHTML='<div class="empty-state">No accounts match this search or filter.</div>';return;}
             target.innerHTML=rows.map(row=>{
                 const id=encodeURIComponent(String(row.user_id||''));
                 const name=marketingEscapeHtml(row.user_name||'Predictor customer');
