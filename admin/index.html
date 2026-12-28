@@ -1860,6 +1860,11 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
                     </div>
                 </div>
                 <div class="panel" style="margin-bottom:12px">
+                    <div class="panel-header" style="margin-bottom:8px"><div class="title">Player Usage by Account</div><button class="btn btn-outline btn-xs" type="button" onclick="loadGameAccessAccountUsage()">↻ Refresh players</button></div>
+                    <input id="gameAccessUsageSearch" type="search" placeholder="Find a player by name or WhatsApp…" oninput="renderGameAccessAccountUsage()" style="width:100%;margin-bottom:10px">
+                    <div id="gameAccessAccountUsageList"><div class="loading">Loading player usage…</div></div>
+                </div>
+                <div class="panel" style="margin-bottom:12px">
                     <div class="panel-header" style="margin-bottom:8px"><div class="title">Recent Game Sessions</div><button class="btn btn-outline btn-xs" type="button" onclick="loadGameAccessActivity()">↻ Refresh history</button></div>
                     <div id="gameAccessActivityList"><div class="loading">Loading recent session activity…</div></div>
                 </div>
@@ -2199,11 +2204,34 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
                 const result=await gameAccessAdminRequest('admin_list_accounts');
                 gameAccessAccounts=Array.isArray(result.accounts)?result.accounts:[];
                 renderGameAccessAccounts();
-                await Promise.all([loadGameAccessActivity(),loadGameAccessReports()]);
+                await Promise.all([loadGameAccessActivity(),loadGameAccessReports(),loadGameAccessAccountUsage()]);
             }catch(error){
                 if(target)target.innerHTML='<div class="empty-state">Could not load Game Access: '+marketingEscapeHtml(error.message||'Unknown error')+'</div>';
             }
         }
+        let gameAccessAccountUsage=[];
+        async function loadGameAccessAccountUsage(){
+            const target=document.getElementById('gameAccessAccountUsageList');
+            if(target)target.innerHTML='<div class="loading">Loading player usage…</div>';
+            try{
+                const result=await gameAccessAdminRequest('admin_get_account_usage',{limit:200});
+                gameAccessAccountUsage=Array.isArray(result.accounts)?result.accounts:[];
+                renderGameAccessAccountUsage();
+            }catch(error){
+                if(target)target.innerHTML='<div class="empty-state">Player usage unavailable: '+marketingEscapeHtml(error.message||'Unknown error')+'</div>';
+            }
+        }
+        function renderGameAccessAccountUsage(){
+            const target=document.getElementById('gameAccessAccountUsageList');if(!target)return;
+            const search=(document.getElementById('gameAccessUsageSearch')?.value||'').trim().toLowerCase();
+            const rows=gameAccessAccountUsage.filter(row=>[row.user_name,row.user_whatsapp,row.user_id].some(value=>String(value||'').toLowerCase().includes(search)));
+            if(!rows.length){target.innerHTML='<div class="empty-state">'+(gameAccessAccountUsage.length?'No players match your search.':'No player sessions recorded yet.')+'</div>';return;}
+            target.innerHTML='<div class="qa-detail" style="margin-bottom:8px">'+rows.length+' PLAYER ACCOUNTS · SORTED BY TOTAL SESSIONS</div>'+rows.map(item=>{
+                const enabled=item.game_enabled===true;
+                return '<div class="quick-action-card" style="margin-bottom:8px;padding:11px"><div class="qa-info" style="width:100%"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><div class="qa-name">'+marketingEscapeHtml(item.user_name||'Predictor customer')+'</div><div class="qa-detail" style="font-weight:800;color:'+(enabled?'#16a34a':'#dc2626')+'">'+(enabled?'GAME ENABLED':'GAME DISABLED')+'</div></div><div class="qa-detail">'+marketingEscapeHtml(item.user_whatsapp||'')+'</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:7px;margin-top:9px"><div><div class="qa-detail">TOTAL SESSIONS</div><div class="qa-name">'+Number(item.total_sessions||0)+'</div></div><div><div class="qa-detail">LAST 30 DAYS</div><div class="qa-name">'+Number(item.sessions_30d||0)+'</div></div><div><div class="qa-detail">ACTIVE NOW</div><div class="qa-name">'+Number(item.active_sessions||0)+'</div></div><div><div class="qa-detail">DAYS USED (30D)</div><div class="qa-name">'+Number(item.active_days_30d||0)+'</div></div></div><div class="qa-detail" style="margin-top:8px">First session: '+marketingEscapeHtml(formatGameAccessDate(item.first_session_at))+'</div><div class="qa-detail">Last activity: '+marketingEscapeHtml(formatGameAccessDate(item.last_activity_at))+'</div></div></div>';
+            }).join('');
+        }
+        window.loadGameAccessAccountUsage=loadGameAccessAccountUsage;
         async function loadGameAccessReports(){
             const target=document.getElementById('gameAccessDailyReport');
             if(target)target.innerHTML='<div class="loading">Loading usage report…</div>';
