@@ -1845,6 +1845,10 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
                     <div class="quick-action-card" style="padding:12px"><div class="qa-detail">ACTIVE PLAYERS</div><div id="gaActive" class="qa-name">—</div></div>
                     <div class="quick-action-card" style="padding:12px"><div class="qa-detail">PREDICTOR UNLOCKED</div><div id="gaUnlocked" class="qa-name">—</div></div>
                 </div>
+                <div class="panel" style="margin-bottom:12px">
+                    <div class="panel-header" style="margin-bottom:8px"><div class="title">Recent Game Sessions</div><button class="btn btn-outline btn-xs" type="button" onclick="loadGameAccessActivity()">↻ Refresh history</button></div>
+                    <div id="gameAccessActivityList"><div class="loading">Loading recent session activity…</div></div>
+                </div>
                 <div class="filters">
                     <input id="gameAccessSearch" type="search" placeholder="Search name, WhatsApp or Predictor ID…" oninput="renderGameAccessAccounts()">
                     <select id="gameAccessStatusFilter" onchange="renderGameAccessAccounts()" aria-label="Filter Game Access accounts">
@@ -2181,10 +2185,39 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
                 const result=await gameAccessAdminRequest('admin_list_accounts');
                 gameAccessAccounts=Array.isArray(result.accounts)?result.accounts:[];
                 renderGameAccessAccounts();
+                await loadGameAccessActivity();
             }catch(error){
                 if(target)target.innerHTML='<div class="empty-state">Could not load Game Access: '+marketingEscapeHtml(error.message||'Unknown error')+'</div>';
             }
         }
+        let gameAccessActivity=[];
+        function formatGameAccessDate(value){
+            if(!value)return '—';
+            const date=new Date(value);
+            return Number.isNaN(date.getTime())?'—':date.toLocaleString();
+        }
+        async function loadGameAccessActivity(){
+            const target=document.getElementById('gameAccessActivityList');
+            if(target)target.innerHTML='<div class="loading">Loading recent session activity…</div>';
+            try{
+                const result=await gameAccessAdminRequest('admin_list_activity',{limit:100});
+                gameAccessActivity=Array.isArray(result.activity)?result.activity:[];
+                renderGameAccessActivity();
+            }catch(error){
+                if(target)target.innerHTML='<div class="empty-state">Session history unavailable: '+marketingEscapeHtml(error.message||'Unknown error')+'</div>';
+            }
+        }
+        function renderGameAccessActivity(){
+            const target=document.getElementById('gameAccessActivityList');if(!target)return;
+            if(!gameAccessActivity.length){target.innerHTML='<div class="empty-state">No game sessions recorded in the last 30 days.</div>';return;}
+            target.innerHTML=gameAccessActivity.map(item=>{
+                const status=String(item.status||'unknown');
+                const statusLabel=status==='active'?'ACTIVE':status==='expired'?'EXPIRED':'REVOKED';
+                const statusColor=status==='active'?'#16a34a':status==='expired'?'#d97706':'#dc2626';
+                return '<div class="quick-action-card" style="margin-bottom:8px;padding:10px"><div class="qa-info"><div class="qa-name">'+marketingEscapeHtml(item.user_name||'Predictor customer')+'</div><div class="qa-detail">'+marketingEscapeHtml(item.user_whatsapp||'')+' · <span style="color:'+statusColor+';font-weight:800">'+statusLabel+'</span></div><div class="qa-detail">Started: '+marketingEscapeHtml(formatGameAccessDate(item.started_at))+'</div><div class="qa-detail">Last activity: '+marketingEscapeHtml(formatGameAccessDate(item.last_activity_at))+'</div><div class="qa-detail">Expires: '+marketingEscapeHtml(formatGameAccessDate(item.expires_at))+(item.revoked_at?' · Revoked: '+marketingEscapeHtml(formatGameAccessDate(item.revoked_at)):'')+'</div></div></div>';
+            }).join('');
+        }
+        window.loadGameAccessActivity=loadGameAccessActivity;
         function renderGameAccessAccounts(){
             const target=document.getElementById('gameAccessAccountsList');if(!target)return;
             const search=(document.getElementById('gameAccessSearch')?.value||'').trim().toLowerCase();
