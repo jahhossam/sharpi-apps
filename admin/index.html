@@ -1860,8 +1860,19 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
                     </div>
                 </div>
                 <div class="panel" style="margin-bottom:12px">
-                    <div class="panel-header" style="margin-bottom:8px"><div class="title">Player Usage by Account</div><button class="btn btn-outline btn-xs" type="button" onclick="loadGameAccessAccountUsage()">↻ Refresh players</button></div>
-                    <input id="gameAccessUsageSearch" type="search" placeholder="Find a player by name or WhatsApp…" oninput="renderGameAccessAccountUsage()" style="width:100%;margin-bottom:10px">
+                    <div class="panel-header" style="margin-bottom:8px"><div class="title">Player Usage by Account</div><div class="actions"><button class="btn btn-outline btn-xs" type="button" onclick="exportGameAccessAccountUsage()">↓ Export CSV</button><button class="btn btn-outline btn-xs" type="button" onclick="loadGameAccessAccountUsage()">↻ Refresh players</button></div></div>
+                    <div id="gameAccessUsageSummary" class="qa-detail" style="margin-bottom:10px">Loading player activity…</div>
+                    <div class="filters" style="margin-bottom:10px">
+                        <input id="gameAccessUsageSearch" type="search" placeholder="Find a player by name or WhatsApp…" oninput="renderGameAccessAccountUsage()" style="min-width:180px">
+                        <select id="gameAccessUsageFilter" onchange="renderGameAccessAccountUsage()" aria-label="Filter player usage">
+                            <option value="all">All players</option>
+                            <option value="active">Active in last 7 days</option>
+                            <option value="inactive7">No activity for 7+ days</option>
+                            <option value="inactive30">No activity for 30+ days</option>
+                            <option value="enabled">Game enabled</option>
+                            <option value="disabled">Game disabled</option>
+                        </select>
+                    </div>
                     <div id="gameAccessAccountUsageList"><div class="loading">Loading player usage…</div></div>
                 </div>
                 <div class="panel" style="margin-bottom:12px">
@@ -2221,16 +2232,50 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
                 if(target)target.innerHTML='<div class="empty-state">Player usage unavailable: '+marketingEscapeHtml(error.message||'Unknown error')+'</div>';
             }
         }
+        function getGameAccessUsageRows(){
+            const search=(document.getElementById('gameAccessUsageSearch')?.value||'').trim().toLowerCase();
+            const filter=document.getElementById('gameAccessUsageFilter')?.value||'all';
+            const now=Date.now(), day=86400000;
+            return gameAccessAccountUsage.filter(row=>{
+                const matchesSearch=[row.user_name,row.user_whatsapp,row.user_id].some(value=>String(value||'').toLowerCase().includes(search));
+                const last=row.last_activity_at?new Date(row.last_activity_at).getTime():0;
+                const age=last?now-last:Infinity;
+                const enabled=row.game_enabled===true;
+                const matchesFilter=filter==='active'?age<=7*day:filter==='inactive7'?age>=7*day:filter==='inactive30'?age>=30*day:filter==='enabled'?enabled:filter==='disabled'?!enabled:true;
+                return matchesSearch&&matchesFilter;
+            });
+        }
         function renderGameAccessAccountUsage(){
             const target=document.getElementById('gameAccessAccountUsageList');if(!target)return;
-            const search=(document.getElementById('gameAccessUsageSearch')?.value||'').trim().toLowerCase();
-            const rows=gameAccessAccountUsage.filter(row=>[row.user_name,row.user_whatsapp,row.user_id].some(value=>String(value||'').toLowerCase().includes(search)));
-            if(!rows.length){target.innerHTML='<div class="empty-state">'+(gameAccessAccountUsage.length?'No players match your search.':'No player sessions recorded yet.')+'</div>';return;}
+            const rows=getGameAccessUsageRows();
+            const summary=document.getElementById('gameAccessUsageSummary');
+            if(summary){
+                const now=Date.now(),day=86400000;
+                const active=gameAccessAccountUsage.filter(row=>row.last_activity_at&&now-new Date(row.last_activity_at).getTime()<=7*day).length;
+                const stale7=gameAccessAccountUsage.filter(row=>!row.last_activity_at||now-new Date(row.last_activity_at).getTime()>=7*day).length;
+                const stale30=gameAccessAccountUsage.filter(row=>!row.last_activity_at||now-new Date(row.last_activity_at).getTime()>=30*day).length;
+                summary.textContent=gameAccessAccountUsage.length+' players with recorded sessions · '+active+' active in 7 days · '+stale7+' inactive 7+ days · '+stale30+' inactive 30+ days';
+            }
+            if(!rows.length){target.innerHTML='<div class="empty-state">'+(gameAccessAccountUsage.length?'No players match these filters.':'No player sessions recorded yet.')+'</div>';return;}
             target.innerHTML='<div class="qa-detail" style="margin-bottom:8px">'+rows.length+' PLAYER ACCOUNTS · SORTED BY TOTAL SESSIONS</div>'+rows.map(item=>{
                 const enabled=item.game_enabled===true;
-                return '<div class="quick-action-card" style="margin-bottom:8px;padding:11px"><div class="qa-info" style="width:100%"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><div class="qa-name">'+marketingEscapeHtml(item.user_name||'Predictor customer')+'</div><div class="qa-detail" style="font-weight:800;color:'+(enabled?'#16a34a':'#dc2626')+'">'+(enabled?'GAME ENABLED':'GAME DISABLED')+'</div></div><div class="qa-detail">'+marketingEscapeHtml(item.user_whatsapp||'')+'</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:7px;margin-top:9px"><div><div class="qa-detail">TOTAL SESSIONS</div><div class="qa-name">'+Number(item.total_sessions||0)+'</div></div><div><div class="qa-detail">LAST 30 DAYS</div><div class="qa-name">'+Number(item.sessions_30d||0)+'</div></div><div><div class="qa-detail">ACTIVE NOW</div><div class="qa-name">'+Number(item.active_sessions||0)+'</div></div><div><div class="qa-detail">DAYS USED (30D)</div><div class="qa-name">'+Number(item.active_days_30d||0)+'</div></div></div><div class="qa-detail" style="margin-top:8px">First session: '+marketingEscapeHtml(formatGameAccessDate(item.first_session_at))+'</div><div class="qa-detail">Last activity: '+marketingEscapeHtml(formatGameAccessDate(item.last_activity_at))+'</div></div></div>';
+                const last=item.last_activity_at?new Date(item.last_activity_at).getTime():0;
+                const age=last?Date.now()-last:Infinity;
+                const activityLabel=age<86400000?'ACTIVE TODAY':age<7*86400000?'ACTIVE THIS WEEK':age<30*86400000?'INACTIVE 7+ DAYS':'INACTIVE 30+ DAYS';
+                return '<div class="quick-action-card" style="margin-bottom:8px;padding:11px"><div class="qa-info" style="width:100%"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><div class="qa-name">'+marketingEscapeHtml(item.user_name||'Predictor customer')+'</div><div class="qa-detail" style="font-weight:800;color:'+(enabled?'#16a34a':'#dc2626')+'">'+(enabled?'GAME ENABLED':'GAME DISABLED')+' · '+activityLabel+'</div></div><div class="qa-detail">'+marketingEscapeHtml(item.user_whatsapp||'')+'</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:7px;margin-top:9px"><div><div class="qa-detail">TOTAL SESSIONS</div><div class="qa-name">'+Number(item.total_sessions||0)+'</div></div><div><div class="qa-detail">LAST 30 DAYS</div><div class="qa-name">'+Number(item.sessions_30d||0)+'</div></div><div><div class="qa-detail">ACTIVE NOW</div><div class="qa-name">'+Number(item.active_sessions||0)+'</div></div><div><div class="qa-detail">DAYS USED (30D)</div><div class="qa-name">'+Number(item.active_days_30d||0)+'</div></div></div><div class="qa-detail" style="margin-top:8px">First session: '+marketingEscapeHtml(formatGameAccessDate(item.first_session_at))+'</div><div class="qa-detail">Last activity: '+marketingEscapeHtml(formatGameAccessDate(item.last_activity_at))+'</div></div></div>';
             }).join('');
         }
+        function exportGameAccessAccountUsage(){
+            const rows=getGameAccessUsageRows();
+            if(!rows.length){if(typeof showToast==='function')showToast('No player records to export.','info');return;}
+            const columns=[['Player','user_name'],['WhatsApp','user_whatsapp'],['Predictor ID','user_id'],['Game access','game_enabled'],['Total sessions','total_sessions'],['Sessions last 30 days','sessions_30d'],['Active sessions','active_sessions'],['Active days last 30 days','active_days_30d'],['First session','first_session_at'],['Last activity','last_activity_at']];
+            const csv=[columns.map(col=>'"'+col[0]+'"').join(','),...rows.map(row=>columns.map(([,key])=>'"'+String(row[key]??'').replace(/"/g,'""')+'"').join(','))].join('\\r\\n');
+            const blob=new Blob(['\\ufeff'+csv],{type:'text/csv;charset=utf-8;'});
+            const url=URL.createObjectURL(blob),link=document.createElement('a');
+            link.href=url;link.download='sharpi-game-player-usage-'+new Date().toISOString().slice(0,10)+'.csv';
+            document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
+        }
+        window.exportGameAccessAccountUsage=exportGameAccessAccountUsage;
         window.loadGameAccessAccountUsage=loadGameAccessAccountUsage;
         async function loadGameAccessReports(){
             const target=document.getElementById('gameAccessDailyReport');
