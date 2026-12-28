@@ -1846,7 +1846,7 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
                     <div class="quick-action-card" style="padding:12px"><div class="qa-detail">PREDICTOR UNLOCKED</div><div id="gaUnlocked" class="qa-name">—</div></div>
                 </div>
                 <div class="panel" style="margin-bottom:12px">
-                    <div class="panel-header" style="margin-bottom:8px"><div class="title">Game Usage Reports</div><button class="btn btn-outline btn-xs" type="button" onclick="loadGameAccessReports()">↻ Refresh reports</button></div>
+                    <div class="panel-header" style="margin-bottom:8px"><div class="title">Game Usage Reports</div><div class="actions"><button class="btn btn-outline btn-xs" type="button" onclick="exportGameAccessReports()">↓ Export reports</button><button class="btn btn-outline btn-xs" type="button" onclick="loadGameAccessReports()">↻ Refresh reports</button></div></div>
                     <div id="gameAccessReports">
                         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px">
                             <div class="quick-action-card" style="padding:10px"><div class="qa-detail">SESSIONS TODAY</div><div id="garToday" class="qa-name">—</div></div>
@@ -2281,6 +2281,21 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
         }
         window.exportGameAccessAccountUsage=exportGameAccessAccountUsage;
         window.loadGameAccessAccountUsage=loadGameAccessAccountUsage;
+        let gameAccessReportData=null;
+        function exportGameAccessReports(){
+            if(!gameAccessReportData){if(typeof showToast==='function')showToast('Refresh reports before exporting.','info');return;}
+            const report=gameAccessReportData;
+            const rows=[['Report','Period','Sessions','Unique players','Returning players','New players','Retention percent']];
+            (Array.isArray(report.daily_30d)?report.daily_30d:[]).forEach(day=>rows.push(['Daily usage',day.day,Number(day.sessions||0),Number(day.players||0),'','','']));
+            (Array.isArray(report.weekly_retention)?report.weekly_retention:[]).forEach(week=>rows.push(['Weekly retention',week.week, '',Number(week.players||0),Number(week.returning_players||0),Number(week.new_players||0),Number(week.retention_percent||0)]));
+            if(rows.length===1){if(typeof showToast==='function')showToast('No report data to export.','info');return;}
+            const csv=rows.map(row=>row.map(value=>'"'+String(value??'').replace(/"/g,'""')+'"').join(',')).join('\\r\\n');
+            const blob=new Blob(['\\ufeff'+csv],{type:'text/csv;charset=utf-8;'});
+            const url=URL.createObjectURL(blob),link=document.createElement('a');
+            link.href=url;link.download='sharpi-game-usage-retention-'+new Date().toISOString().slice(0,10)+'.csv';
+            document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
+        }
+        window.exportGameAccessReports=exportGameAccessReports;
         async function loadGameAccessReports(){
             const target=document.getElementById('gameAccessDailyReport');
             const trendTarget=document.getElementById('gameAccessDaily30Report');
@@ -2291,6 +2306,7 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
             try{
                 const result=await gameAccessAdminRequest('admin_get_reports');
                 const report=result.reports||{};
+                gameAccessReportData=report;
                 [['garToday',report.today_sessions],['gar7d',report.last_7_days_sessions],['gar30d',report.last_30_days_sessions],['garPlayers',report.players_last_30_days],['garActive',report.active_sessions]].forEach(([id,value])=>{
                     const el=document.getElementById(id);if(el)el.textContent=String(Number(value||0));
                 });
