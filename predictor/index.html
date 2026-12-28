@@ -9292,58 +9292,10 @@ async function completeFreeTrialSharing() {
     }
 }
 
-function showFreeTrialTimeout() {
-    const overlay = document.getElementById('freeTrialOverlay');
-    const loader = document.getElementById('trialLoader');
-    const expiredMsg = document.getElementById('trialExpiredMessage');
-    overlay.style.display = 'flex';
-    loader.style.display = 'flex';
-    expiredMsg.style.display = 'none';
-    setTimeout(function() {
-        loader.style.display = 'none';
-        expiredMsg.style.display = 'flex';
-        updateTrialTimeDisplay();
-        document.getElementById('trialExpiredText').style.display = 'block';
-        document.getElementById('trialTimeDisplay').textContent = getFormattedTrialTime();
-    }, 1000);
-}
-
 function closeFreeTrial() {
     document.getElementById('freeTrialOverlay').style.display = 'none';
 }
 
-function getFormattedTrialTime() {
-    const now = new Date();
-    const diffMs = now - TRIAL_START_TIME;
-    
-    const hours = Math.floor(diffMs / (1000 * 60 * 60));
-    const minutes = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
-    const seconds = Math.floor((diffMs % (1000 * 60)) / 1000);
-    
-    return String(hours).padStart(2, '0') + ':' + 
-           String(minutes).padStart(2, '0') + ':' + 
-           String(seconds).padStart(2, '0');
-}
-
-function updateTrialTimeDisplay() {
-    const timeDisplay = document.getElementById('trialExpiredTime');
-    if (timeDisplay) timeDisplay.textContent = getFormattedTrialTime();
-    
-    const cardTimeDisplay = document.getElementById('trialTimeDisplay');
-    if (cardTimeDisplay) cardTimeDisplay.textContent = getFormattedTrialTime();
-}
-
-// Update every second
-setInterval(function() {
-    const overlay = document.getElementById('freeTrialOverlay');
-    if (overlay && overlay.style.display === 'flex') {
-        updateTrialTimeDisplay();
-    }
-    const cardText = document.getElementById('trialExpiredText');
-    if (cardText && cardText.style.display === 'block') {
-        document.getElementById('trialTimeDisplay').textContent = getFormattedTrialTime();
-    }
-}, 1000);
 // ============================================================
 // SERVER INITIALIZATION & SCRIPTS
 // ============================================================
