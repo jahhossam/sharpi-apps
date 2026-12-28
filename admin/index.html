@@ -2534,9 +2534,9 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
                     cell('LAST GAME ACTIVITY',formatGameAccessDate(usage.last_activity_at))+
                 '</div>'+
                 '<div class="ga-detail-section"><h4>NEW SESSION SETTINGS</h4>'+
-                    '<div class="qa-detail" style="margin-bottom:8px">These settings are copied into the next session a player starts. Existing sessions keep their original settings.</div>'+
+                    '<div class="qa-detail" style="margin-bottom:8px">These settings are copied into the next session a player starts. Leave unused limits blank; set at least one limit or expiry. Existing sessions keep their original settings.</div>'+
                     '<div class="ga-detail-grid">'+
-                        '<label class="ga-detail-cell"><span>SESSION DURATION · MINUTES</span><input id="gaSessionDuration" type="number" min="1" max="43200" value="'+Number(row.session_duration_minutes||720)+'" style="width:100%;min-width:0"></label>'+
+                        '<label class="ga-detail-cell"><span>SESSION DURATION · MINUTES · OPTIONAL</span><input id="gaSessionDuration" type="number" min="1" max="43200" placeholder="No time limit" value="'+(row.session_duration_minutes??'')+'" style="width:100%;min-width:0"></label>'+
                         '<label class="ga-detail-cell"><span>MAX PREDICTIONS · OPTIONAL</span><input id="gaSessionPredictionLimit" type="number" min="1" max="100000" placeholder="No limit" value="'+(row.session_prediction_limit??'')+'" style="width:100%;min-width:0"></label>'+
                         '<label class="ga-detail-cell"><span>MAX ROUNDS · OPTIONAL</span><input id="gaSessionRoundLimit" type="number" min="1" max="100000" placeholder="No limit" value="'+(row.session_round_limit??'')+'" style="width:100%;min-width:0"></label>'+
                         '<label class="ga-detail-cell"><span>FIXED EXPIRY DATE · OPTIONAL</span><input id="gaSessionExpiry" type="datetime-local" value="'+gameAccessLocalDateTime(row.session_expiry_at)+'" style="width:100%;min-width:0"></label>'+
@@ -2561,13 +2561,15 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
         }
         async function setGameAccessSessionPolicy(encodedId){
             const userId=decodeURIComponent(encodedId||'');
-            const duration=Number(document.getElementById('gaSessionDuration')?.value);
+            const durationRaw=document.getElementById('gaSessionDuration')?.value.trim()||'';
+            const duration=durationRaw===''?null:Number(durationRaw);
             const predictionRaw=document.getElementById('gaSessionPredictionLimit')?.value.trim()||'';
             const roundRaw=document.getElementById('gaSessionRoundLimit')?.value.trim()||'';
             const expiryRaw=document.getElementById('gaSessionExpiry')?.value||'';
             const predictionLimit=predictionRaw===''?null:Number(predictionRaw);
             const roundLimit=roundRaw===''?null:Number(roundRaw);
-            if(!Number.isInteger(duration)||duration<1||duration>43200){showToast('Session duration must be 1 to 43200 minutes.','error');return;}
+            if(duration!==null&&(!Number.isInteger(duration)||duration<1||duration>43200)){showToast('Session duration must be 1 to 43200 minutes, or blank.','error');return;}
+            if(duration===null&&predictionLimit===null&&roundLimit===null&&!expiryRaw){showToast('Set at least one session limit or expiry.','error');return;}
             if(predictionLimit!==null&&(!Number.isInteger(predictionLimit)||predictionLimit<1||predictionLimit>100000)){showToast('Prediction limit must be 1 to 100000, or blank.','error');return;}
             if(roundLimit!==null&&(!Number.isInteger(roundLimit)||roundLimit<1||roundLimit>100000)){showToast('Round limit must be 1 to 100000, or blank.','error');return;}
             const expiryAt=expiryRaw?new Date(expiryRaw).toISOString():null;
