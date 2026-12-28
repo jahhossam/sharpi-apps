@@ -2532,6 +2532,16 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
                     cell('FIRST GAME SESSION',formatGameAccessDate(usage.first_session_at))+
                     cell('LAST GAME ACTIVITY',formatGameAccessDate(usage.last_activity_at))+
                 '</div>'+
+                '<div class="ga-detail-section"><h4>NEW SESSION SETTINGS</h4>'+
+                    '<div class="qa-detail" style="margin-bottom:8px">These settings are copied into the next session a player starts. Existing sessions keep their original settings.</div>'+
+                    '<div class="ga-detail-grid">'+
+                        '<label class="ga-detail-cell"><span>SESSION DURATION · MINUTES</span><input id="gaSessionDuration" type="number" min="1" max="43200" value="'+Number(row.session_duration_minutes||720)+'" style="width:100%;min-width:0"></label>'+
+                        '<label class="ga-detail-cell"><span>MAX PREDICTIONS · OPTIONAL</span><input id="gaSessionPredictionLimit" type="number" min="1" max="100000" placeholder="No limit" value="'+(row.session_prediction_limit??'')+'" style="width:100%;min-width:0"></label>'+
+                        '<label class="ga-detail-cell"><span>MAX ROUNDS · OPTIONAL</span><input id="gaSessionRoundLimit" type="number" min="1" max="100000" placeholder="No limit" value="'+(row.session_round_limit??'')+'" style="width:100%;min-width:0"></label>'+
+                        '<label class="ga-detail-cell"><span>FIXED EXPIRY DATE · OPTIONAL</span><input id="gaSessionExpiry" type="datetime-local" value="'+gameAccessLocalDateTime(row.session_expiry_at)+'" style="width:100%;min-width:0"></label>'+
+                    '</div>'+
+                    '<button type="button" class="btn btn-primary" style="margin-top:10px;width:100%" onclick="setGameAccessSessionPolicy(\''+encodeURIComponent(userId)+'\')">Save settings for next session</button>'+
+                '</div>'+
                 '<div class="ga-detail-section"><h4>RECENT SESSION HISTORY</h4>'+
                     (sessions.length?sessions.map(item=>'<div class="ga-detail-session"><strong>'+marketingEscapeHtml(String(item.status||'unknown').toUpperCase())+'</strong><br>Started: '+marketingEscapeHtml(formatGameAccessDate(item.started_at))+'<br>Last activity: '+marketingEscapeHtml(formatGameAccessDate(item.last_activity_at))+'<br>Expires: '+marketingEscapeHtml(formatGameAccessDate(item.expires_at))+(item.revoked_at?'<br>Revoked: '+marketingEscapeHtml(formatGameAccessDate(item.revoked_at)):'')+'</div>').join(''):'<div class="empty-state">No session history available in the last 30 days.</div>')+
                 '</div>'+
@@ -2541,6 +2551,33 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
                 '</div>';
             modal.hidden=false;modal.setAttribute('aria-hidden','false');
         }
+        function gameAccessLocalDateTime(value){
+            if(!value)return '';
+            const date=new Date(value);
+            if(!Number.isFinite(date.getTime()))return '';
+            return new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16);
+        }
+        async function setGameAccessSessionPolicy(encodedId){
+            const userId=decodeURIComponent(encodedId||'');
+            const duration=Number(document.getElementById('gaSessionDuration')?.value);
+            const predictionRaw=document.getElementById('gaSessionPredictionLimit')?.value.trim()||'';
+            const roundRaw=document.getElementById('gaSessionRoundLimit')?.value.trim()||'';
+            const expiryRaw=document.getElementById('gaSessionExpiry')?.value||'';
+            const predictionLimit=predictionRaw===''?null:Number(predictionRaw);
+            const roundLimit=roundRaw===''?null:Number(roundRaw);
+            if(!Number.isInteger(duration)||duration<1||duration>43200){showToast('Session duration must be 1 to 43200 minutes.','error');return;}
+            if(predictionLimit!==null&&(!Number.isInteger(predictionLimit)||predictionLimit<1||predictionLimit>100000)){showToast('Prediction limit must be 1 to 100000, or blank.','error');return;}
+            if(roundLimit!==null&&(!Number.isInteger(roundLimit)||roundLimit<1||roundLimit>100000)){showToast('Round limit must be 1 to 100000, or blank.','error');return;}
+            const expiryAt=expiryRaw?new Date(expiryRaw).toISOString():null;
+            if(expiryAt&&new Date(expiryAt).getTime()<=Date.now()){showToast('Expiry must be a future date and time.','error');return;}
+            try{
+                await gameAccessAdminRequest('admin_set_session_policy',{userId,durationMinutes:duration,predictionLimit,roundLimit,expiryAt});
+                showToast('Settings saved for the next game session.','success');
+                await loadGameAccessAccounts();
+                openGameAccessPlayerDetail(encodeURIComponent(userId));
+            }catch(error){showToast(error.message||'Could not save session settings.','error');}
+        }
+        window.setGameAccessSessionPolicy=setGameAccessSessionPolicy;
         function closeGameAccessPlayerDetail(){
             const modal=document.getElementById('gameAccessPlayerDetailModal');
             if(modal){modal.hidden=true;modal.setAttribute('aria-hidden','true');}
