@@ -2536,8 +2536,8 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
                     (sessions.length?sessions.map(item=>'<div class="ga-detail-session"><strong>'+marketingEscapeHtml(String(item.status||'unknown').toUpperCase())+'</strong><br>Started: '+marketingEscapeHtml(formatGameAccessDate(item.started_at))+'<br>Last activity: '+marketingEscapeHtml(formatGameAccessDate(item.last_activity_at))+'<br>Expires: '+marketingEscapeHtml(formatGameAccessDate(item.expires_at))+(item.revoked_at?'<br>Revoked: '+marketingEscapeHtml(formatGameAccessDate(item.revoked_at)):'')+'</div>').join(''):'<div class="empty-state">No session history available in the last 30 days.</div>')+
                 '</div>'+
                 '<div class="ga-detail-actions">'+
-                    '<button type="button" class="btn '+(enabled?'btn-red':'btn-green')+'" onclick="setGameAccessPermission(\\''+encodeURIComponent(userId)+'\\','+(!enabled)+')">'+(enabled?'Disable game':'Enable game')+'</button>'+
-                    (Number(row.active_sessions||0)>0?'<button type="button" class="btn btn-outline" onclick="revokeGameAccessSessions(\\''+encodeURIComponent(userId)+'\\')">Revoke sessions</button>':'')+
+                    '<button type="button" class="btn '+(enabled?'btn-red':'btn-green')+'" onclick="setGameAccessPermission(\''+encodeURIComponent(userId)+'\','+(!enabled)+')">'+(enabled?'Disable game':'Enable game')+'</button>'+
+                    (Number(row.active_sessions||0)>0?'<button type="button" class="btn btn-outline" onclick="revokeGameAccessSessions(\''+encodeURIComponent(userId)+'\')">Revoke sessions</button>':'')+
                 '</div>';
             modal.hidden=false;modal.setAttribute('aria-hidden','false');
         }
