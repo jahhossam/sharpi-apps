@@ -2588,7 +2588,7 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
             if(predictionLimit!==null&&(!Number.isInteger(predictionLimit)||predictionLimit<1||predictionLimit>100000)){showToast('Prediction limit must be 1 to 100000, or blank.','error');return;}
             if(roundLimit!==null&&(!Number.isInteger(roundLimit)||roundLimit<1||roundLimit>100000)){showToast('Round limit must be 1 to 100000, or blank.','error');return;}
             if(multiplierMin!==null&&multiplierMax===null){showToast('A maximum multiplier is required when setting a minimum. You can also set the maximum by itself.','error');return;}
-            const validMultiplierText=value=>/^\\d+(?:\\.\\d{1,2})?$/.test(value);
+            const validMultiplierText=value=>/^\d+(?:\.\d{1,2})?$/.test(value);
             if(multiplierMax!==null&&(!Number.isFinite(multiplierMax)||multiplierMax<1||multiplierMax>100||!validMultiplierText(multiplierMaxRaw)|| (multiplierMin!==null&&(!Number.isFinite(multiplierMin)||multiplierMin<1||multiplierMin>multiplierMax||!validMultiplierText(multiplierMinRaw))))){showToast('Maximum must be 1.00x–100.00x. Minimum is optional, must be at least 1.00x and cannot exceed maximum. Use at most 2 decimals.','error');return;}
             const expiryAt=expiryRaw?new Date(expiryRaw).toISOString():null;
             if(expiryAt&&new Date(expiryAt).getTime()<=Date.now()){showToast('Expiry must be a future date and time.','error');return;}
