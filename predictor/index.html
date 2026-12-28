@@ -9179,6 +9179,9 @@ async function startFreeTrial() {
         }
         freeTrialShareCampaign = data;
         const status = await callFreeTrialGateway('free_trial_status', { campaignCode: data.public_code });
+        if (status.campaign_active !== true) {
+            throw new Error('The Free Trial campaign is no longer active.');
+        }
         if (status.trial_used === true) {
             document.getElementById('trialExpiredText').style.display = 'block';
             throw new Error('The Free Trial has already been used on this account, device or network.');
