@@ -1846,6 +1846,20 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
                     <div class="quick-action-card" style="padding:12px"><div class="qa-detail">PREDICTOR UNLOCKED</div><div id="gaUnlocked" class="qa-name">—</div></div>
                 </div>
                 <div class="panel" style="margin-bottom:12px">
+                    <div class="panel-header" style="margin-bottom:8px"><div class="title">Game Usage Reports</div><button class="btn btn-outline btn-xs" type="button" onclick="loadGameAccessReports()">↻ Refresh reports</button></div>
+                    <div id="gameAccessReports">
+                        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px">
+                            <div class="quick-action-card" style="padding:10px"><div class="qa-detail">SESSIONS TODAY</div><div id="garToday" class="qa-name">—</div></div>
+                            <div class="quick-action-card" style="padding:10px"><div class="qa-detail">LAST 7 DAYS</div><div id="gar7d" class="qa-name">—</div></div>
+                            <div class="quick-action-card" style="padding:10px"><div class="qa-detail">LAST 30 DAYS</div><div id="gar30d" class="qa-name">—</div></div>
+                            <div class="quick-action-card" style="padding:10px"><div class="qa-detail">UNIQUE PLAYERS (30D)</div><div id="garPlayers" class="qa-name">—</div></div>
+                            <div class="quick-action-card" style="padding:10px"><div class="qa-detail">ACTIVE SESSIONS</div><div id="garActive" class="qa-name">—</div></div>
+                        </div>
+                        <div class="qa-detail" style="margin:12px 0 6px">DAILY ACTIVITY · LAST 7 DAYS</div>
+                        <div id="gameAccessDailyReport"><div class="loading">Loading usage report…</div></div>
+                    </div>
+                </div>
+                <div class="panel" style="margin-bottom:12px">
                     <div class="panel-header" style="margin-bottom:8px"><div class="title">Recent Game Sessions</div><button class="btn btn-outline btn-xs" type="button" onclick="loadGameAccessActivity()">↻ Refresh history</button></div>
                     <div id="gameAccessActivityList"><div class="loading">Loading recent session activity…</div></div>
                 </div>
@@ -2185,11 +2199,34 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
                 const result=await gameAccessAdminRequest('admin_list_accounts');
                 gameAccessAccounts=Array.isArray(result.accounts)?result.accounts:[];
                 renderGameAccessAccounts();
-                await loadGameAccessActivity();
+                await Promise.all([loadGameAccessActivity(),loadGameAccessReports()]);
             }catch(error){
                 if(target)target.innerHTML='<div class="empty-state">Could not load Game Access: '+marketingEscapeHtml(error.message||'Unknown error')+'</div>';
             }
         }
+        async function loadGameAccessReports(){
+            const target=document.getElementById('gameAccessDailyReport');
+            if(target)target.innerHTML='<div class="loading">Loading usage report…</div>';
+            try{
+                const result=await gameAccessAdminRequest('admin_get_reports');
+                const report=result.reports||{};
+                [['garToday',report.today_sessions],['gar7d',report.last_7_days_sessions],['gar30d',report.last_30_days_sessions],['garPlayers',report.players_last_30_days],['garActive',report.active_sessions]].forEach(([id,value])=>{
+                    const el=document.getElementById(id);if(el)el.textContent=String(Number(value||0));
+                });
+                const daily=Array.isArray(report.daily)?report.daily:[];
+                if(target){
+                    target.innerHTML=daily.length?daily.map(day=>{
+                        const count=Number(day.sessions||0), players=Number(day.players||0);
+                        const width=Math.min(100,Math.max(0,count))*1;
+                        const label=new Date(day.day+'T00:00:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+                        return '<div style="display:grid;grid-template-columns:74px 1fr 42px;align-items:center;gap:8px;margin:7px 0"><div class="qa-detail">'+marketingEscapeHtml(label)+'</div><div style="height:8px;background:var(--border-color);border-radius:8px;overflow:hidden"><div style="height:8px;width:'+width+'%;background:#d6a900;border-radius:8px"></div></div><div class="qa-detail" style="text-align:right">'+count+' <span style="opacity:.7">('+players+')</span></div></div>';
+                    }).join(''):'<div class="empty-state">No sessions recorded in this period.</div>';
+                }
+            }catch(error){
+                if(target)target.innerHTML='<div class="empty-state">Usage report unavailable: '+marketingEscapeHtml(error.message||'Unknown error')+'</div>';
+            }
+        }
+        window.loadGameAccessReports=loadGameAccessReports;
         let gameAccessActivity=[];
         function formatGameAccessDate(value){
             if(!value)return '—';
