@@ -2291,7 +2291,7 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
         async function getGameAccessPlayerIdentity(encodedId){
             const userId=decodeURIComponent(encodedId||'');
             const field=document.getElementById('gaPlayerIdentityValue');
-            const button=event?.currentTarget;
+            const button=document.getElementById('gaPlayerIdentityGenerateButton');
             if(button){button.disabled=true;button.textContent='LOADING…';}
             try{
                 const result=await gameAccessAdminRequest('admin_get_player_identity',{userId});
@@ -2553,7 +2553,7 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
                     '<div class="qa-detail" style="margin-bottom:8px">Generate or retrieve the one permanent ID for this Predictor account. Send the complete ID to the player for their first Game Access entry. The game profile menu uses this same ID.</div>'+
                     '<div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center">'+
                         '<input id="gaPlayerIdentityValue" type="text" readonly placeholder="Not generated yet" style="flex:1;min-width:180px;padding:10px;border:1px solid #334155;border-radius:8px;background:#080e18;color:#fff;font-size:11px">'+
-                        '<button type="button" class="btn btn-primary" onclick="getGameAccessPlayerIdentity(\''+encodeURIComponent(userId)+'\')">Generate / retrieve ID</button>'+
+                        '<button id="gaPlayerIdentityGenerateButton" type="button" class="btn btn-primary" onclick="getGameAccessPlayerIdentity(\''+encodeURIComponent(userId)+'\')">Generate / retrieve ID</button>'+
                         '<button type="button" class="btn btn-outline" onclick="copyGameAccessPlayerIdentity()">Copy ID</button>'+
                     '</div>'+
                 '</div>'+
