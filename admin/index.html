@@ -2288,6 +2288,33 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
             if(!response.ok||result.ok!==true)throw new Error(result.message||'Game Access request failed.');
             return result;
         }
+        async function getGameAccessPlayerIdentity(encodedId){
+            const userId=decodeURIComponent(encodedId||'');
+            const field=document.getElementById('gaPlayerIdentityValue');
+            const button=event?.currentTarget;
+            if(button){button.disabled=true;button.textContent='LOADING…';}
+            try{
+                const result=await gameAccessAdminRequest('admin_get_player_identity',{userId});
+                if(field)field.value=String(result.publicId||'');
+                showToast('Persistent game ID ready. Send it to this player.');
+            }catch(error){
+                showToast(error.message||'Could not retrieve the player ID.','error');
+            }finally{
+                if(button){button.disabled=false;button.textContent='Generate / retrieve ID';}
+            }
+        }
+        function copyGameAccessPlayerIdentity(){
+            const value=document.getElementById('gaPlayerIdentityValue')?.value||'';
+            if(!value){showToast('Generate or retrieve the player ID first.','error');return;}
+            if(navigator.clipboard?.writeText){
+                navigator.clipboard.writeText(value).then(()=>showToast('Player game ID copied.')).catch(()=>showToast('Could not copy the ID.','error'));
+            }else{
+                const field=document.getElementById('gaPlayerIdentityValue');
+                field?.select();
+                const copied=document.execCommand('copy');
+                showToast(copied?'Player game ID copied.':'Could not copy the ID.',copied?'':'error');
+            }
+        }
         async function loadGameAccessAccounts(){
             const target=document.getElementById('gameAccessAccountsList');
             if(target)target.innerHTML='<div class="loading">Loading Predictor accounts and game permissions…</div>';
@@ -2522,6 +2549,14 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
             body.innerHTML=
                 '<div class="qa-name">'+marketingEscapeHtml(row.user_name||'Predictor customer')+'</div>'+
                 '<div class="qa-detail" style="overflow-wrap:anywhere">'+marketingEscapeHtml(row.user_whatsapp||'No WhatsApp number')+' · ID '+marketingEscapeHtml(userId)+'</div>'+
+                '<div class="ga-detail-section"><h4>PERSISTENT GAME ID</h4>'+
+                    '<div class="qa-detail" style="margin-bottom:8px">Generate or retrieve the one permanent ID for this Predictor account. Send the complete ID to the player for their first Game Access entry. The game profile menu uses this same ID.</div>'+
+                    '<div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center">'+
+                        '<input id="gaPlayerIdentityValue" type="text" readonly placeholder="Not generated yet" style="flex:1;min-width:180px;padding:10px;border:1px solid #334155;border-radius:8px;background:#080e18;color:#fff;font-size:11px">'+
+                        '<button type="button" class="btn btn-primary" onclick="getGameAccessPlayerIdentity(\''+encodeURIComponent(userId)+'\')">Generate / retrieve ID</button>'+
+                        '<button type="button" class="btn btn-outline" onclick="copyGameAccessPlayerIdentity()">Copy ID</button>'+
+                    '</div>'+
+                '</div>'+
                 '<div class="ga-detail-grid">'+
                     cell('PREDICTOR ACCESS',unlocked?'Unlocked':'Locked')+
                     cell('GAME ACCESS',enabled?'Enabled':'Disabled')+
