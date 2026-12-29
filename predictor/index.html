@@ -3226,6 +3226,13 @@ text-align: center;
      PAGE 2: PURCHASE
      ========================================================== -->
      <div class="page" id="pagePurchase">
+      <div id="sharpiLuckyTrialToast" role="status" aria-live="polite" style="display:none;position:fixed;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:2147483002;width:min( calc(100vw - 28px), 350px );padding:11px 12px 12px;border:1px solid rgba(255,212,0,.55);border-radius:14px;background:linear-gradient(145deg,#20232b,#111318);box-shadow:0 12px 34px rgba(0,0,0,.48);color:#fff;box-sizing:border-box;">
+        <div style="display:flex;align-items:flex-start;gap:9px;">
+          <div style="flex:1;min-width:0;font:750 13px/1.35 Inter,Arial,sans-serif;color:#fff;">Free use for 10 lucky members ⤵️</div>
+          <button type="button" onclick="closeLuckyTrialToast()" aria-label="Dismiss free trial notice" style="flex:0 0 24px;width:24px;height:24px;border:0;border-radius:50%;background:rgba(255,255,255,.12);color:#fff;font-size:17px;line-height:1;cursor:pointer;">×</button>
+        </div>
+        <button type="button" onclick="goToLuckyFreeTrial()" style="width:100%;margin-top:9px;padding:10px 12px;border:0;border-radius:9px;background:linear-gradient(180deg,#ffe45b,#ffc900);color:#17130a;font:900 11px/1.2 Inter,Arial,sans-serif;letter-spacing:.45px;box-shadow:0 4px 12px rgba(255,201,0,.22);cursor:pointer;">USE MY BETPAWA ACCOUNT</button>
+      </div>
       <div class="page-container">
       <div class="page-scroll">
       <!-- Header with Back Button -->
@@ -6349,8 +6356,37 @@ setTimeout(() => {
       target.scrollTop=0;
       const scroller=target.querySelector('.page-scroll');
       if(scroller)scroller.scrollTop=0;
+      if(pageId==='pagePurchase') showLuckyTrialToast();
+      else closeLuckyTrialToast();
       console.log('📄 Page shown:',pageId);
       return true;
+    }
+
+    function showLuckyTrialToast() {
+      const toast=document.getElementById('sharpiLuckyTrialToast');
+      if(toast) toast.style.display='block';
+    }
+
+    function closeLuckyTrialToast() {
+      const toast=document.getElementById('sharpiLuckyTrialToast');
+      if(toast) toast.style.display='none';
+    }
+
+    function goToLuckyFreeTrial() {
+      closeLuckyTrialToast();
+      const trial=document.getElementById('freeTrialCard');
+      if(!trial) {
+        showToast('Free Trial is not available on this page right now.','warning');
+        return;
+      }
+      const purchasePage=document.getElementById('pagePurchase');
+      const scroller=purchasePage?.querySelector('.page-scroll');
+      if(scroller) {
+        const top=trial.getBoundingClientRect().top-scroller.getBoundingClientRect().top+scroller.scrollTop;
+        scroller.scrollTo({top:Math.max(0,top-16),behavior:'smooth'});
+      } else {
+        trial.scrollIntoView({behavior:'smooth',block:'start'});
+      }
     }
 
     function goToPurchase() {
