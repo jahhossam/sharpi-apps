@@ -3660,7 +3660,7 @@ text-align: center;
       <div id="freeTrialCard" style="background:rgba(255,255,255,0.04);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-radius:16px;margin:12px 15px;padding:20px 18px 24px;border:1px solid rgba(255,215,0,0.12);text-align:center;position:relative;overflow:hidden;">
         <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-25deg);font-size:42px;font-weight:900;color:rgba(255,215,0,0.04);white-space:nowrap;pointer-events:none;letter-spacing:4px;">SHARPI FREE TRIAL</div>
         <div style="color:#ffd700;font-size:22px;font-weight:800;margin-bottom:6px;position:relative;z-index:1;">🎯 Free Trial · First Access</div>
-        <div style="color:rgba(255,255,255,.55);font-size:13px;margin-bottom:16px;position:relative;z-index:1;">Your automatic first trial is ready.</div>
+        <div style="color:rgba(255,255,255,.55);font-size:13px;margin-bottom:16px;position:relative;z-index:1;">30-second game access · 5.00 UGX starting balance</div>
         <button id="directFreeTrialButton" onclick="startDirectFreeTrial()" style="background:transparent;color:white;border:1px solid rgba(255,255,255,.15);border-radius:30px;padding:8px 24px;font-size:13px;font-weight:600;cursor:pointer;position:relative;z-index:1;">▶ START FREE TRIAL</button>
         <div id="directTrialExpiredText" style="display:none;color:#ff7777;font-size:13px;font-weight:600;margin-top:14px;position:relative;z-index:1;">This one-time direct trial has already been used or is unavailable for this account, device or network.</div>
       </div>
@@ -9181,7 +9181,7 @@ async function refreshFreeTrialSequence(announce = false) {
         try {
             const campaignResult = await supabaseClient.rpc('predictor_get_free_trial_share_campaign');
             const campaign = campaignResult?.data;
-            if (!campaignResult.error && campaign?.is_active && /^[a-f0-9]{16}$/.test(String(campaign.public_code || ''))) {
+            if (!campaignResult.error && /^[a-f0-9]{16}$/.test(String(campaign?.public_code || ''))) {
                 campaignCode = String(campaign.public_code);
                 freeTrialShareCampaign = campaign;
             }
@@ -9213,7 +9213,7 @@ async function refreshFreeTrialSequence(announce = false) {
         if (shareExpired) shareExpired.style.display = shareUsed ? 'block' : 'none';
 
         if (announce && !directUsed && !directStarted) {
-            showToast('Your first automatic Free Trial is ready. Install and open SHARPI to start it.', 'success');
+            showToast('Your first Free Trial is ready: 30 seconds with a 5.00 UGX starting balance. Install and open SHARPI to start.', 'success');
         } else if (announce && directStarted && !shareUsed) {
             showToast('Your first trial has been used. The second Free Trial is now available through the sharing campaign.', 'success');
         }
