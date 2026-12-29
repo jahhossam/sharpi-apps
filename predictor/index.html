@@ -5393,14 +5393,11 @@ padding:20px;
           </div>
           <div id="sharpiGameIdentityCard" style="display:block;width:100%;max-width:400px;margin:8px 0 16px;padding:14px;background:#fff;color:#222;border:1px solid #d5d9de;border-radius:3px;box-shadow:0 2px 5px rgba(0,0,0,.22);font-family:Roboto,'Arial',sans-serif;text-align:left;">
             <div style="font-size:15px;font-weight:600;color:#222;margin-bottom:7px;">Game ID</div>
-            <div style="font-size:12px;line-height:1.45;color:#666;margin-bottom:11px;">Enter the ID sent by Admin for this account.</div>
+            <div id="sharpiGameIdentityHint" style="font-size:12px;line-height:1.45;color:#666;margin-bottom:11px;">Enter the ID sent by Admin for this account.</div>
             <input id="sharpiGameIdentityInput" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="betpawa-uganda_…" oninput="updateSharpiGameLoginVisibility()" style="display:block;width:100%;box-sizing:border-box;padding:10px 9px;border:1px solid #b8bec5;border-radius:2px;background:#fff;color:#222;font-size:13px;outline:none;">
             <div style="display:flex;justify-content:flex-end;margin-top:10px;">
               <button id="sharpiGameIdentitySubmit" type="button" onclick="submitSharpiGameIdentity()" hidden style="min-width:62px;padding:6px 13px;border:1px solid #111;border-radius:2px;background:#111;color:#fff;font-size:12px;font-weight:700;letter-spacing:.2px;cursor:pointer;">Login</button>
             </div>
-          </div>
-          <div id="sharpiGameLoginOnly" style="display:none;width:100%;max-width:400px;margin:8px 0 16px;text-align:center;">
-            <button id="openSharpiGameButton" type="button" onclick="openSharpiGame()" style="padding:6px 15px;min-width:64px;border:1px solid #111;border-radius:2px;background:#111;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">Login</button>
           </div>
 
     
@@ -8040,6 +8037,22 @@ if (currentUser && currentUser.verified) {
       window.location.assign(SHARPI_GAME_HOST_URL + '?code=' + encodeURIComponent(data.launchCode));
     }
 
+    function setSharpiGameIdentityConfirmedUI() {
+      const card = document.getElementById('sharpiGameIdentityCard');
+      const input = document.getElementById('sharpiGameIdentityInput');
+      const hint = document.getElementById('sharpiGameIdentityHint');
+      const submit = document.getElementById('sharpiGameIdentitySubmit');
+      if (card) card.style.display = 'block';
+      if (input) input.style.display = 'none';
+      if (hint) hint.style.display = 'none';
+      if (submit) {
+        submit.hidden = false;
+        submit.disabled = false;
+        submit.textContent = 'Login';
+        submit.onclick = openSharpiGame;
+      }
+    }
+
     function updateSharpiGameLoginVisibility() {
       const input = document.getElementById('sharpiGameIdentityInput');
       const submit = document.getElementById('sharpiGameIdentitySubmit');
@@ -8048,27 +8061,24 @@ if (currentUser && currentUser.verified) {
 
     async function refreshSharpiGameIdentityUI() {
       const card = document.getElementById('sharpiGameIdentityCard');
-      const loginOnly = document.getElementById('sharpiGameLoginOnly');
-      if (!card || !loginOnly || !currentUser?.verified) return;
-      // New accounts see the entry card immediately. Existing confirmed accounts
-      // are switched to the compact one-tap Login button after server confirmation.
+      const input = document.getElementById('sharpiGameIdentityInput');
+      const submit = document.getElementById('sharpiGameIdentitySubmit');
+      if (!card || !input || !submit || !currentUser?.verified) return;
       card.style.display = 'block';
-      loginOnly.style.display = 'none';
+      input.style.display = 'block';
+      submit.onclick = submitSharpiGameIdentity;
+      submit.hidden = !String(input.value || '').trim();
       try {
         const sessionToken = await ensurePredictorDeviceSession();
         const identity = await invokeGameLaunchAction('game_identity_status', sessionToken);
-        if (identity.confirmed === true) {
-          card.style.display = 'none';
-          loginOnly.style.display = 'block';
-        }
+        if (identity.confirmed === true) setSharpiGameIdentityConfirmedUI();
       } catch (error) {
-        // Keep the entry card visible; do not show a premature "not generated" toast.
         console.warn('Game ID status could not be refreshed:', error);
       }
     }
 
     async function openSharpiGame() {
-      const button = document.getElementById('openSharpiGameButton');
+      const button = document.getElementById('sharpiGameIdentitySubmit');
       if (!currentUser || !currentUser.verified) {
         showToast('Verify your Predictor account before opening the game.', 'error');
         return;
@@ -8082,10 +8092,11 @@ if (currentUser && currentUser.verified) {
         const sessionToken = await ensurePredictorDeviceSession();
         const identity = await invokeGameLaunchAction('game_identity_status', sessionToken);
         if (identity.confirmed !== true) {
-          const card = document.getElementById('sharpiGameIdentityCard');
           const input = document.getElementById('sharpiGameIdentityInput');
-          if (card) card.style.display = 'block';
-          if (input) input.focus();
+          if (input) { input.style.display = 'block'; input.focus(); }
+          if (button) { button.onclick = submitSharpiGameIdentity; button.hidden = !String(input?.value || '').trim(); }
+          const hint = document.getElementById('sharpiGameIdentityHint');
+          if (hint) hint.style.display = 'block';
           return;
         }
         await launchSharpiGameWithSession(sessionToken);
@@ -8109,20 +8120,22 @@ if (currentUser && currentUser.verified) {
       try {
         const sessionToken = await ensurePredictorDeviceSession();
         await invokeGameLaunchAction('confirm_game_identity', sessionToken, { publicId: value });
-        const card = document.getElementById('sharpiGameIdentityCard');
-        const loginOnly = document.getElementById('sharpiGameLoginOnly');
-        if (card) card.style.display = 'none';
-        if (loginOnly) loginOnly.style.display = 'block';
+        setSharpiGameIdentityConfirmedUI();
         showToast('Game ID verified and saved.', 'success');
-        await launchSharpiGameWithSession(sessionToken);
+        // Keep the dashboard card visible even if the separate game-session
+        // entitlement is not currently available. Login can be tapped again.
+        try {
+          await launchSharpiGameWithSession(sessionToken);
+        } catch (launchError) {
+          showToast(launchError.message || 'Game access is not available yet. Please try Login again later.', 'error');
+        }
       } catch (error) {
         const message = String(error?.message || '');
-        // A not-yet-issued identity is handled quietly; the entry card stays visible.
         if (!/game ID has not been generated yet/i.test(message)) {
           showToast(message || 'The game ID could not be verified.', 'error');
         }
       } finally {
-        if (submit) { submit.disabled = false; submit.textContent = 'Login'; updateSharpiGameLoginVisibility(); }
+        if (submit) { submit.disabled = false; submit.textContent = 'Login'; }
       }
     }
 
