@@ -3440,10 +3440,19 @@ text-align: center;
         ============================================================ -->
    <div id="sharpiPaymentPanel" style="margin-top:15px;position:relative;z-index:1;">
 
-     <a id="sharpiExternalUnlockButton" href="https://obpay.online/pay/mobile-access" target="_blank" rel="noopener noreferrer" style="display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:64px;box-sizing:border-box;margin-bottom:10px;padding:12px 16px;border:0;border-radius:13px;background:#245BFF;color:#fff;font-size:18px;font-weight:950;text-decoration:none;cursor:pointer;box-shadow:0 5px 18px rgba(36,91,255,.32);">
-       <svg width="23" height="23" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" fill="#FFD54A" stroke="#FFF0A6" stroke-width="1.2"/><path d="M14.9 8.1c-.6-.7-1.5-1-2.7-1-1.5 0-2.5.7-2.5 1.8 0 2.8 5.3 1.1 5.3 4.1 0 1.2-1.1 2-2.8 2-1.2 0-2.2-.4-2.9-1.2M12 5.7v12.6" fill="none" stroke="#815400" stroke-width="1.5" stroke-linecap="round"/></svg>
+     <button id="sharpiExternalUnlockButton" type="button" onclick="openObPayCheckout()" style="display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:64px;box-sizing:border-box;margin-bottom:10px;padding:12px 16px;border:0;border-radius:13px;background:#245BFF;color:#fff;font-size:18px;font-weight:950;cursor:pointer;box-shadow:0 5px 18px rgba(36,91,255,.32);">
+       <svg width="23" height="23" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" fill="#FFD54A" stroke="#FFF0A6" stroke-width="1.2"/><path d="M14.9 8.1c-.6-.7-1.5-1-2.7-1-1.5 0-2.5.7-2.5 4.1 0 1.2-1.1 2-2.8 2-1.2 0-2.2-.4-2.9-1.2M12 5.7v12.6" fill="none" stroke="#815400" stroke-width="1.5" stroke-linecap="round"/></svg>
        <span>Pay with Airtel / MTN</span>
-     </a>
+     </button>
+     <div id="sharpiObPayCheckout" role="dialog" aria-modal="true" aria-label="ObPay checkout" style="display:none;margin:0 0 12px;padding:15px;border:1px solid rgba(255,255,255,.18);border-radius:13px;background:#fff;color:#171717;">
+       <div style="font-size:16px;font-weight:900;margin-bottom:5px;">Pay with Airtel Money or MTN MoMo</div>
+       <div style="font-size:12px;color:#555;margin-bottom:12px;">Enter the mobile number that will approve the payment prompt.</div>
+       <label for="sharpiObPayPhone" style="display:block;font-size:12px;font-weight:800;margin-bottom:6px;">Mobile money number</label>
+       <input id="sharpiObPayPhone" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="10" placeholder="07XXXXXXXX" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,10)" style="width:100%;box-sizing:border-box;padding:13px;border:1px solid #bbb;border-radius:9px;font-size:16px;color:#111;">
+       <button id="sharpiObPayStartButton" type="button" onclick="startObPayCheckout()" style="width:100%;margin-top:10px;padding:13px;border:0;border-radius:9px;background:#245BFF;color:#fff;font-size:15px;font-weight:900;">Continue to payment</button>
+       <button type="button" onclick="closeObPayCheckout()" style="width:100%;margin-top:7px;padding:10px;border:1px solid #ccc;border-radius:9px;background:#fff;color:#333;font-weight:700;">Cancel</button>
+       <div id="sharpiObPayStatus" role="status" aria-live="polite" style="margin-top:9px;font-size:12px;color:#555;text-align:center;"></div>
+     </div>
      <div id="sharpiPaymentOrDivider" style="display:flex;align-items:center;justify-content:center;margin:2px 0 10px;color:#fff;font-size:15px;font-weight:950;letter-spacing:1.5px;">OR</div>
       <button id="sharpiPayNowButton" type="button" onclick="launchAirtelMerchantDialer()" style="width:100%;min-height:64px;padding:12px 16px;border:0;border-radius:13px;background:#ef1c25;color:#fff;font-size:18px;font-weight:950;cursor:pointer;box-shadow:0 5px 18px rgba(239,28,37,.28);">
        <span style="display:block;">Use Airtel Merchant</span>
@@ -12135,6 +12144,103 @@ let _sharpiMerchantCopied=false;
 let _sharpiPaymentRequestReady=false;
 let _sharpiConfirmedPhone='';
 let _sharpiPreparedRequestId=null;
+
+function openObPayCheckout(){
+  if(!currentUser){showToast('Create your Predictor account first.','error');return;}
+  if(currentUser.verified){goToDashboard();return;}
+  const panel=document.getElementById('sharpiObPayCheckout');
+  const phone=document.getElementById('sharpiObPayPhone');
+  const status=document.getElementById('sharpiObPayStatus');
+  if(panel)panel.style.display='block';
+  if(status)status.textContent='';
+  if(phone){phone.value='';phone.focus();}
+}
+function closeObPayCheckout(){
+  const panel=document.getElementById('sharpiObPayCheckout');
+  if(panel)panel.style.display='none';
+}
+async function startObPayCheckout(){
+  const phoneInput=document.getElementById('sharpiObPayPhone');
+  const phone=phoneInput?phoneInput.value.trim():'';
+  const status=document.getElementById('sharpiObPayStatus');
+  const button=document.getElementById('sharpiObPayStartButton');
+  const say=(message,color='#555')=>{if(status){status.textContent=message;status.style.color=color;}};
+  if(!/^07[0-9]{8}$/.test(phone)){say('Enter a valid 10-digit Ugandan number beginning with 07.','#b42318');phoneInput?.focus();return;}
+  if(!currentUser){say('Create your Predictor account first.','#b42318');return;}
+  if(!(await checkPredictorUserAccess()))return;
+  if(!supabaseClient){say('Payment service is unavailable. Check your connection.','#b42318');return;}
+  const selected=PACKAGES[selectedPackage];
+  if(!selected){say('Select a package first.','#b42318');return;}
+  if(button){button.disabled=true;button.textContent='Preparing secure payment…';}
+  try{
+    await syncPredictorAccountRecord();
+    await syncPredictorAccountAccess();
+    if(currentUser.verified){closeObPayCheckout();goToDashboard();return;}
+    const promoCode=typeof detectAffiliatePromoCode==='function'?detectAffiliatePromoCode():null;
+    let lookup=supabaseClient.from('payment_requests')
+      .select('id,user_id,user_whatsapp,user_email,status,ref,package,amount,token,paid_key,created_at')
+      .eq('user_id',String(currentUser.id))
+      .eq('user_whatsapp',String(currentUser.whatsapp))
+      .eq('status','pending')
+      .order('created_at',{ascending:false}).limit(1);
+    lookup=currentUser.email?lookup.eq('user_email',String(currentUser.email)):lookup.is('user_email',null);
+    const {data:pending,error:lookupError}=await lookup.maybeSingle();
+    if(lookupError)throw lookupError;
+    let request=pending;
+    if(request){
+      const {data:updated,error:updateError}=await supabaseClient.from('payment_requests')
+        .update({ref:phone,package:selected.id,package_name:selected.name,amount:selected.price})
+        .eq('id',request.id).eq('status','pending')
+        .select('id,status,ref,package,amount,token,paid_key').maybeSingle();
+      if(updateError)throw updateError;
+      if(!updated)throw new Error('Your pending payment request changed. Please try again.');
+      request=updated;
+    }else{
+      const paymentData={
+        user_id:String(currentUser.id),user_name:currentUser.name,user_email:currentUser.email||null,
+        user_whatsapp:currentUser.whatsapp,package:selected.id,package_name:selected.name,
+        amount:selected.price,ref:phone,promo_code:promoCode||null,
+        marketing_link_code:getFirstTouchMarketingLinkCode(),user_string:generateUserString(),
+        status:'pending',created_at:new Date().toISOString()
+      };
+      const {data,error}=await supabaseClient.from('payment_requests')
+        .insert([paymentData]).select('id,status,ref,package,amount,token,paid_key').single();
+      if(error)throw error;
+      request=data;
+    }
+    if(!request?.id||request.status!=='pending'||request.token||request.paid_key)throw new Error('The payment request is not eligible for checkout.');
+    const sessionToken=await ensurePredictorDeviceSession();
+    const {data:checkout,error:invokeError}=await supabaseClient.functions.invoke('obpay-payments',{
+      body:{action:'start_collection',userId:String(currentUser.id),sessionToken,
+        paymentRequestId:Number(request.id),phoneNumber:phone}
+    });
+    if(invokeError)throw invokeError;
+    if(!checkout?.ok)throw new Error(checkout?.error||'ObPay could not start this payment.');
+    const requestId=String(request.id);
+    window._sharpiActivePaymentRequestId=requestId;
+    try{localStorage.setItem('sharpi_active_payment_request_'+currentUser.id,requestId);}catch(e){}
+    listenForAdminDispatch(currentUser.id);
+    startTokenRecoveryPolling();
+    if(checkout.checkout_url){
+      say('Opening secure ObPay checkout…','#16803d');
+      window.location.href=checkout.checkout_url;
+      return;
+    }
+    if(checkout.prompt_sent){
+      say('Payment prompt sent. Approve it on your phone to continue.','#16803d');
+    }else if(checkout.status==='uncertain'){
+      say('Payment is being checked. Do not start another payment.','#a15c00');
+    }else{
+      say(checkout.message||'Payment request received. Waiting for confirmation.','#555');
+    }
+    if(button){button.textContent='Payment request sent';}
+  }catch(error){
+    console.error('ObPay checkout error:',error);
+    say(error?.message||'Could not start ObPay payment. Try again.','#b42318');
+  }finally{
+    if(button){button.disabled=false;if(button.textContent==='Preparing secure payment…')button.textContent='Continue to payment';}
+  }
+}
 
 function launchAirtelMerchantDialer(){
   if(!currentUser){showToast('Create your Predictor account first.','error');return;}
