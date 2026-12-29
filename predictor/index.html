@@ -9419,12 +9419,20 @@ async function shareFreeTrialInvite(kind) {
 function closeFreeTrialShare() {
     const overlay = document.getElementById('freeTrialShareOverlay');
     if (overlay) overlay.style.display = 'none';
+    const shareCard = document.getElementById('freeTrialShareCard');
+    if (shareCard && shareCard.style.display !== 'none') {
+        shareCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
 }
 
 function updateFreeTrialShareProgress() {
     const friends = Math.min(20, Number(freeTrialShareProgress.friends) || 0);
     const groups = Math.min(5, Number(freeTrialShareProgress.groups) || 0);
     document.getElementById('freeTrialShareProgress').textContent = 'Friends: ' + friends + '/20 · Groups: ' + groups + '/5';
+    const friendsProgress = document.getElementById('freeTrialFriendsProgress');
+    const groupsProgress = document.getElementById('freeTrialGroupsProgress');
+    if (friendsProgress) friendsProgress.innerHTML = friends + ' <span style="color:rgba(255,255,255,.5);font-size:12px;">/ 20</span>';
+    if (groupsProgress) groupsProgress.innerHTML = groups + ' <span style="color:rgba(255,255,255,.5);font-size:12px;">/ 5</span>';
     document.getElementById('freeTrialShareFriendsButton').disabled = friends >= 20;
     document.getElementById('freeTrialShareGroupsButton').disabled = groups >= 5;
     const complete = friends >= 20 && groups >= 5;
