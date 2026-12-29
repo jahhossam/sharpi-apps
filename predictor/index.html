@@ -3011,77 +3011,9 @@ scroll-snap-align: start;
           </div>
         </div>
       </div>
-      <!-- ============================================================
-           COMMUNICATION BANNER - STRICTLY WHATSAPP
-           ============================================================ -->
-           <div id="communicationBanner" style="
-           padding: 16px 20px;
-           margin: 12px 15px;
-           text-align: center;
-           font-family: inherit;
-           position: relative;
-       ">
-           <!-- Main Text -->
-           <div style="
-               font-size: 18px;
-               font-weight: 700;
-               color: #ffffff;
-               letter-spacing: 0.5px;
-               text-shadow: 0 4px 20px rgba(0,0,0,0.6);
-               margin-bottom: 4px;
-           ">
-                Communication is strictly <span style="color: rgba(37 , 211 , 102 , 1)">WhatsApp</span> only!
-           </div>
-           
-           <!-- Red Warning with SVG Crossout -->
-           <div style="
-               display: flex;
-               align-items: center;
-               justify-content: center;
-               gap: 10px;
-               margin-top: 4px;
-           ">
-               <span style="
-                   font-size: 18px;
-                   font-weight: 700;
-                   color: rgba(0, 136, 204, 1);
-                   text-shadow: 0 4px 20px rgba(248, 113, 113, 0.);
-                   letter-spacing: 0.3px;
-               ">
-                   No Telegram
-               </span>
-               
-               <!-- SVG Crossout Label (Medium Size) -->
-               <svg width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg" style="flex-shrink: 0;">
-                   <circle cx="14" cy="14" r="13" stroke="#f87171" stroke-width="2" opacity="0.3"/>
-                   <line x1="6" y1="6" x2="22" y2="22" stroke="#f87171" stroke-width="2.5" stroke-linecap="round"/>
-                   <line x1="22" y1="6" x2="6" y2="22" stroke="#f87171" stroke-width="2.5" stroke-linecap="round"/>
-                   <text x="14" y="18" text-anchor="middle" font-size="10" font-weight="700" fill="#f87171" font-family="Arial, sans-serif">✕</text>
-               </svg>
-               
-               <span style="
-                   font-size: 15px;
-                   color: rgba(255,255,255,0.8);
-                   font-weight: 500;
-                   letter-spacing: 0.5px;
-               ">
-                   Strict Anti-Fraud Policy
-               </span>
-           </div>
-           
-           <!-- Subtext -->
-           <div style="
-               font-size: 10px;
-               color: rgba(255,255,255,0.4);
-               margin-top: 6px;
-               letter-spacing: 0.3px;
-               font-weight: 400;
-           ">
-               All support and communication handled via WhatsApp only to avoid exposure of our members to Fraud and impersonaters who mainly use Telegram because it has less restriction , Thank you.
-           </div>
-       </div>
- 
-   <!-- ============================================================
+      <!-- SUPPORT CHANNELS -->
+<div id="communicationBanner" style="padding:16px 20px;margin:12px 15px;text-align:center;font-family:inherit;position:relative;"><div style="font-size:18px;font-weight:700;color:#fff;letter-spacing:.3px;margin-bottom:5px;">Connect with SHARPI Admin</div><div style="font-size:12px;color:rgba(255,255,255,.65);line-height:1.5;">Reach the admin team through the WhatsApp or Telegram support icons.</div></div>
+<!-- ============================================================
      COMPRESSED FOOTER - NO BACKGROUND, HALF HEIGHT
      ============================================================ -->
 <div id="newFooter" style="
@@ -13313,7 +13245,22 @@ body{height:100dvh!important;min-height:100dvh!important;max-height:100dvh!impor
 #root>#pageDashboard .dashboard-content>.history-container{margin-top:20px!important}
 #root>#pageDashboard .dashboard-content>.footer-links{margin-top:20px!important}
 @media(max-height:680px){#root>#pageDashboard .dashboard-content{padding-top:8px!important}}
+
+/* Persistent WhatsApp + Telegram support shortcuts */
+#sharpiSupportFloat{position:fixed;right:16px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:2147482000;display:flex;flex-direction:column;gap:12px;align-items:center}
+#sharpiSupportFloat a{width:54px;height:54px;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 5px 18px rgba(0,0,0,.42);border:2px solid rgba(255,255,255,.9);text-decoration:none;transition:transform .16s ease}
+#sharpiSupportFloat a:active{transform:scale(.93)}#sharpiSupportFloat svg{width:29px;height:29px;display:block}
+#sharpiWhatsAppFloat{background:#25D366}#sharpiTelegramFloat{background:#229ED9}
+@media(max-width:480px){#sharpiSupportFloat{right:12px;bottom:calc(88px + env(safe-area-inset-bottom));gap:10px}#sharpiSupportFloat a{width:50px;height:50px}}
 </style>
 
+
+<div id="sharpiSupportFloat" aria-label="SHARPI support contacts">
+<a id="sharpiWhatsAppFloat" href="#" aria-label="Contact Admin on WhatsApp" title="WhatsApp" onclick="return openSharedWhatsApp(event);"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#fff" d="M16.02 3.2A12.7 12.7 0 0 0 5.1 22.4L3.4 28.7l6.5-1.7A12.7 12.7 0 1 0 16.02 3.2Zm0 23.1c-1.9 0-3.7-.5-5.3-1.5l-.4-.2-3.8 1 1-3.7-.2-.4a10.4 10.4 0 1 1 8.7 4.8Zm5.7-7.8c-.3-.2-1.8-.9-2.1-1-.3-.1-.5-.2-.7.2-.2.3-.8 1-1 1.2-.2.2-.4.2-.7.1-.3-.2-1.3-.5-2.5-1.6-.9-.8-1.6-1.8-1.8-2.1-.2-.3 0-.5.1-.7l.5-.6c.2-.2.2-.3.3-.6.1-.2 0-.4 0-.6-.1-.2-.7-1.7-1-2.3-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.1 1.1-1.1 2.6s1.1 3 1.3 3.2c.2.2 2.2 3.4 5.4 4.7.8.3 1.4.5 1.9.6.8.3 1.5.2 2 .1.6-.1 1.8-.7 2-1.4.3-.7.3-1.3.2-1.4-.1-.1-.3-.2-.6-.3Z"/></svg></a>
+<a id="sharpiTelegramFloat" href="#" aria-label="Contact Admin on Telegram" title="Telegram" onclick="return openTelegramSupport(event);"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M21.7 4.4 18.5 20c-.2 1.1-.8 1.4-1.7.9l-4.7-3.5-2.3 2.2c-.3.3-.5.5-1 .5l.3-4.8 8.8-8c.4-.3-.1-.5-.6-.2L6.4 14.1 1.8 12.7c-1-.3-1-1 .2-1.5L20 4.1c.8-.3 1.5.2 1.7.3Z"/></svg></a>
+</div>
+<script>
+async function openTelegramSupport(event){if(event&&event.preventDefault)event.preventDefault();const popup=window.open('about:blank','_blank');if(popup)popup.opener=null;try{const {data,error}=await supabaseClient.from('whatsapp_routing').select('telegram_url').eq('singleton',true).maybeSingle();const url=String(data?.telegram_url||'').trim();if(error||!/^https:\/\/(t\.me|telegram\.me)\//i.test(url)){if(popup)popup.close();if(typeof showToast==='function')showToast('Telegram support is not configured yet. Please use WhatsApp.','error');return false;}if(popup)popup.location.href=url;else window.location.href=url;}catch(error){if(popup)popup.close();if(typeof showToast==='function')showToast('Could not connect to Telegram support. Try again.','error');}return false;}
+</script>
 </body>
 </html>
