@@ -8049,7 +8049,7 @@ if (currentUser && currentUser.verified) {
           const modal = document.getElementById('sharpiGameIdentityModal');
           const input = document.getElementById('sharpiGameIdentityInput');
           if (input) input.value = '';
-          if (modal) { modal.hidden = false; modal.setAttribute('aria-hidden', 'false'); }
+          if (modal) { modal.hidden = false; modal.style.display = 'flex'; modal.setAttribute('aria-hidden', 'false'); }
           showToast('Enter the game ID Admin sent for this Predictor account.');
           return;
         }
@@ -8075,7 +8075,7 @@ if (currentUser && currentUser.verified) {
         const sessionToken = await ensurePredictorDeviceSession();
         await invokeGameLaunchAction('confirm_game_identity', sessionToken, { publicId: value });
         const modal = document.getElementById('sharpiGameIdentityModal');
-        if (modal) { modal.hidden = true; modal.setAttribute('aria-hidden', 'true'); }
+        if (modal) { modal.hidden = true; modal.style.display = 'none'; modal.setAttribute('aria-hidden', 'true'); }
         showToast('Game ID verified and saved to your Predictor account.', 'success');
         await launchSharpiGameWithSession(sessionToken);
       } catch (error) {
@@ -13318,7 +13318,7 @@ body{height:100dvh!important;min-height:100dvh!important;max-height:100dvh!impor
 @media(max-height:680px){#root>#pageDashboard .dashboard-content{padding-top:8px!important}}
 </style>
 
-<div id="sharpiGameIdentityModal" hidden aria-hidden="true" style="position:fixed;inset:0;z-index:2147483645;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;padding:18px;">
+<div id="sharpiGameIdentityModal" hidden aria-hidden="true" style="display:none;position:fixed;inset:0;z-index:2147483645;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;padding:18px;">
   <div role="dialog" aria-modal="true" aria-labelledby="sharpiGameIdentityTitle" style="width:100%;max-width:420px;background:#111827;border:1px solid #374151;border-radius:18px;padding:22px;color:#fff;box-shadow:0 24px 70px rgba(0,0,0,.55);">
     <div style="font-size:10px;font-weight:900;letter-spacing:1.5px;color:#fbbf24;margin-bottom:8px;">FIRST GAME ACCESS</div>
     <h2 id="sharpiGameIdentityTitle" style="font-size:21px;margin:0 0 8px;">Enter your game ID</h2>
