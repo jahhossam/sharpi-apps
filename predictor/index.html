@@ -8001,6 +8001,36 @@ if (currentUser && currentUser.verified) {
     }
 
     const SHARPI_GAME_HOST_URL = 'https://sharpi-game-host.betpawalogin.workers.dev/';
+    async function invokeGameLaunchAction(action, sessionToken, extra = {}) {
+      const { data, error } = await supabaseClient.functions.invoke('game-launch', {
+        body: {
+          action,
+          userId: String(currentUser.id),
+          sessionToken,
+          whatsapp: String(currentUser.whatsapp || ''),
+          ...extra
+        }
+      });
+      if (error || !data?.ok) {
+        let message = data?.message || error?.message || 'Game access could not be verified.';
+        try {
+          const context = error?.context;
+          if (context && typeof context.clone === 'function') {
+            const payload = await context.clone().json();
+            if (payload?.message) message = payload.message;
+          }
+        } catch (e) {}
+        throw new Error(message);
+      }
+      return data;
+    }
+
+    async function launchSharpiGameWithSession(sessionToken) {
+      const data = await invokeGameLaunchAction('create_launch', sessionToken);
+      if (!data?.launchCode) throw new Error('Game access was not granted.');
+      window.location.assign(SHARPI_GAME_HOST_URL + '?code=' + encodeURIComponent(data.launchCode));
+    }
+
     async function openSharpiGame() {
       const button = document.getElementById('openSharpiGameButton');
       if (!currentUser || !currentUser.verified) {
@@ -8014,36 +8044,54 @@ if (currentUser && currentUser.verified) {
       if (button) { button.disabled = true; button.textContent = 'CHECKING ACCESS…'; }
       try {
         const sessionToken = await ensurePredictorDeviceSession();
-        const { data, error } = await supabaseClient.functions.invoke('game-launch', {
-          body: {
-            action: 'create_launch',
-            userId: String(currentUser.id),
-            sessionToken,
-            whatsapp: String(currentUser.whatsapp || '')
-          }
-        });
-        if (error) {
-          let message = error.message || 'Game access could not be verified.';
-          try {
-            const context = error.context;
-            if (context && typeof context.clone === 'function') {
-              const payload = await context.clone().json();
-              if (payload?.message) message = payload.message;
-            }
-          } catch (e) {}
-          throw new Error(message);
+        const identity = await invokeGameLaunchAction('game_identity_status', sessionToken);
+        if (identity.confirmed !== true) {
+          const modal = document.getElementById('sharpiGameIdentityModal');
+          const input = document.getElementById('sharpiGameIdentityInput');
+          if (input) input.value = '';
+          if (modal) { modal.hidden = false; modal.setAttribute('aria-hidden', 'false'); }
+          showToast('Enter the game ID Admin sent for this Predictor account.');
+          return;
         }
-        if (!data?.ok || !data?.launchCode) {
-          throw new Error(data?.message || 'Game access was not granted.');
-        }
-        window.location.assign(SHARPI_GAME_HOST_URL + '?code=' + encodeURIComponent(data.launchCode));
+        await launchSharpiGameWithSession(sessionToken);
       } catch (error) {
         showToast(error.message || 'Could not open the game. Please try again.', 'error');
       } finally {
         if (button) { button.disabled = false; button.textContent = 'OPEN SHARPI GAME'; }
       }
     }
+
+    async function submitSharpiGameIdentity() {
+      const input = document.getElementById('sharpiGameIdentityInput');
+      const submit = document.getElementById('sharpiGameIdentitySubmit');
+      const value = String(input?.value || '').trim();
+      if (!/^betpawa-uganda_[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)) {
+        showToast('Paste the complete game ID, including betpawa-uganda_.', 'error');
+        input?.focus();
+        return;
+      }
+      if (submit) { submit.disabled = true; submit.textContent = 'VERIFYING…'; }
+      try {
+        const sessionToken = await ensurePredictorDeviceSession();
+        await invokeGameLaunchAction('confirm_game_identity', sessionToken, { publicId: value });
+        const modal = document.getElementById('sharpiGameIdentityModal');
+        if (modal) { modal.hidden = true; modal.setAttribute('aria-hidden', 'true'); }
+        showToast('Game ID verified and saved to your Predictor account.', 'success');
+        await launchSharpiGameWithSession(sessionToken);
+      } catch (error) {
+        showToast(error.message || 'The game ID could not be verified.', 'error');
+      } finally {
+        if (submit) { submit.disabled = false; submit.textContent = 'VERIFY ID & CONTINUE'; }
+      }
+    }
+
+    function closeSharpiGameIdentity() {
+      const modal = document.getElementById('sharpiGameIdentityModal');
+      if (modal) { modal.hidden = true; modal.setAttribute('aria-hidden', 'true'); }
+    }
     window.openSharpiGame = openSharpiGame;
+    window.submitSharpiGameIdentity = submitSharpiGameIdentity;
+    window.closeSharpiGameIdentity = closeSharpiGameIdentity;
 
     let currentUser = null;
     let isSessionActive = false;
@@ -13270,5 +13318,16 @@ body{height:100dvh!important;min-height:100dvh!important;max-height:100dvh!impor
 @media(max-height:680px){#root>#pageDashboard .dashboard-content{padding-top:8px!important}}
 </style>
 
+<div id="sharpiGameIdentityModal" hidden aria-hidden="true" style="position:fixed;inset:0;z-index:2147483645;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;padding:18px;">
+  <div role="dialog" aria-modal="true" aria-labelledby="sharpiGameIdentityTitle" style="width:100%;max-width:420px;background:#111827;border:1px solid #374151;border-radius:18px;padding:22px;color:#fff;box-shadow:0 24px 70px rgba(0,0,0,.55);">
+    <div style="font-size:10px;font-weight:900;letter-spacing:1.5px;color:#fbbf24;margin-bottom:8px;">FIRST GAME ACCESS</div>
+    <h2 id="sharpiGameIdentityTitle" style="font-size:21px;margin:0 0 8px;">Enter your game ID</h2>
+    <p style="font-size:13px;line-height:1.55;color:#cbd5e1;margin:0 0 16px;">Paste the complete <strong>betpawa-uganda_…</strong> ID that Admin sent for this Predictor account. It is checked against your account and saved after verification.</p>
+    <input id="sharpiGameIdentityInput" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="betpawa-uganda_…" style="width:100%;box-sizing:border-box;padding:14px 12px;border-radius:10px;border:1px solid #64748b;background:#0b1220;color:#fff;font-size:13px;outline:none;margin-bottom:12px;">
+    <button id="sharpiGameIdentitySubmit" type="button" onclick="submitSharpiGameIdentity()" style="width:100%;padding:13px;border:0;border-radius:10px;background:#fbbf24;color:#111827;font-weight:900;font-size:13px;cursor:pointer;">VERIFY ID &amp; CONTINUE</button>
+    <button type="button" onclick="closeSharpiGameIdentity()" style="width:100%;padding:11px;margin-top:8px;border:1px solid #475569;border-radius:10px;background:transparent;color:#cbd5e1;font-weight:700;cursor:pointer;">Cancel</button>
+    <p style="font-size:10px;line-height:1.45;color:#94a3b8;margin:12px 0 0;">Your ID is saved for this Predictor account. Future access uses the existing one-tap button and still requires an active game session.</p>
+  </div>
+</div>
 </body>
 </html>
