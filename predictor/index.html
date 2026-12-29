@@ -5391,21 +5391,17 @@ padding:20px;
             </div>
             <div id="seedStatus" class="seed-status" style="font-size:10px;color:#666;text-align:center;margin-top:3px;">Enter a 20-character seed key</div>
           </div>
-          <div style="width:100%;max-width:400px;margin:4px 0 14px;text-align:center;">
-            <button id="openSharpiGameButton" type="button" onclick="openSharpiGame()" style="width:100%;padding:13px 18px;border:1px solid rgba(255,255,255,.22);border-radius:12px;background:#ff3333;color:#fff;font-size:13px;font-weight:800;letter-spacing:.6px;cursor:pointer;">OPEN SHARPI GAME</button>
-            <div style="margin-top:5px;color:#888;font-size:10px;">Separate game access · enabled by Admin</div>
+          <div id="sharpiGameIdentityCard" style="display:block;width:100%;max-width:400px;margin:8px 0 16px;padding:14px;background:#fff;color:#222;border:1px solid #d5d9de;border-radius:3px;box-shadow:0 2px 5px rgba(0,0,0,.22);font-family:Roboto,'Arial',sans-serif;text-align:left;">
+            <div style="font-size:15px;font-weight:600;color:#222;margin-bottom:7px;">Game ID</div>
+            <div style="font-size:12px;line-height:1.45;color:#666;margin-bottom:11px;">Enter the ID sent by Admin for this account.</div>
+            <input id="sharpiGameIdentityInput" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="betpawa-uganda_…" oninput="updateSharpiGameLoginVisibility()" style="display:block;width:100%;box-sizing:border-box;padding:10px 9px;border:1px solid #b8bec5;border-radius:2px;background:#fff;color:#222;font-size:13px;outline:none;">
+            <div style="display:flex;justify-content:flex-end;margin-top:10px;">
+              <button id="sharpiGameIdentitySubmit" type="button" onclick="submitSharpiGameIdentity()" hidden style="min-width:62px;padding:6px 13px;border:1px solid #111;border-radius:2px;background:#111;color:#fff;font-size:12px;font-weight:700;letter-spacing:.2px;cursor:pointer;">Login</button>
+            </div>
           </div>
-<div id="sharpiGameIdentityModal" hidden aria-hidden="true" style="display:none;position:fixed;inset:0;z-index:2147483645;background:rgba(0,0,0,.82);align-items:center;justify-content:center;padding:18px;">
-  <div role="dialog" aria-modal="true" aria-labelledby="sharpiGameIdentityTitle" style="width:100%;max-width:420px;background:#111827;border:1px solid #374151;border-radius:18px;padding:22px;color:#fff;box-shadow:0 24px 70px rgba(0,0,0,.55);">
-    <div style="font-size:10px;font-weight:900;letter-spacing:1.5px;color:#fbbf24;margin-bottom:8px;">FIRST GAME ACCESS</div>
-    <h2 id="sharpiGameIdentityTitle" style="font-size:21px;margin:0 0 8px;">Enter your game ID</h2>
-    <p style="font-size:13px;line-height:1.55;color:#cbd5e1;margin:0 0 16px;">Paste the complete <strong>betpawa-uganda_…</strong> ID that Admin sent for this Predictor account. It is checked against your account and saved after verification.</p>
-    <input id="sharpiGameIdentityInput" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="betpawa-uganda_…" style="width:100%;box-sizing:border-box;padding:14px 12px;border-radius:10px;border:1px solid #64748b;background:#0b1220;color:#fff;font-size:13px;outline:none;margin-bottom:12px;">
-    <button id="sharpiGameIdentitySubmit" type="button" onclick="submitSharpiGameIdentity()" style="width:100%;padding:13px;border:0;border-radius:10px;background:#fbbf24;color:#111827;font-weight:900;font-size:13px;cursor:pointer;">VERIFY ID &amp; CONTINUE</button>
-    <button type="button" onclick="closeSharpiGameIdentity()" style="width:100%;padding:11px;margin-top:8px;border:1px solid #475569;border-radius:10px;background:transparent;color:#cbd5e1;font-weight:700;cursor:pointer;">Cancel</button>
-    <p style="font-size:10px;line-height:1.45;color:#94a3b8;margin:12px 0 0;">Your ID is saved for this Predictor account. Future access uses the existing one-tap button and still requires an active game session.</p>
-  </div>
-</div>
+          <div id="sharpiGameLoginOnly" style="display:none;width:100%;max-width:400px;margin:8px 0 16px;text-align:center;">
+            <button id="openSharpiGameButton" type="button" onclick="openSharpiGame()" style="padding:6px 15px;min-width:64px;border:1px solid #111;border-radius:2px;background:#111;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">Login</button>
+          </div>
 
     
           <!-- SESSION TEXT -->
@@ -6426,6 +6422,7 @@ setTimeout(() => {
         return;
       }
       showPage('pageDashboard');
+      setTimeout(refreshSharpiGameIdentityUI, 0);
           // ✅ CHECK FOR AFFILIATE REFERRAL
     const promoCode = document.getElementById('promoCode')?.value?.trim()?.toUpperCase();
     const storedRef = localStorage.getItem('sharpi_referrer');
@@ -8043,6 +8040,33 @@ if (currentUser && currentUser.verified) {
       window.location.assign(SHARPI_GAME_HOST_URL + '?code=' + encodeURIComponent(data.launchCode));
     }
 
+    function updateSharpiGameLoginVisibility() {
+      const input = document.getElementById('sharpiGameIdentityInput');
+      const submit = document.getElementById('sharpiGameIdentitySubmit');
+      if (submit) submit.hidden = !String(input?.value || '').trim();
+    }
+
+    async function refreshSharpiGameIdentityUI() {
+      const card = document.getElementById('sharpiGameIdentityCard');
+      const loginOnly = document.getElementById('sharpiGameLoginOnly');
+      if (!card || !loginOnly || !currentUser?.verified) return;
+      // New accounts see the entry card immediately. Existing confirmed accounts
+      // are switched to the compact one-tap Login button after server confirmation.
+      card.style.display = 'block';
+      loginOnly.style.display = 'none';
+      try {
+        const sessionToken = await ensurePredictorDeviceSession();
+        const identity = await invokeGameLaunchAction('game_identity_status', sessionToken);
+        if (identity.confirmed === true) {
+          card.style.display = 'none';
+          loginOnly.style.display = 'block';
+        }
+      } catch (error) {
+        // Keep the entry card visible; do not show a premature "not generated" toast.
+        console.warn('Game ID status could not be refreshed:', error);
+      }
+    }
+
     async function openSharpiGame() {
       const button = document.getElementById('openSharpiGameButton');
       if (!currentUser || !currentUser.verified) {
@@ -8053,23 +8077,22 @@ if (currentUser && currentUser.verified) {
         showToast('Secure game access service is unavailable. Try again shortly.', 'error');
         return;
       }
-      if (button) { button.disabled = true; button.textContent = 'CHECKING ACCESS…'; }
+      if (button) { button.disabled = true; button.textContent = '…'; }
       try {
         const sessionToken = await ensurePredictorDeviceSession();
         const identity = await invokeGameLaunchAction('game_identity_status', sessionToken);
         if (identity.confirmed !== true) {
-          const modal = document.getElementById('sharpiGameIdentityModal');
+          const card = document.getElementById('sharpiGameIdentityCard');
           const input = document.getElementById('sharpiGameIdentityInput');
-          if (input) input.value = '';
-          if (modal) { modal.hidden = false; modal.style.display = 'flex'; modal.setAttribute('aria-hidden', 'false'); }
-          showToast('Enter the game ID Admin sent for this Predictor account.');
+          if (card) card.style.display = 'block';
+          if (input) input.focus();
           return;
         }
         await launchSharpiGameWithSession(sessionToken);
       } catch (error) {
         showToast(error.message || 'Could not open the game. Please try again.', 'error');
       } finally {
-        if (button) { button.disabled = false; button.textContent = 'OPEN SHARPI GAME'; }
+        if (button) { button.disabled = false; button.textContent = 'Login'; }
       }
     }
 
@@ -8078,32 +8101,30 @@ if (currentUser && currentUser.verified) {
       const submit = document.getElementById('sharpiGameIdentitySubmit');
       const value = String(input?.value || '').trim();
       if (!/^betpawa-uganda_[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)) {
-        showToast('Paste the complete game ID, including betpawa-uganda_.', 'error');
+        showToast('Enter the complete game ID, including betpawa-uganda_.', 'error');
         input?.focus();
         return;
       }
-      if (submit) { submit.disabled = true; submit.textContent = 'VERIFYING…'; }
+      if (submit) { submit.disabled = true; submit.textContent = '…'; }
       try {
         const sessionToken = await ensurePredictorDeviceSession();
         await invokeGameLaunchAction('confirm_game_identity', sessionToken, { publicId: value });
-        const modal = document.getElementById('sharpiGameIdentityModal');
-        if (modal) { modal.hidden = true; modal.style.display = 'none'; modal.setAttribute('aria-hidden', 'true'); }
-        showToast('Game ID verified and saved to your Predictor account.', 'success');
+        const card = document.getElementById('sharpiGameIdentityCard');
+        const loginOnly = document.getElementById('sharpiGameLoginOnly');
+        if (card) card.style.display = 'none';
+        if (loginOnly) loginOnly.style.display = 'block';
+        showToast('Game ID verified and saved.', 'success');
         await launchSharpiGameWithSession(sessionToken);
       } catch (error) {
         showToast(error.message || 'The game ID could not be verified.', 'error');
       } finally {
-        if (submit) { submit.disabled = false; submit.textContent = 'VERIFY ID & CONTINUE'; }
+        if (submit) { submit.disabled = false; submit.textContent = 'Login'; updateSharpiGameLoginVisibility(); }
       }
     }
 
-    function closeSharpiGameIdentity() {
-      const modal = document.getElementById('sharpiGameIdentityModal');
-      if (modal) { modal.hidden = true; modal.setAttribute('aria-hidden', 'true'); }
-    }
     window.openSharpiGame = openSharpiGame;
     window.submitSharpiGameIdentity = submitSharpiGameIdentity;
-    window.closeSharpiGameIdentity = closeSharpiGameIdentity;
+    window.updateSharpiGameLoginVisibility = updateSharpiGameLoginVisibility;
 
     let currentUser = null;
     let isSessionActive = false;
