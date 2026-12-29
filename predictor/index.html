@@ -13286,7 +13286,7 @@ function closePaymentAwaitingAndScrollToPackages() {
 
   function syncStartVisibility(){
     const active=document.querySelector('#root>.page.active');
-    const shouldShow=!!active&&(active.id==='pageLanding'||active.id==='pageDashboard');
+    const shouldShow=!!active&&active.id==='pageLanding';
     start.style.display=shouldShow?'block':'none';
     start.style.visibility=shouldShow?'visible':'hidden';
     start.style.pointerEvents=shouldShow?'auto':'none';
