@@ -1586,6 +1586,7 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
                 <button class="tab" data-tab="sales">💰 Sales <span class="tab-badge" id="salesTabBadge">0</span></button>
                 <button class="tab" data-tab="withdrawals">💸 Withdrawals <span class="tab-badge" id="withdrawalQueueBadge">0</span></button>
                 <button class="tab" data-tab="notifications">🔔 Notifications <span class="tab-badge" id="adminMarketingNotificationBadge">0</span></button>
+                <button class="tab" data-tab="simswap">📞 SIM Swap Requests <span class="tab-badge" id="simSwapRequestBadge">0</span></button>
                 <button class="tab" data-tab="tokens">🔑 Tokens <span class="tab-badge" id="tokenTabBadge">0</span></button>
                 <button class="tab" data-tab="lookup">🔍 Lookup</button>
                 <button class="tab" data-tab="payment">💳 Payment Keys</button>
@@ -1976,6 +1977,11 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
                 <div class="panel-header"><div class="title">🔔 SHARPI Notifications</div><div class="actions"><button class="btn btn-outline btn-sm" onclick="loadAdminMarketingNotifications()">↻ Refresh</button></div></div>
                 <p style="font-size:12px;color:var(--text-secondary);margin-bottom:12px">Get push alerts for every new Quick Action, incoming Airtel payment, withdrawal request or status update, and every Admin notification.</p>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><button class="btn btn-green btn-sm" type="button" onclick="enableAdminPushNotifications()">Enable push on this device</button></div><div id="adminMarketingNotificationsList"><div class="loading">Loading notifications...</div></div>
+            </div>
+            <div class="tab-content" id="tab-simswap">
+                <div class="panel-header"><div class="title">📞 SIM Swap Requests</div><div class="actions"><button class="btn btn-outline btn-sm" onclick="loadAdminMarketingNotifications()">↻ Refresh</button></div></div>
+                <p style="font-size:12px;color:var(--text-secondary);margin-bottom:12px">Customer Care requests submitted from the game. Review the Predictor account, phone number, request type and reason, then contact the customer.</p>
+                <div id="simSwapRequestsList"><div class="loading">Loading SIM swap requests...</div></div>
             </div>
             <!-- ============================================================
             TAB 5: TOKENS
@@ -3166,7 +3172,7 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
                 withdrawal_requested:'withdrawals',withdrawal_status:'withdrawals',
                 airtel_payment_received:'receivedpayments',airtel_payment_matched:'receivedpayments',
                 contact_batch_requested:'marketingrequests',contact_batch_status:'marketingrequests',
-                unlock_request:'quickactions',quick_action_update:'quickactions',dispatch_update:'quickactions',sim_swap_request:'notifications',
+                unlock_request:'quickactions',quick_action_update:'quickactions',dispatch_update:'quickactions',sim_swap_request:'simswap',
                 cash_update:'receivedpayments',verified_sale:'sales',sale_verified:'sales',
                 campaign_report_submitted:'campaigns',affiliate_registered:'affiliates',
                 certification_status:'affiliates',ban_status:'affiliates'
@@ -3182,14 +3188,29 @@ body:not(.admin-authenticated) .admin-container{display:none!important}
         function renderAdminMarketingNotifications(){
             const target=document.getElementById('adminMarketingNotificationsList');
             if(!target)return;
-            if(!adminMarketingNotifications.length){target.innerHTML='<div class="empty-state">No notifications yet.</div>';return;}
-            target.innerHTML=adminMarketingNotifications.map(n=>{
+            const generalNotifications=adminMarketingNotifications.filter(n=>n.event_type!=='sim_swap_request');
+            if(!generalNotifications.length){target.innerHTML='<div class="empty-state">No notifications yet.</div>';renderSimSwapRequests();return;}
+            target.innerHTML=generalNotifications.map(n=>{
                 const unread=!n.read_at,p=n.payload||{},visual=adminNotificationVisual(n.event_type);
                 const details=n.event_type==='sim_swap_request'?['Predictor: '+(p.predictor_user_name||'Unknown'), 'Number: '+(p.phone_number||'—'), 'Request: '+(p.request_label||'—'), 'Reason: '+(p.request_reason||'—')].join(' · '):[p.affiliate_code,p.amount?Number(p.amount).toLocaleString()+' UGX':null,p.requested_quantity?p.requested_quantity+' contacts':null,p.withdrawal_id?'Withdrawal '+p.withdrawal_id:null].filter(Boolean).join(' · ');
                 const idArg=encodeURIComponent(String(n.id||'')),eventArg=encodeURIComponent(String(n.event_type||''));
                 return '<div class="quick-action-card" role="button" tabindex="0" onclick="handleAdminNotificationClick(decodeURIComponent(\''+idArg+'\'),decodeURIComponent(\''+eventArg+'\'))" style="cursor:pointer;display:flex;align-items:flex-start;margin-bottom:10px;'+(unread?'border-left:3px solid #22c55e;':'opacity:.82;')+'"><div class="admin-notification-icon '+visual.tone+'">'+visual.icon+'</div><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;"><strong><span class="admin-attention-dot '+(unread?'':'attended')+'"></span>'+marketingEscapeHtml(n.title)+'</strong><span style="font-size:10px;color:var(--text-secondary)">'+marketingEscapeHtml(new Date(n.created_at).toLocaleString())+'</span></div><div style="font-size:12px;margin-top:6px;line-height:1.5">'+marketingEscapeHtml(n.message)+'</div>'+(details?'<div style="font-size:10px;color:var(--text-secondary);margin-top:5px">'+marketingEscapeHtml(details)+'</div>':'')+(n.event_type==='sim_swap_request'?'<div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:9px"><button class="btn btn-outline btn-xs" onclick="event.stopPropagation();copyText(\''+marketingEscapeHtml(String(p.phone_copy||p.phone_number||''))+'\')">Copy number</button><a class="btn btn-whatsapp btn-xs" href="'+marketingEscapeHtml(String(p.whatsapp_url||'#'))+'" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">Open WhatsApp</a></div>':'')+(unread?'<button class="btn btn-outline btn-xs" style="margin-top:8px" onclick="event.stopPropagation();markAdminMarketingNotificationRead(\''+marketingEscapeHtml(n.id)+'\')">Mark attended</button>':'')+'</div></div>';
             }).join('');
+            renderSimSwapRequests();
             updateAdminAttentionIndicators();
+        }
+        function renderSimSwapRequests(){
+            const target=document.getElementById('simSwapRequestsList');
+            const badge=document.getElementById('simSwapRequestBadge');
+            const requests=adminMarketingNotifications.filter(n=>n.event_type==='sim_swap_request');
+            if(badge)badge.textContent=String(requests.filter(n=>!n.read_at).length);
+            if(!target)return;
+            if(!requests.length){target.innerHTML='<div class="empty-state">No SIM swap requests received yet.</div>';return;}
+            target.innerHTML=requests.map(n=>{
+                const p=n.payload||{},id=String(n.id||''),phone=String(p.phone_copy||p.phone_number||''),wa=String(p.whatsapp_url||'#');
+                const safeId=encodeURIComponent(id);
+                return '<div class="quick-action-card" style="display:block;margin-bottom:10px;padding:14px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><strong>'+marketingEscapeHtml(n.title||'SIM swap request')+'</strong><span class="qa-time">'+marketingEscapeHtml(new Date(n.created_at).toLocaleString())+'</span></div><div class="qa-detail" style="margin-top:9px;line-height:1.8"><strong>Predictor account:</strong> '+marketingEscapeHtml(p.predictor_user_name||'Unknown')+'<br><strong>Phone:</strong> '+marketingEscapeHtml(phone)+'<br><strong>Request:</strong> '+marketingEscapeHtml(p.request_label||'—')+'<br><strong>Reason:</strong> '+marketingEscapeHtml(p.request_reason||'—')+'</div><div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:11px"><button class="btn btn-outline btn-xs" onclick="copyText(\''+marketingEscapeHtml(phone)+'\')">Copy number</button><a class="btn btn-whatsapp btn-xs" href="'+marketingEscapeHtml(wa)+'" target="_blank" rel="noopener noreferrer">Open WhatsApp</a>'+(n.read_at?'':'<button class="btn btn-outline btn-xs" onclick="markAdminMarketingNotificationRead(decodeURIComponent(\''+safeId+'\'))">Mark attended</button>')+'</div></div>';
+            }).join('');
         }
         async function markAdminMarketingNotificationRead(id){
             try{
@@ -7163,7 +7184,7 @@ function normalizeWhatsAppDestination(value) {
                 if (this.dataset.tab === 'quickactions') loadReceivedPayments().then(loadQuickActions);
                 if (this.dataset.tab === 'receivedpayments') loadReceivedPayments();
                 if (this.dataset.tab === 'tokens') loadTokens();
-                if (this.dataset.tab === 'notifications') loadAdminMarketingNotifications();
+                if (this.dataset.tab === 'notifications' || this.dataset.tab === 'simswap') loadAdminMarketingNotifications();
                 if (this.dataset.tab === 'tree') loadAffiliateTree();
                 if (this.dataset.tab === 'freetrialcampaign') loadFreeTrialCampaignSettings();
                 if (this.dataset.tab === 'lookup') document.getElementById('lookupInput').focus();
