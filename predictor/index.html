@@ -8116,7 +8116,11 @@ if (currentUser && currentUser.verified) {
         showToast('Game ID verified and saved.', 'success');
         await launchSharpiGameWithSession(sessionToken);
       } catch (error) {
-        showToast(error.message || 'The game ID could not be verified.', 'error');
+        const message = String(error?.message || '');
+        // A not-yet-issued identity is handled quietly; the entry card stays visible.
+        if (!/game ID has not been generated yet/i.test(message)) {
+          showToast(message || 'The game ID could not be verified.', 'error');
+        }
       } finally {
         if (submit) { submit.disabled = false; submit.textContent = 'Login'; updateSharpiGameLoginVisibility(); }
       }
