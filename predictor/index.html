@@ -12229,11 +12229,11 @@ async function startObPayCheckout(){
     if(checkout.prompt_sent){
       say('Payment prompt sent. Approve it on your phone to continue.','#16803d');
     }else if(checkout.status==='uncertain'){
-      say('Payment is being checked. Do not start another payment.','#a15c00');
+      say('ObPay has not confirmed this prompt. You can request another payment prompt now.','#a15c00');
     }else{
-      say(checkout.message||'Payment request received. Waiting for confirmation.','#555');
+      say(checkout.message||'Payment request submitted. Check your phone for the prompt.','#555');
     }
-    if(button){button.textContent='Payment request sent';}
+    if(button){button.textContent='Request another prompt';}
   }catch(error){
     console.error('ObPay checkout error:',error);
     say(error?.message||'Could not start ObPay payment. Try again.','#b42318');
