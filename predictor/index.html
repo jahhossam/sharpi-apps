@@ -12147,7 +12147,6 @@ let _sharpiPreparedRequestId=null;
 
 function openObPayCheckout(){
   if(!currentUser){showToast('Create your Predictor account first.','error');return;}
-  if(currentUser.verified){goToDashboard();return;}
   const panel=document.getElementById('sharpiObPayCheckout');
   const phone=document.getElementById('sharpiObPayPhone');
   const status=document.getElementById('sharpiObPayStatus');
@@ -12175,7 +12174,6 @@ async function startObPayCheckout(){
   try{
     await syncPredictorAccountRecord();
     await syncPredictorAccountAccess();
-    if(currentUser.verified){closeObPayCheckout();goToDashboard();return;}
     const promoCode=typeof detectAffiliatePromoCode==='function'?detectAffiliatePromoCode():null;
     let lookup=supabaseClient.from('payment_requests')
       .select('id,user_id,user_whatsapp,user_email,status,ref,package,amount,token,paid_key,created_at')
